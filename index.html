@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Kod yazarak öğrenin: etkileşimli bilişim atölyeleri.">
+  <title>KodLab Akademi</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <span class="logo">&lt;/&gt;</span>
+        <div>
+          <b>KodLab<span>.</span></b>
+          <small>AKADEMİ</small>
+        </div>
+      </div>
+      <div class="side-label">ÖĞRENME ALANLARI</div>
+      <nav id="modules"></nav>
+      <div class="side-bottom">
+        <div class="side-label">ÇALIŞMA ALANI</div>
+        <button class="nav-item" id="overviewBtn">◈ &nbsp; İlerlemem</button>
+        <button class="nav-item" id="teacherBtn">▤ &nbsp; Öğretmen köşesi</button>
+        <p>Öğren. Dene. Üret.</p>
+      </div>
+    </aside>
+    <main>
+      <header class="top">
+        <button id="menu" aria-label="Menüyü aç">☰</button>
+        <span id="crumb">Atölyeler / HTML</span>
+        <div class="header-actions">
+          <button id="board" class="soft">▣ <span>Akıllı tahta</span></button>
+          <span class="xp">⚡ <b id="xp">0</b> XP</span>
+          <span class="avatar">K</span>
+        </div>
+      </header>
+      <div id="content"></div>
+    </main>
+  </div>
+  <script src="lessons.js"></script>
+  <script src="extra-lessons.js"></script>
+  <script src="labs.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
