@@ -16,6 +16,220 @@ try {
 function save() {
   try { localStorage.setItem('littlecode-v2', JSON.stringify(saved)); } catch {}
 }
+if (!saved.badges || typeof saved.badges !== 'object') saved.badges = {};
+if (!Array.isArray(saved.days)) saved.days = [];
+
+// ---------- Tema (açık / koyu) ----------
+function currentTheme() {
+  if (saved.theme === 'dark' || saved.theme === 'light') return saved.theme;
+  return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function applyTheme() {
+  const t = currentTheme();
+  document.documentElement.dataset.theme = t;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = t === 'dark' ? '#0e1a21' : '#087f70';
+  const btn = $('themeBtn');
+  if (btn) {
+    btn.innerHTML = t === 'dark' ? '☀ <span>Açık tema</span>' : '☾ <span>Koyu tema</span>';
+    btn.setAttribute('aria-pressed', String(t === 'dark'));
+  }
+}
+applyTheme();
+
+// ---------- Bildirim (toast) ----------
+function toast(html, kind = 'info') {
+  let box = $('toastBox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'toastBox';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    document.body.appendChild(box);
+  }
+  const t = document.createElement('div');
+  t.className = 'toast ' + kind;
+  t.innerHTML = html;
+  box.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('show'));
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 350); }, 4200);
+}
+
+// ---------- Günlük seri ----------
+const dayStr = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function markActiveToday() {
+  const t = dayStr();
+  if (!saved.days.includes(t)) {
+    saved.days.push(t);
+    saved.days = saved.days.slice(-120);
+  }
+}
+function streak() {
+  const set = new Set(saved.days);
+  const d = new Date();
+  if (!set.has(dayStr(d))) d.setDate(d.getDate() - 1); // dün de çalıştıysan seri bugün bitmemiş sayılır
+  let n = 0;
+  while (set.has(dayStr(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+// ---------- Rozetler ----------
+const moduleDone = a => a.lessons.length > 0 && a.lessons.every((_, j) => saved.done[a.id + '-' + j]);
+const modById = id => modules.find(x => x.id === id);
+
+// ---------- Uygulamalı atölyeler (CSS Atölyesi Pro, Mobil Atölyesi Pro) ----------
+// Her atölye ayrı bir sayfa olarak çalışır ve ilerlemesini aynı tarayıcıda kendi anahtarıyla saklar;
+// LittleCode bu kaydı okuyup ilerlemeyi menüde, kartlarda, derslerde ve rozetlerde gösterir.
+const PRO_PAGES = {
+  css: {
+    url: 'css-atolyesi.html', name: 'CSS Atölyesi Pro', icon: '🧪', color: '#4338ca', storeKey: 'cssAtolyesiPro.v1',
+    tasks: ['sel-1', 'sel-2', 'sel-3', 'sel-4', 'sel-5', 'pg-hero', 'pg-neon', 'pg-grid', 'pg-pos', 'pg-resp', 'pg-bug1', 'pg-bug2'],
+    meta: '8 sekme • 12 görev • laboratuvarlar • yarışma',
+    desc: 'Sürgülerle kutu modeli, Flexbox, Grid ve position laboratuvarları; 14 seçici türü, seçici oyunu, canlı kod editöründe bug avı ve bilgi yarışması.',
+    links: [
+      { re: /seçici/i, tab: 'selector-game', text: '14 seçici türünün rehberi ve seçici hedef tahtası oyunu' },
+      { re: /kutu modeli/i, tab: 'labs', text: 'Sürgülü kutu modeli laboratuvarı (margin, border, padding)' },
+      { re: /gradyan|gölge/i, tab: 'playground', text: 'Canlı kod atölyesi: kahraman kartı ve neon düğme görevleri' },
+      { re: /hover|geçiş/i, tab: 'labs', text: ':hover ve transition stüdyosu' },
+      { re: /flexbox/i, tab: 'labs', text: 'Flexbox hizalama oyun alanı' },
+      { re: /grid/i, tab: 'layout', text: 'CSS Grid laboratuvarı ve grid-template-areas ile sayfa iskeleti' },
+      { re: /duyarlı|@media/i, tab: 'responsive', text: 'Medya sorgusu laboratuvarı ve kırılma noktaları' },
+      { re: /değişken/i, tab: 'cheatsheet', text: 'CSS hızlı başvuru kartı ve 5 altın kural' },
+      { re: /animasyon/i, tab: 'cheatsheet', text: 'Hızlı başvuru kartındaki efekt ve animasyon bölümü' },
+      { re: /konumlandırma|position/i, tab: 'layout', text: 'Position, z-index, sticky ve fixed laboratuvarları' }
+    ],
+    search: [
+      ['CSS Atölyesi Pro (uygulamalı laboratuvarlar)', 'intro', 'atölye pro laboratuvar uygulama css'],
+      ['Kutu modeli, Flexbox ve hover laboratuvarları', 'labs', 'kutu modeli box model margin padding border flexbox flex hover transition geçiş'],
+      ['Grid, position, z-index ve sticky laboratuvarları', 'layout', 'grid template areas position relative absolute z-index sticky fixed konum'],
+      ['Duyarlı tasarım ve medya sorgusu laboratuvarı', 'responsive', 'duyarlı responsive medya sorgusu media query breakpoint kırılma noktası viewport mobil'],
+      ['Seçici rehberi ve hedef tahtası oyunu', 'selector-game', 'seçici selector oyun hedef tahtası özgüllük specificity class id'],
+      ['Canlı kod atölyesi ve bug avı', 'playground', 'kod atölyesi editör bug avı hata görev'],
+      ['CSS bilgi yarışması', 'quiz', 'bilgi yarışması test quiz soru css'],
+      ['CSS ders özeti ve hızlı başvuru kartı', 'cheatsheet', 'özet hızlı başvuru kopya kağıdı cheatsheet animasyon değişken altın kural css']
+    ]
+  },
+  mobile: {
+    url: 'mobil-atolyesi.html', name: 'Mobil Atölyesi Pro', icon: '🤖', color: '#0f6b45', storeKey: 'mobilAtolyesiPro.v1',
+    tasks: ['tree', 'life', 'xml-1', 'xml-2', 'xml-3', 'java-1', 'java-2', 'bug-1', 'bug-2', 'intent-1', 'login-val', 'login-reg', 'login-inj', 'login-safe', 'sql-1', 'sql-2', 'sql-3', 'proj'],
+    meta: 'Android · Java • 8 sekme • 18 görev',
+    desc: 'Android Studio ve Java ile telefon simülatöründe canlı kod: XML düzenleri, olaylar, Intent, kullanıcı girişi, SQLite veritabanı ve uçtan uca bir not defteri uygulaması.',
+    links: [
+      { re: /giriş|login/i, tab: 'login', text: 'Java ile gerçek giriş ekranı: doğrulama, SQLite, parola özeti ve oturum' },
+      { re: /gezinme|nav/i, tab: 'events', text: 'Ekranlar arası geçiş: Intent laboratuvarı ve olay dinleyicileri' },
+      { re: /kart/i, tab: 'ui', text: 'XML düzen stüdyosu: Android\'de kart ve form tasarlama' },
+      { re: /profil|istatistik/i, tab: 'ui', text: 'XML düzen stüdyosu: profil kartı görevi' },
+      { re: /arama|liste/i, tab: 'project', text: 'ListView ile not listesi: Not Defterim projesi' },
+      { re: /ayar|bildirim/i, tab: 'login', text: 'Ayarları ve oturumu SharedPreferences ile saklama' }
+    ],
+    search: [
+      ['Mobil Atölyesi Pro (Android · Java)', 'intro', 'mobil android java atölye pro uygulama telefon android studio'],
+      ['Activity yaşam döngüsü laboratuvarı', 'intro', 'activity yaşam döngüsü lifecycle oncreate onresume onpause ondestroy ekran döndürme'],
+      ['XML düzen stüdyosu', 'ui', 'xml layout linearlayout textview edittext button dp sp arayüz düzen'],
+      ['Canlı Java atölyesi ve bug avı', 'events', 'java findviewbyid setonclicklistener toast olay buton bug equals nullpointer'],
+      ['Intent ile ekranlar arası veri taşıma', 'events', 'intent putextra getstringextra startactivity ekran geçiş'],
+      ['Kullanıcı girişi, SharedPreferences ve SQL enjeksiyonu', 'login', 'giriş login kayıt parola hash sha-256 sharedpreferences oturum beni hatırla sql enjeksiyon injection güvenlik'],
+      ['SQLite konsolu ve Java ile veritabanı', 'sqlite', 'sqlite veritabanı database sqliteopenhelper contentvalues cursor rawquery insert update delete crud'],
+      ['Not Defterim projesi (ListView, CRUD)', 'project', 'proje not defteri listview recyclerview adapter crud uygulama']
+    ]
+  }
+};
+function proProgress(key) {
+  const pg = PRO_PAGES[key];
+  try {
+    const o = JSON.parse(localStorage.getItem(pg.storeKey) || '{}') || {};
+    const done = Array.isArray(o.done) ? pg.tasks.filter(id => o.done.includes(id)).length : 0;
+    return { done, total: pg.tasks.length, xp: Number.isFinite(o.xp) ? o.xp : 0 };
+  } catch {
+    return { done: 0, total: pg.tasks.length, xp: 0 };
+  }
+}
+const badgeDefs = [
+  { id: 'ilk-adim', icon: '🌱', name: 'İlk Adım', desc: 'İlk dersini tamamla.', test: s => s.doneCount >= 1 },
+  { id: 'on-ders', icon: '🔟', name: 'Isınma Turu', desc: '10 ders tamamla.', test: s => s.doneCount >= 10 },
+  { id: 'elli-ders', icon: '🚀', name: 'Hız Kazandın', desc: '50 ders tamamla.', test: s => s.doneCount >= 50 },
+  { id: 'yuz-ders', icon: '🏆', name: 'Kod Maratoncusu', desc: '100 ders tamamla.', test: s => s.doneCount >= 100 },
+  { id: 'kasif', icon: '🧭', name: 'Kâşif', desc: '5 farklı atölyede en az bir ders bitir.', test: () => modules.filter(a => a.lessons.some((_, j) => saved.done[a.id + '-' + j])).length >= 5 },
+  { id: 'modul-ustasi', icon: '🎓', name: 'Atölye Ustası', desc: 'Bir atölyenin bütün derslerini bitir.', test: () => modules.some(moduleDone) },
+  { id: 'uc-modul', icon: '👑', name: 'Üçlü Taç', desc: '3 atölyeyi baştan sona bitir.', test: () => modules.filter(moduleDone).length >= 3 },
+  { id: 'web-ustasi', icon: '🌐', name: 'Web Ustası', desc: 'HTML, CSS ve JavaScript atölyelerini bitir.', test: () => ['html', 'css', 'js'].every(id => modById(id) && moduleDone(modById(id))) },
+  { id: 'donanimci', icon: '🔌', name: 'Devre Sihirbazı', desc: 'Arduino ve ESP32 atölyelerini bitir.', test: () => ['arduino', 'esp'].every(id => modById(id) && moduleDone(modById(id))) },
+  { id: 'css-pro', icon: '🧪', name: 'CSS Laboratuvarcısı', desc: 'CSS Atölyesi Pro’daki 12 görevin hepsini tamamla.', test: () => proProgress('css').done >= PRO_PAGES.css.tasks.length },
+  { id: 'mobil-pro', icon: '🤖', name: 'Android Geliştirici', desc: 'Mobil Atölyesi Pro’daki 18 görevin hepsini tamamla.', test: () => proProgress('mobile').done >= PRO_PAGES.mobile.tasks.length },
+  { id: 'test-avcisi', icon: '🎯', name: 'Test Avcısı', desc: '10 test sorusunu doğru yanıtla.', test: s => s.quizCorrect >= 10 },
+  { id: 'tam-puan', icon: '💯', name: 'Tam Puan', desc: 'Bir modül testinin bütün sorularını doğru yanıtla.', test: () => modules.some(a => (a.quiz || []).length && a.quiz.every((_, k) => saved.quiz[a.id + '-' + k])) },
+  { id: 'seri-3', icon: '🔥', name: '3 Günlük Seri', desc: '3 gün üst üste çalış.', test: () => streak() >= 3 },
+  { id: 'seri-7', icon: '⚡', name: 'Haftanın Yıldızı', desc: '7 gün üst üste çalış.', test: () => streak() >= 7 }
+];
+function checkBadges(silent) {
+  const s = totalStats();
+  const fresh = [];
+  for (const b of badgeDefs) {
+    if (!saved.badges[b.id] && b.test(s)) { saved.badges[b.id] = dayStr(); fresh.push(b); }
+  }
+  if (fresh.length) {
+    save();
+    if (!silent) fresh.forEach(b => toast('<span class="toast-ico">' + b.icon + '</span><span><b>Yeni rozet: ' + esc(b.name) + '</b><small>' + esc(b.desc) + '</small></span>', 'badge'));
+  }
+  return fresh;
+}
+function badgesHtml() {
+  const s = totalStats();
+  const got = badgeDefs.filter(b => saved.badges[b.id] || b.test(s)).length;
+  return '<section class="panel badges-panel"><div class="panel-title-row"><h2>Rozetlerim</h2><span class="pill">' + got + ' / ' + badgeDefs.length + ' rozet • 🔥 ' + streak() + ' günlük seri</span></div>' +
+    '<div class="badge-grid">' + badgeDefs.map(b => {
+      const on = Boolean(saved.badges[b.id] || b.test(s));
+      return '<div class="badge-card' + (on ? ' earned' : '') + '" title="' + esc(b.desc) + '"><span class="badge-ico" aria-hidden="true">' + b.icon + '</span><b>' + esc(b.name) + '</b><small>' + esc(on ? (saved.badges[b.id] ? 'Kazanıldı' : 'Kazanıldı') : b.desc) + '</small></div>';
+    }).join('') + '</div></section>';
+}
+
+// ---------- Adres çubuğu yönlendirmesi (paylaşılabilir ders bağlantıları) ----------
+// Biçim: #/ders/css/2  •  #/test/css  •  #/ilerleme  •  #/ogretmen  •  #/hesap  •  #/
+// Supabase'in e-posta doğrulama/şifre sıfırlama bağlantıları da adres çubuğunun # kısmını kullanır;
+// bu yüzden yalnızca "#/" ile başlayan adreslere dokunulur.
+function currentPath() {
+  if (view === 'lesson') return '#/ders/' + modules[mid].id + '/' + (idx + 1);
+  if (view === 'quiz') return '#/test/' + modules[mid].id;
+  if (view === 'overview') return '#/ilerleme';
+  if (view === 'teacher') return '#/ogretmen';
+  if (view === 'account') return '#/hesap';
+  if (view === 'admin') return '#/yonetim';
+  return '#/';
+}
+let routing = false;
+function syncHash() {
+  if (routing) return;
+  const h = location.hash;
+  if (h && !h.startsWith('#/')) return;
+  const p = currentPath();
+  if (h === p || (!h && p === '#/')) return;
+  try { history.pushState(null, '', p); } catch {}
+}
+function openFromHash() {
+  const h = decodeURIComponent(location.hash || '');
+  if (!h.startsWith('#/')) return false;
+  const parts = h.slice(2).split('/').filter(Boolean);
+  routing = true;
+  try {
+    const mi = parts[1] ? modules.findIndex(x => x.id === parts[1]) : -1;
+    if (parts[0] === 'ders' && mi >= 0) {
+      mid = mi;
+      idx = Math.min(Math.max((parseInt(parts[2], 10) || 1) - 1, 0), modules[mi].lessons.length - 1);
+      exIdx = 0;
+      device = m().id === 'mobile' ? '320px' : '100%';
+      render();
+    } else if (parts[0] === 'test' && mi >= 0) quiz(mi);
+    else if (parts[0] === 'ilerleme') overview(false);
+    else if (parts[0] === 'ogretmen') overview(true);
+    else if (parts[0] === 'hesap' && typeof accountView === 'function' && typeof authState !== 'undefined' && authState.user) accountView();
+    else home();
+  } finally {
+    routing = false;
+  }
+  window.scrollTo(0, 0);
+  return true;
+}
+window.addEventListener('popstate', () => { if (!location.hash || location.hash.startsWith('#/')) openFromHash() || home(); });
 
 let view = 'home'; // 'home' | 'lesson' | 'quiz' | 'overview' | 'teacher'
 let mid = 0, idx = 0, exIdx = 0, job = 0, device = '100%', sensor = 2048, blink = null;
@@ -58,6 +272,10 @@ function nav() {
         '<span class="module-icon" style="background:' + a.color + '">' + esc(a.icon) + '</span>' +
         '<span>' + esc(a.name) + '</span>' +
         '<span class="count">' + done + '/' + a.lessons.length + '</span></button>';
+      if (PRO_PAGES[a.id]) {
+        const pp = PRO_PAGES[a.id], cp = proProgress(a.id);
+        html += '<a class="nav-item nav-sub" href="' + pp.url + '"><span class="module-icon sub-icon" aria-hidden="true" style="background:' + pp.color + '">' + pp.icon + '</span><span>' + esc(pp.name) + '</span><span class="count">' + cp.done + '/' + cp.total + '</span></a>';
+      }
     }
   }
   $('modules').innerHTML = html;
@@ -78,6 +296,10 @@ function nav() {
   if ($('accountNavBtn')) $('accountNavBtn').classList.toggle('active', view === 'account');
   if ($('adminBtn')) $('adminBtn').classList.toggle('active', view === 'admin');
   $('xp').textContent = totalStats().xp;
+  document.querySelectorAll('#sidebar .nav-item').forEach(b => {
+    if (b.classList.contains('active')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  syncHash();
 }
 
 function fileName(mode) {
@@ -93,6 +315,7 @@ function home() {
   const st = totalStats();
   const pct = st.totalLessons ? Math.round((st.doneCount / st.totalLessons) * 100) : 0;
   $('crumb').textContent = 'LittleCode / Ana Sayfa';
+  document.title = 'LittleCode — Etkileşimli Kodlama ve Bilişim Akademisi';
 
   let catsHtml = '';
   for (const cat of categories) {
@@ -101,11 +324,12 @@ function home() {
       list.map(({ a, i }) => {
         const done = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
         const exCount = a.lessons.reduce((k, x) => k + x.examples.length, 0);
-        return '<article class="track-card">' +
-          '<div class="track-card-top"><span class="module-icon" style="background:' + a.color + '">' + esc(a.icon) + '</span><h3>' + esc(a.name) + '</h3><span class="track-meta">' + a.lessons.length + ' ders • ' + exCount + ' örnek</span></div>' +
+        const pctM = Math.round(done / a.lessons.length * 100);
+        return '<article class="track-card' + (done === a.lessons.length ? ' complete' : '') + '" style="--c:' + a.color + '">' +
+          '<div class="track-card-top"><span class="module-icon" style="background:' + a.color + '">' + esc(a.icon) + '</span><div class="track-title"><h3>' + esc(a.name) + '</h3><span class="track-meta">' + a.lessons.length + ' ders • ' + exCount + ' örnek • ' + (a.quiz || []).length + ' soru</span></div>' + (done === a.lessons.length ? '<span class="done-pill">✓ Bitti</span>' : '') + '</div>' +
           '<p>' + esc(a.desc) + '</p>' +
-          '<div class="track-card-foot"><progress value="' + done + '" max="' + a.lessons.length + '"></progress><button type="button" class="primary" data-open="' + i + '">' + (done ? 'Devam Et' : 'Başla') + '</button></div>' +
-          '</article>';
+          '<div class="track-card-foot"><div class="mini-progress" role="img" aria-label="' + done + ' / ' + a.lessons.length + ' ders tamamlandı"><span style="width:' + pctM + '%"></span></div><small class="pct">%' + pctM + '</small><button type="button" class="primary" data-open="' + i + '">' + (done === a.lessons.length ? 'Tekrar Et' : done ? 'Devam Et' : 'Başla') + '</button></div>' +
+          '</article>' + (PRO_PAGES[a.id] ? proCard(a.id) : '');
       }).join('') +
       '</div></section>';
   }
@@ -116,6 +340,22 @@ function home() {
         '<div class="ann-banner ' + esc(a.level || 'info') + '"><div><strong>📢 ' + esc(a.title) + '</strong><p>' + esc(a.body) + '</p></div></div>'
       ).join('') + '</section>'
     : '';
+
+  const lastMod = saved.last && modules.findIndex(x => x.id === saved.last.m);
+  const lastLesson = lastMod >= 0 ? modules[lastMod].lessons[saved.last.i] : null;
+  const continueHtml = lastLesson
+    ? '<button type="button" class="continue-card" id="continueBtn" style="--c:' + modules[lastMod].color + '">' +
+        '<span class="module-icon" style="background:' + modules[lastMod].color + '">' + esc(modules[lastMod].icon) + '</span>' +
+        '<span class="continue-text"><small>Kaldığın yerden devam et</small><b>' + esc(modules[lastMod].name) + ' • ' + esc(lastLesson.title) + '</b></span>' +
+        '<span class="continue-go" aria-hidden="true">→</span></button>'
+    : '';
+  const earned = badgeDefs.filter(b => saved.badges[b.id]).length;
+  const chipsHtml =
+    '<div class="home-chips">' +
+      '<button type="button" class="home-chip" id="chipStreak"><span aria-hidden="true">🔥</span><b>' + streak() + '</b> günlük seri</button>' +
+      '<button type="button" class="home-chip" id="chipBadges"><span aria-hidden="true">🏅</span><b>' + earned + ' / ' + badgeDefs.length + '</b> rozet</button>' +
+      '<span class="home-chip static"><span aria-hidden="true">⚡</span><b>' + st.xp + '</b> XP</span>' +
+    '</div>';
 
   $('content').innerHTML =
     '<section class="hero home-hero"><div>' +
@@ -130,9 +370,16 @@ function home() {
       '</div>' +
     '</div>' +
     '<div class="progress-wrap"><b>%' + pct + '</b><div class="bar"><span style="width:' + pct + '%"></span></div><small>' + st.doneCount + ' / ' + st.totalLessons + ' ders tamamlandı</small></div></section>' +
+    '<div class="home-row">' + continueHtml + chipsHtml + '</div>' +
     annsHtml +
     catsHtml;
 
+  if ($('continueBtn')) $('continueBtn').onclick = () => {
+    mid = lastMod; idx = Math.min(saved.last.i, m().lessons.length - 1); exIdx = 0;
+    device = m().id === 'mobile' ? '320px' : '100%';
+    render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  $('chipStreak').onclick = $('chipBadges').onclick = () => { overview(false); window.scrollTo(0, 0); };
   document.querySelectorAll('[data-open]').forEach(btn => {
     btn.onclick = () => {
       mid = Number(btn.dataset.open);
@@ -144,6 +391,16 @@ function home() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
   });
+}
+
+function proCard(key) {
+  const pp = PRO_PAGES[key], cp = proProgress(key);
+  const pctP = Math.round(cp.done / cp.total * 100);
+  return '<article class="track-card pro-card" style="--c:' + pp.color + '">' +
+    '<div class="track-card-top"><span class="module-icon" style="background:' + pp.color + '" aria-hidden="true">' + pp.icon + '</span><div class="track-title"><h3>' + esc(pp.name) + '</h3><span class="track-meta">' + esc(pp.meta) + '</span></div><span class="done-pill pro-pill">Uygulamalı</span></div>' +
+    '<p>' + esc(pp.desc) + '</p>' +
+    '<div class="track-card-foot"><div class="mini-progress" role="img" aria-label="' + cp.done + ' / ' + cp.total + ' görev tamamlandı"><span style="width:' + pctP + '%"></span></div><small class="pct">' + cp.done + '/' + cp.total + '</small><a class="primary" href="' + pp.url + '">' + (cp.done ? 'Devam Et' : 'Aç') + '</a></div>' +
+  '</article>';
 }
 
 function renderExampleBox(a, b) {
@@ -172,6 +429,9 @@ function render() {
   if (exIdx >= b.examples.length) exIdx = 0;
   const done = a.lessons.filter((_, i) => saved.done[a.id + '-' + i]).length;
   $('crumb').textContent = 'LittleCode / ' + a.name + ' / ' + b.title;
+  document.title = b.title + ' • ' + a.name + ' — LittleCode';
+  saved.last = { m: a.id, i: idx };
+  save();
 
   const theoryExtras =
     (b.points.length || b.tip)
@@ -190,6 +450,7 @@ function render() {
       '<div class="eyebrow">LittleCode • ' + esc(a.cat) + '</div>' +
       '<h1>' + esc(a.name) + ' Atölyesi</h1>' +
       '<p>' + esc(a.desc) + '</p>' +
+      (PRO_PAGES[a.id] ? '<a class="primary hero-link" href="' + PRO_PAGES[a.id].url + '">' + PRO_PAGES[a.id].icon + ' ' + esc(PRO_PAGES[a.id].name) + '’yu aç <small>' + proProgress(a.id).done + '/' + PRO_PAGES[a.id].tasks.length + ' görev</small></a>' : '') +
     '</div><div class="progress-wrap"><b>' + done + ' / ' + a.lessons.length + '</b><div class="bar"><span style="width:' + (done / a.lessons.length * 100) + '%"></span></div><small>Tamamlanan dersler</small></div></section>' +
 
     '<div class="lesson-tabs">' +
@@ -201,6 +462,11 @@ function render() {
       '<div class="lesson-top"><span class="step">1</span><h2>' + esc(b.title) + '</h2><small>Ders ' + (idx + 1) + ' / ' + a.lessons.length + ' • Konu Anlatımı</small></div>' +
       '<p class="theory">' + fmtInline(b.theory) + '</p>' +
       theoryExtras +
+      (PRO_PAGES[a.id] ? (() => {
+        const pp = PRO_PAGES[a.id];
+        const lk = pp.links.find(x => x.re.test(b.title));
+        return lk ? '<a class="pro-callout' + (a.id === 'mobile' ? ' droid' : '') + '" href="' + pp.url + '#' + lk.tab + '"><span class="pro-callout-ico" aria-hidden="true">' + pp.icon + '</span><span><small>Bu konuyu ' + esc(pp.name) + '’da uygula</small><b>' + esc(lk.text) + '</b></span><span class="pro-callout-go" aria-hidden="true">→</span></a>' : '';
+      })() : '') +
       '<div class="examples-bar"><div class="ex-tabs">' + exTabs + '</div><button type="button" class="secondary" id="loadExample">↗ Örneği editöre aktar</button></div>' +
       '<p class="ex-note" id="exDesc"></p>' +
       '<div class="example">' +
@@ -225,6 +491,7 @@ function render() {
         '<button type="button" class="secondary" id="showSol">👁 Çözümü Göster</button>' +
         '<button type="button" class="secondary" id="reset">↺ Başlangıç Kodu</button>' +
         '<button type="button" class="secondary" id="copy">📋 Kopyala</button>' +
+        '<button type="button" class="secondary" id="shareLink" title="Bu dersin bağlantısını kopyala; öğrencilerle paylaş">🔗 Ders bağlantısı</button>' +
       '</div>' +
       '<div id="feedback" class="feedback" role="status"></div>' +
       '<div id="solBox" class="solution-box"><div class="solution-head"><span>Örnek Çözüm</span><button type="button" class="secondary" id="applySol">Editöre Uygula</button></div><pre>' + esc(b.solution || '') + '</pre></div>' +
@@ -296,6 +563,11 @@ function render() {
     try { await navigator.clipboard.writeText($('code').value); feedback('Kod panoya kopyalandı.', 'good'); }
     catch { feedback('Panoya erişilemedi; kodu seçip Ctrl+C ile kopyalayabilirsin.', 'info'); }
   };
+  $('shareLink').onclick = async () => {
+    const url = location.href.split('#')[0] + currentPath();
+    try { await navigator.clipboard.writeText(url); feedback('Ders bağlantısı kopyalandı: ' + url, 'good'); }
+    catch { feedback('Bağlantıyı adres çubuğundan kopyalayabilirsin: ' + url, 'info'); }
+  };
   $('prev').onclick = () => { if (idx > 0) { idx--; exIdx = 0; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
   $('next').onclick = () => {
     if (idx < a.lessons.length - 1) { idx++; exIdx = 0; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -361,8 +633,22 @@ function jsRun(code) {
 
 // LittleCode Güvenli Python Yorumlayıcısı (eval kullanmaz)
 function py(code) {
-  const globals = {}, funcs = {}, out = [];
+  const globals = {}, funcs = {};
+  let buf = '';
   let steps = 0;
+  // Python'un yazdırma biçimi: True/False/None, listeler [1, 2] ve metinler liste içinde 'tırnaklı'
+  const pyStr = (v, inner) => {
+    if (v === true) return 'True';
+    if (v === false) return 'False';
+    if (v === null || v === undefined) return 'None';
+    if (Array.isArray(v)) return '[' + v.map(x => pyStr(x, true)).join(', ') + ']';
+    if (typeof v === 'string') return inner ? "'" + v + "'" : v;
+    return String(v);
+  };
+  const num = (v, op) => {
+    if (typeof v !== 'number') throw Error('"' + op + '" işlemi için sayı gerekir (metni sayıya çevirmek için int() kullan).');
+    return v;
+  };
   const lines = code.split('\n')
     .map(s => ({ n: s.match(/^ */)[0].length, t: s.trim() }))
     .filter(x => x.t && !x.t.startsWith('#'));
@@ -411,7 +697,11 @@ function py(code) {
       if (t === '+') return +parseUnary();
       if (/^f['"]/.test(t)) {
         const inner = t.slice(2, -1);
-        return inner.replace(/\{([^}]+)\}/g, (_, ex) => String(evalExpr(ex, env)));
+        return inner.replace(/\{([^}]+)\}/g, (_, ex) => {
+          const fm = ex.match(/^(.*?):\.(\d+)f$/);
+          if (fm) return Number(evalExpr(fm[1], env)).toFixed(Number(fm[2]));
+          return pyStr(evalExpr(ex, env));
+        });
       }
       if (/^['"]/.test(t)) return t.slice(1, -1).replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\'/g, "'");
       if (/^\d/.test(t)) return Number(t);
@@ -423,14 +713,38 @@ function py(code) {
       if (peek() === '(') {
         eat('(');
         const args = parseArgs();
-        if (t === 'len') return args[0].length;
+        if (t === 'len') {
+          if (typeof args[0] !== 'string' && !Array.isArray(args[0])) throw Error('len() yalnızca metin veya listeyle çalışır.');
+          return args[0].length;
+        }
         if (t === 'sum') return args[0].reduce((a, b) => a + b, 0);
         if (t === 'min') return Array.isArray(args[0]) ? Math.min(...args[0]) : Math.min(...args);
         if (t === 'max') return Array.isArray(args[0]) ? Math.max(...args[0]) : Math.max(...args);
         if (t === 'abs') return Math.abs(args[0]);
-        if (t === 'int') return Math.trunc(Number(args[0]));
-        if (t === 'str') return String(args[0]);
-        if (t === 'round') return Math.round(args[0]);
+        if (t === 'int') {
+          const n = Math.trunc(Number(args[0]));
+          if (Number.isNaN(n)) throw Error('int() bu değeri sayıya çeviremedi: ' + pyStr(args[0]));
+          return n;
+        }
+        if (t === 'float') {
+          const n = Number(args[0]);
+          if (Number.isNaN(n)) throw Error('float() bu değeri sayıya çeviremedi: ' + pyStr(args[0]));
+          return n;
+        }
+        if (t === 'str') return pyStr(args[0]);
+        if (t === 'round') {
+          const d = args.length > 1 ? args[1] : 0;
+          return Number(Math.round(Number(args[0] + 'e' + d)) + 'e-' + d);
+        }
+        if (t === 'sorted') return [...args[0]].sort((a, b) => typeof a === 'number' ? a - b : String(a).localeCompare(String(b), 'tr'));
+        if (t === 'list') return typeof args[0] === 'string' ? args[0].split('') : [...(args[0] || [])];
+        if (t === 'range') {
+          const a0 = args.length === 1 ? 0 : args[0], b0 = args.length === 1 ? args[0] : args[1], s0 = args[2] || 1;
+          const r = [];
+          for (let n = a0; s0 > 0 ? n < b0 : n > b0; n += s0) { r.push(n); if (r.length > 500) throw Error('range çok uzun.'); }
+          return r;
+        }
+        if (t === 'input') throw Error('input() bu tarayıcı yorumlayıcısında desteklenmiyor; değeri doğrudan bir değişkene yaz (ör. yas = 15).');
         if (funcs[t]) {
           const fn = funcs[t];
           const local = Object.create(globals);
@@ -447,13 +761,45 @@ function py(code) {
 
     function parsePostfix() {
       let v = parseAtom();
-      while (peek() === '[') {
-        eat('[');
-        const idx = parseOr();
-        eat(']');
-        v = v[idx < 0 ? v.length + idx : idx];
+      while (peek() === '[' || peek() === '.') {
+        if (eat() === '[') {
+          const idx = parseOr();
+          eat(']');
+          const at = idx < 0 ? v.length + idx : idx;
+          if (v == null || at < 0 || at >= v.length) throw Error('IndexError: indeks aralık dışında (' + idx + ').');
+          v = v[at];
+        } else {
+          const meth = eat();
+          eat('(');
+          const args = parseArgs();
+          v = callMethod(v, meth, args);
+        }
       }
       return v;
+    }
+
+    function callMethod(v, meth, args) {
+      if (typeof v === 'string') {
+        if (meth === 'upper') return v.toUpperCase(); // Python gibi: 'i'.upper() → 'I'
+        if (meth === 'lower') return v.toLowerCase();
+        if (meth === 'strip') return v.trim();
+        if (meth === 'replace') return v.split(args[0]).join(args[1]);
+        if (meth === 'split') return args.length ? v.split(args[0]) : v.trim().split(/\s+/);
+        if (meth === 'count') return v.split(args[0]).length - 1;
+        if (meth === 'startswith') return v.startsWith(args[0]);
+        if (meth === 'endswith') return v.endsWith(args[0]);
+        if (meth === 'find') return v.indexOf(args[0]);
+        if (meth === 'join') return args[0].map(x => pyStr(x)).join(v);
+      }
+      if (Array.isArray(v)) {
+        if (meth === 'count') return v.filter(x => x === args[0]).length;
+        if (meth === 'index') {
+          const i = v.indexOf(args[0]);
+          if (i < 0) throw Error('ValueError: ' + pyStr(args[0], true) + ' listede yok.');
+          return i;
+        }
+      }
+      throw Error('Desteklenmeyen metot: .' + meth + '()');
     }
 
     function parsePower() {
@@ -472,7 +818,13 @@ function py(code) {
       let v = parseUnary();
       while (['*', '/', '//', '%'].includes(peek())) {
         const op = eat(), r = parseUnary();
-        v = op === '*' ? v * r : op === '/' ? v / r : op === '//' ? Math.floor(v / r) : v % r;
+        if (op === '*' && (typeof v === 'string' || Array.isArray(v)) && typeof r === 'number') {
+          v = typeof v === 'string' ? v.repeat(Math.max(0, r)) : Array.from({ length: Math.max(0, r) }, () => v).flat();
+          continue;
+        }
+        num(v, op); num(r, op);
+        if (op !== '*' && r === 0) throw Error('ZeroDivisionError: sıfıra bölme yapılamaz.');
+        v = op === '*' ? v * r : op === '/' ? v / r : op === '//' ? Math.floor(v / r) : ((v % r) + r) % r;
       }
       return v;
     }
@@ -481,8 +833,12 @@ function py(code) {
       let v = parseTerm();
       while (['+', '-'].includes(peek())) {
         const op = eat(), r = parseTerm();
-        if (op === '+') v = (typeof v === 'string' || typeof r === 'string') ? String(v) + String(r) : v + r;
-        else v = v - r;
+        if (op === '+') {
+          if (Array.isArray(v) && Array.isArray(r)) v = v.concat(r);
+          else if (typeof v === 'string' && typeof r === 'string') v = v + r;
+          else if (typeof v === 'string' || typeof r === 'string') throw Error('TypeError: metin ile sayı + ile birleştirilemez; sayıyı str() ile metne çevir.');
+          else v = v + r;
+        } else v = num(v, '-') - num(r, '-');
       }
       return v;
     }
@@ -490,10 +846,18 @@ function py(code) {
     function parseCompare() {
       let v = parseAdd();
       const op = peek();
+      if (op === 'in' || (op === 'not' && toks[k + 1] === 'in')) {
+        const neg = op === 'not';
+        eat(); if (neg) eat('in');
+        const r = parseAdd();
+        const has = typeof r === 'string' ? r.includes(v) : Array.isArray(r) ? r.includes(v) : false;
+        return neg ? !has : has;
+      }
       if (['==', '!=', '>=', '<=', '>', '<'].includes(op)) {
         eat();
         const r = parseAdd();
-        return op === '==' ? v === r : op === '!=' ? v !== r : op === '>=' ? v >= r : op === '<=' ? v <= r : op === '>' ? v > r : v < r;
+        const eq = (a, b) => Array.isArray(a) && Array.isArray(b) ? pyStr(a) === pyStr(b) : a === b;
+        return op === '==' ? eq(v, r) : op === '!=' ? !eq(v, r) : op === '>=' ? v >= r : op === '<=' ? v <= r : op === '>' ? v > r : v < r;
       }
       return v;
     }
@@ -544,8 +908,21 @@ function py(code) {
       let r;
 
       if ((r = t.match(/^print\((.*)\)$/))) {
-        const parts = splitArgs(r[1]);
-        out.push(parts.map(p => String(evalExpr(p, env))).join(' '));
+        let sep = ' ', end = '\n';
+        const parts = splitArgs(r[1]).filter(p => {
+          const kw = p.match(/^(sep|end)\s*=\s*(.+)$/);
+          if (!kw) return true;
+          if (kw[1] === 'sep') sep = String(evalExpr(kw[2], env)); else end = String(evalExpr(kw[2], env));
+          return false;
+        });
+        buf += parts.map(p => pyStr(evalExpr(p, env))).join(sep) + end;
+        if (buf.length > 20000) throw Error('Çıktı çok uzun; döngünü kontrol et.');
+      } else if (t === 'break') {
+        return { __brk: true };
+      } else if (t === 'continue') {
+        return { __cont: true };
+      } else if (t === 'pass') {
+        // boş satır
       } else if ((r = t.match(/^return(?:\s+(.+))?$/))) {
         return { __ret: true, val: r[1] ? evalExpr(r[1], env) : null };
       } else if ((r = t.match(/^def\s+(\w+)\s*\(([^)]*)\):$/))) {
@@ -569,11 +946,13 @@ function py(code) {
         for (const br of branches) {
           if (br.cond === null || evalExpr(br.cond, env)) {
             const ret = runBlock(br.start, br.stop, env);
-            if (ret && ret.__ret) return ret;
+            if (ret) return ret; // return, break ve continue üst bloğa iletilir
             break;
           }
         }
         i = cur - 1;
+      } else if (/^(elif\s+.+|else):$/.test(t)) {
+        throw Error('"' + t + '" satırının üstünde aynı girintide bir if bulunmalı.');
       } else if ((r = t.match(/^for\s+(\w+)\s+in\s+range\((.+)\):$/))) {
         const ar = splitArgs(r[2]).map(x => evalExpr(x, env));
         const a = ar.length === 1 ? 0 : ar[0];
@@ -585,31 +964,58 @@ function py(code) {
           env[r[1]] = n;
           const ret = runBlock(i + 1, j, env);
           if (ret && ret.__ret) return ret;
+          if (ret && ret.__brk) break;
         }
         i = j - 1;
       } else if ((r = t.match(/^for\s+(\w+)\s+in\s+(.+):$/))) {
-        const iter = evalExpr(r[2], env);
-        if (!Array.isArray(iter)) throw Error('Yinelenebilir liste bekleniyor.');
+        let iter = evalExpr(r[2], env);
+        if (typeof iter === 'string') iter = iter.split('');
+        if (!Array.isArray(iter)) throw Error('Yinelenebilir liste veya metin bekleniyor.');
         const j = endOf(i);
         for (const item of iter) {
           env[r[1]] = item;
           const ret = runBlock(i + 1, j, env);
           if (ret && ret.__ret) return ret;
+          if (ret && ret.__brk) break;
         }
         i = j - 1;
       } else if ((r = t.match(/^while\s+(.+):$/))) {
         const j = endOf(i);
         let guard = 0;
         while (evalExpr(r[1], env)) {
-          if (++guard > 500) throw Error('while döngüsü sınırı aşıldı.');
+          if (++guard > 500) throw Error('while döngüsü sınırı aşıldı (sonsuz döngü olabilir).');
           const ret = runBlock(i + 1, j, env);
           if (ret && ret.__ret) return ret;
+          if (ret && ret.__brk) break;
         }
         i = j - 1;
-      } else if ((r = t.match(/^(\w+)\.append\((.+)\)$/))) {
-        if (!Array.isArray(env[r[1]])) throw Error(r[1] + ' bir liste değil.');
-        env[r[1]].push(evalExpr(r[2], env));
-      } else if ((r = t.match(/^(\w+)\s*=\s*(.+)$/))) {
+      } else if ((r = t.match(/^(\w+)\.(append|remove|insert|pop|sort|reverse)\((.*)\)$/))) {
+        const list = env[r[1]];
+        if (!Array.isArray(list)) throw Error(r[1] + ' bir liste değil.');
+        const args = splitArgs(r[3]).map(x => evalExpr(x, env));
+        if (r[2] === 'append') list.push(args[0]);
+        else if (r[2] === 'insert') list.splice(args[0], 0, args[1]);
+        else if (r[2] === 'pop') { if (!list.length) throw Error('Boş listeden pop() yapılamaz.'); args.length ? list.splice(args[0], 1) : list.pop(); }
+        else if (r[2] === 'sort') list.sort((x, y) => typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'tr'));
+        else if (r[2] === 'reverse') list.reverse();
+        else {
+          const at = list.indexOf(args[0]);
+          if (at < 0) throw Error('ValueError: ' + pyStr(args[0], true) + ' listede yok.');
+          list.splice(at, 1);
+        }
+      } else if ((r = t.match(/^(\w+)\s*(\+|-|\*|\/\/|\/|%)=\s*(.+)$/))) {
+        if (!(r[1] in env)) throw Error('Tanımsız değişken: ' + r[1]);
+        env[r[1]] = evalExpr('(' + r[1] + ') ' + r[2] + ' (' + r[3] + ')', env);
+      } else if ((r = t.match(/^(\w+)\[(.+)\]\s*=\s*(.+)$/))) {
+        const list = env[r[1]];
+        if (!Array.isArray(list)) throw Error(r[1] + ' bir liste değil.');
+        const ix = evalExpr(r[2], env), at = ix < 0 ? list.length + ix : ix;
+        if (at < 0 || at >= list.length) throw Error('IndexError: indeks aralık dışında (' + ix + ').');
+        list[at] = evalExpr(r[3], env);
+      } else if ((r = t.match(/^(\w+)\s*,\s*(\w+)\s*=\s*(.+)$/))) {
+        const vals = splitArgs(r[3]).map(x => evalExpr(x, env));
+        env[r[1]] = vals[0]; env[r[2]] = vals[1];
+      } else if ((r = t.match(/^(\w+)\s*=(?!=)\s*(.+)$/))) {
         env[r[1]] = evalExpr(r[2], env);
       } else {
         throw Error('Desteklenmeyen satır: ' + t);
@@ -618,8 +1024,9 @@ function py(code) {
     return null;
   }
 
-  runBlock(0, lines.length, globals);
-  return out.join('\n');
+  const top = runBlock(0, lines.length, globals);
+  if (top && (top.__brk || top.__cont)) throw Error('break/continue yalnızca bir döngünün içinde kullanılabilir.');
+  return buf.replace(/\n$/, '');
 }
 
 // LittleCode Gelişmiş SQL Yorumlayıcısı
@@ -823,6 +1230,7 @@ async function run(verify) {
       if (valid(code, out, b.check, b)) {
         const was = saved.done[key()];
         saved.done[key()] = true;
+        markActiveToday();
         save();
         if (typeof syncLessonToCloud === 'function') syncLessonToCloud(a.id, idx, true, code);
         nav();
@@ -831,6 +1239,10 @@ async function run(verify) {
         document.querySelector('.progress-wrap b').textContent = d + ' / ' + a.lessons.length;
         document.querySelector('.bar span').style.width = (d / a.lessons.length * 100) + '%';
         document.querySelectorAll('.lesson-tab')[idx].classList.add('done');
+        if (!was) {
+          checkBadges(false);
+          if (moduleDone(a)) toast('<span class="toast-ico">🎓</span><span><b>' + esc(a.name) + ' atölyesi tamamlandı!</b><small>Şimdi modül testiyle öğrendiklerini pekiştir.</small></span>', 'badge');
+        }
       } else {
         feedback('Henüz hedefe ulaşmadın. Görev yönergesini, ipucunu ve çıktını kontrol et.', 'bad');
       }
@@ -844,6 +1256,19 @@ async function run(verify) {
   }
 }
 
+// Seçeneklerin sırası her soru için sabit ama karışık olur; doğru cevap hep aynı şıkta durmaz.
+function optionOrder(n, seedText) {
+  let h = 2166136261;
+  for (const ch of seedText) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const order = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) {
+    h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+    const j = h % (i + 1);
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
 function quiz(i) {
   job++;
   clearInterval(blink);
@@ -854,6 +1279,7 @@ function quiz(i) {
   const qs = a.quiz || [];
   const solvedCount = qs.filter((_, qi) => saved.quiz[a.id + '-' + qi]).length;
   $('crumb').textContent = 'LittleCode / ' + a.name + ' / Modül Testi';
+  document.title = a.name + ' Modül Testi — LittleCode';
 
   $('content').innerHTML =
     '<section class="hero"><div><div class="eyebrow">Bilgi Kontrolü • +10 XP / Soru</div><h1>' + esc(a.name) + ' Modül Testi</h1><p>' + qs.length + ' açıklamalı soruyla öğrendiklerini pekiştir.</p></div>' +
@@ -862,7 +1288,7 @@ function quiz(i) {
       '<section class="panel quiz-card" data-qcard="' + qi + '">' +
         '<h2 class="quiz-q">' + (qi + 1) + '. ' + esc(item.q) + '</h2>' +
         '<div class="quiz-opts">' +
-          item.opts.map((opt, oi) => '<button type="button" class="quiz-opt' + (saved.quiz[a.id + '-' + qi] && oi === item.ans ? ' correct' : '') + '" data-q="' + qi + '" data-a="' + oi + '">' + esc(opt) + '</button>').join('') +
+          optionOrder(item.opts.length, a.id + '-' + qi + '-' + item.q).map((oi, pos) => '<button type="button" class="quiz-opt' + (saved.quiz[a.id + '-' + qi] && oi === item.ans ? ' correct' : '') + '" data-q="' + qi + '" data-a="' + oi + '"><span class="opt-letter" aria-hidden="true">' + 'ABCDE'[pos] + '</span>' + esc(item.opts[oi]) + '</button>').join('') +
         '</div>' +
         '<div class="quiz-exp' + (saved.quiz[a.id + '-' + qi] ? ' show' : '') + '" id="qexp-' + qi + '">' + (saved.quiz[a.id + '-' + qi] ? '✓ Doğru! ' + fmtInline(item.exp) : '') + '</div>' +
       '</section>'
@@ -879,8 +1305,11 @@ function quiz(i) {
       const expEl = $('qexp-' + qi);
       if (oi === item.ans) {
         btn.classList.add('correct');
+        const wasQ = saved.quiz[a.id + '-' + qi];
         saved.quiz[a.id + '-' + qi] = true;
+        markActiveToday();
         save();
+        if (!wasQ) checkBadges(false);
         if (typeof syncQuizToCloud === 'function') syncQuizToCloud(a.id, qi, true);
         nav();
         expEl.innerHTML = '✓ <strong>Doğru!</strong> ' + fmtInline(item.exp);
@@ -909,12 +1338,14 @@ function overview(teacher = false) {
   closeMenu();
   const st = totalStats();
   $('crumb').textContent = teacher ? 'LittleCode / Öğretmen Köşesi' : 'LittleCode / İlerlemem';
+  document.title = (teacher ? 'Öğretmen Köşesi' : 'İlerlemem') + ' — LittleCode';
 
   $('content').innerHTML =
     '<section class="hero"><div><div class="eyebrow">' + (teacher ? 'Sınıf & Ders Planlama' : 'Öğrenci Performansı') + '</div>' +
     '<h1>' + (teacher ? 'LittleCode Öğretmen Köşesi' : 'Öğrenme İlerlemem') + '</h1>' +
-    '<p>' + st.doneCount + ' / ' + st.totalLessons + ' ders görevi ve ' + st.quizCorrect + ' / ' + st.totalQuiz + ' test sorusu tamamlandı. Tüm veriler yalnızca bu tarayıcıda saklanır.</p></div>' +
+    '<p>' + st.doneCount + ' / ' + st.totalLessons + ' ders görevi ve ' + st.quizCorrect + ' / ' + st.totalQuiz + ' test sorusu tamamlandı. ' + ((typeof authState !== 'undefined' && authState.user) ? 'İlerlemen hesabına kaydediliyor ve tüm cihazlarında görünür.' : 'Şu an misafir modundasın: ilerlemen yalnızca bu tarayıcıda saklanır. Giriş yaparsan buluta aktarılır.') + '</p></div>' +
     '<div class="progress-wrap"><b>' + st.xp + ' XP</b><div class="bar"><span style="width:' + (st.totalLessons ? st.doneCount / st.totalLessons * 100 : 0) + '%"></span></div><small>Toplam deneyim puanı</small></div></section>' +
+    (teacher ? '' : badgesHtml()) +
     '<section class="stats" style="margin-top:18px">' +
       modules.map((a, i) => {
         const n = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
@@ -923,6 +1354,7 @@ function overview(teacher = false) {
           '<progress value="' + n + '" max="' + a.lessons.length + '"></progress>' +
           '<button type="button" class="secondary" data-start="' + i + '">Atölyeyi Aç</button></div>';
       }).join('') +
+      Object.keys(PRO_PAGES).map(key => { const pp = PRO_PAGES[key], cp = proProgress(key); return '<div class="stat"><h2>' + pp.icon + ' ' + esc(pp.name) + '</h2><p>' + cp.done + ' / ' + cp.total + ' görev • ' + cp.xp + ' atölye XP’si</p><progress value="' + cp.done + '" max="' + cp.total + '"></progress><a class="secondary" href="' + pp.url + '">Atölyeyi Aç</a></div>'; }).join('') +
     '</section>' +
     (teacher
       ? '<section class="panel" style="margin-top:20px"><h2>Ders Akışı Önerisi</h2><ol>' +
@@ -930,7 +1362,9 @@ function overview(teacher = false) {
           '<li><strong>Örneği Aktar &amp; Keşfet:</strong> Örnekleri tek tıkla editöre aktarıp öğrencilere küçük değişiklikler yaptırın.</li>' +
           '<li><strong>Bağımsız Uygulama:</strong> Öğrenciler görevi kendi yazsın, takılanlar önce <em>İpucu</em>’nu kullansın.</li>' +
           '<li><strong>Modül Testi ve Teslim:</strong> Her atölye sonundaki açıklamalı testleri tamamlayıp yerel ilerleme raporunu CSV olarak dışa aktarın.</li>' +
-        '</ol><p class="muted">LittleCode tamamen tarayıcı üzerinde çalışır; merkezi öğrenci hesabı gerektirmez ve kişisel veri toplamaz.</p>' +
+          '<li><strong>Uygulamalı atölyeler:</strong> CSS derslerinin laboratuvarları <a href="' + PRO_PAGES.css.url + '">CSS Atölyesi Pro</a>, Android ve Java ile mobil uygulama geliştirme (kullanıcı girişi, SQLite, proje) <a href="' + PRO_PAGES.mobile.url + '">Mobil Atölyesi Pro</a> sayfasındadır. Her iki sayfanın altındaki <em>Öğretmen notları</em> düğmesi sekme sekme süre, kazanım ve ders akışını gösterir.</li>' +
+          '<li><strong>Ders Bağlantısı Paylaşın:</strong> Her dersteki <em>🔗 Ders bağlantısı</em> düğmesi o dersin doğrudan adresini kopyalar; öğrenciler bağlantıya tıklayınca aynı derse gelir.</li>' +
+        '</ol><p class="muted">LittleCode hesap açmadan da kullanılabilir; bu durumda ilerleme yalnızca o tarayıcıda tutulur. Giriş yapan öğrencilerin ilerlemesi hesaplarına kaydedilir ve her cihazda görünür. Ortak sınıf bilgisayarlarında öğrencilerin ders sonunda <em>Çıkış Yap</em> demesi, ilerlemenin bir sonraki öğrenciye geçmesini önler.</p>' +
         '<button type="button" class="primary" id="export">Yerel İlerlemeyi CSV İndir</button></section>'
       : '');
 
@@ -949,7 +1383,7 @@ function overview(teacher = false) {
   }
 }
 
-// Canlı Arama (Tüm 17 alan ve 111 ders)
+// Canlı Arama (tüm alanlar ve dersler)
 $('searchInput').oninput = e => {
   const q = e.target.value.trim().toLocaleLowerCase('tr');
   const box = $('searchResults');
@@ -962,9 +1396,11 @@ $('searchInput').oninput = e => {
       }
     });
   });
+  const proHits = Object.keys(PRO_PAGES).flatMap(key => PRO_PAGES[key].search.filter(([t, , words]) => (t + ' ' + words).toLocaleLowerCase('tr').includes(q)).map(([t, tab]) => ({ t, tab, pp: PRO_PAGES[key] })));
   box.hidden = false;
-  box.innerHTML = hits.length
-    ? hits.slice(0, 12).map(h => '<button type="button" class="search-hit" data-hit-m="' + h.mi + '" data-hit-l="' + h.li + '">' + esc(h.title) + '<small>' + esc(h.mod) + '</small></button>').join('')
+  box.innerHTML = (hits.length || proHits.length)
+    ? hits.slice(0, 10).map(h => '<button type="button" class="search-hit" data-hit-m="' + h.mi + '" data-hit-l="' + h.li + '">' + esc(h.title) + '<small>' + esc(h.mod) + '</small></button>').join('') +
+      proHits.slice(0, 5).map(h => '<a class="search-hit" href="' + h.pp.url + '#' + h.tab + '">' + h.pp.icon + ' ' + esc(h.t) + '<small>' + esc(h.pp.name) + '</small></a>').join('')
     : '<div class="search-hit"><small>Sonuç bulunamadı.</small></div>';
   box.querySelectorAll('[data-hit-m]').forEach(btn => {
     btn.onclick = () => {
@@ -979,6 +1415,22 @@ $('searchInput').oninput = e => {
     };
   });
 };
+
+$('searchInput').onkeydown = e => {
+  if (e.key === 'Escape') { e.target.value = ''; e.target.dispatchEvent(new Event('input')); }
+  else if (e.key === 'Enter') { const first = $('searchResults').querySelector('[data-hit-m]'); if (first) first.click(); }
+};
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if ($('authModal') && !$('authModal').hidden && typeof closeAuthModal === 'function') closeAuthModal();
+  else if ($('sidebar').classList.contains('open')) closeMenu();
+});
+if ($('themeBtn')) $('themeBtn').onclick = () => {
+  saved.theme = currentTheme() === 'dark' ? 'light' : 'dark';
+  save();
+  applyTheme();
+};
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (!saved.theme) applyTheme(); });
 
 $('homeBtn').onclick = home;
 $('homeNavBtn').onclick = home;
@@ -1000,5 +1452,6 @@ if (saved.board) {
   $('board').innerHTML = '▣ <span>Normal görünüm</span>';
 }
 
-home();
+checkBadges(true);
+if (!openFromHash()) home();
 if (typeof initAuthAndCloud === 'function') initAuthAndCloud();

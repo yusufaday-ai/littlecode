@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="LittleCode: HTML, CSS, JavaScript, Python, Arduino, ESP32, SQL, Yapay Zekâ ve 3B tasarım alanlarında eksiksiz konu anlatımları, çoklu örnekler, kullanıcı hesapları ve etkileşimli kodlama atölyeleri.">
   <meta name="theme-color" content="#087f70">
+  <meta name="color-scheme" content="light dark">
   <meta property="og:title" content="LittleCode — Etkileşimli Kodlama ve Bilişim Akademisi">
   <meta property="og:description" content="17 farklı alanda eksiksiz konu anlatımları, bol örnekli dersler, canlı kod editörü, bulut ilerleme takibi ve açıklamalı modül testleriyle kod yazarak öğren.">
   <meta property="og:type" content="website">
@@ -12,9 +13,19 @@
   <link rel="canonical" href="https://littlecode.com.tr/">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9d86'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='monospace' font-size='28' font-weight='800' fill='%23ffffff'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E">
   <title>LittleCode — Etkileşimli Kodlama ve Bilişim Akademisi</title>
+  <script>
+    // Sayfa açılırken tema rengi yanıp sönmesin diye temayı CSS yüklenmeden önce uygula
+    (function () {
+      var t = null;
+      try { t = (JSON.parse(localStorage.getItem('littlecode-v2') || '{}') || {}).theme; } catch (e) {}
+      if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <noscript><p style="padding:16px;font:16px system-ui">LittleCode'un çalışması için tarayıcında JavaScript açık olmalı.</p></noscript>
   <div id="app">
     <aside id="sidebar" aria-label="Atölye menüsü">
       <button class="brand" id="homeBtn" type="button" title="LittleCode Ana Sayfa">
@@ -35,7 +46,7 @@
       <div class="side-bottom">
         <div class="side-label">ÇALIŞMA ALANI</div>
         <button class="nav-item" id="homeNavBtn" type="button">⌂ &nbsp; Ana Sayfa</button>
-        <button class="nav-item" id="overviewBtn" type="button">◈ &nbsp; İlerlemem</button>
+        <button class="nav-item" id="overviewBtn" type="button">◈ &nbsp; İlerlemem ve Rozetler</button>
         <button class="nav-item" id="teacherBtn" type="button">▤ &nbsp; Öğretmen Köşesi</button>
         <button class="nav-item" id="accountNavBtn" type="button">◎ &nbsp; Hesabım / Giriş</button>
         <button class="nav-item admin-nav" id="adminBtn" type="button" hidden>🛡 &nbsp; Yönetim Paneli</button>
@@ -52,6 +63,7 @@
           <span id="crumb">LittleCode / Ana Sayfa</span>
         </div>
         <div class="header-actions">
+          <button id="themeBtn" class="soft" type="button" aria-pressed="false" title="Açık / koyu tema">☾ <span>Koyu tema</span></button>
           <button id="board" class="soft" type="button">▣ <span>Akıllı tahta</span></button>
           <span class="xp" title="Toplam deneyim puanı">⚡ <b id="xp">0</b> XP</span>
           <button id="topAdminBtn" class="soft admin-pill" type="button" hidden>🛡 <span>Yönetim</span></button>
@@ -104,6 +116,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script src="lessons.js"></script>
   <script src="extra-lessons.js"></script>
+  <script src="new-lessons.js"></script>
   <script src="labs.js"></script>
   <script src="auth-admin.js"></script>
   <script src="app.js"></script>

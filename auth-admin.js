@@ -57,6 +57,18 @@ function updateAuthUI() {
   if (typeof nav === 'function') nav();
 }
 
+// Çıkışta bu tarayıcıdaki ilerlemeyi temizle: ortak sınıf bilgisayarında bir sonraki öğrenci
+// giriş yaptığında önceki öğrencinin ilerlemesi onun hesabına aktarılmasın. (Veriler bulutta durur.)
+function clearLocalProgress() {
+  saved.done = {};
+  saved.drafts = {};
+  saved.quiz = {};
+  saved.badges = {};
+  saved.days = [];
+  saved.last = null;
+  save();
+}
+
 // Modal Yönetimi
 let authMode = 'login';
 function openAuthModal(mode = 'login') {
@@ -203,6 +215,7 @@ async function syncFromCloud() {
       await sb.from('quiz_results').upsert(pushQuiz, { onConflict: 'user_id,module_id,question_index' });
     }
 
+    if (typeof checkBadges === 'function') checkBadges(true);
     save();
     updateAuthUI();
     if (view === 'home') home();
@@ -266,6 +279,7 @@ function accountView() {
   const prof = authState.profile || {};
   const st = totalStats();
   $('crumb').textContent = 'LittleCode / Hesabım';
+  document.title = 'Hesabım — LittleCode';
 
   $('content').innerHTML =
     '<section class="hero"><div>' +
@@ -296,6 +310,7 @@ function accountView() {
             (isAdmin() ? '<button type="button" class="secondary" id="goAdminFromAcc">🛡 Yönetim Paneline Git</button>' : '') +
             '<button type="button" class="secondary danger-btn" id="logoutBtn">Çıkış Yap</button>' +
           '</div>' +
+          '<p class="muted small-note">Çıkış yaptığında ilerlemen bu tarayıcıdan silinir ama hesabında saklanmaya devam eder. Ortak bilgisayarlarda ders sonunda çıkış yapmayı unutma.</p>' +
         '</form>' +
       '</section>' +
     '</div>';
@@ -333,6 +348,7 @@ function accountView() {
     await sb.auth.signOut();
     authState.user = null;
     authState.profile = null;
+    clearLocalProgress();
     updateAuthUI();
     home();
   };
@@ -691,8 +707,10 @@ function initAuthAndCloud() {
 
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT') {
+      const wasSignedIn = Boolean(authState.user);
       authState.user = null;
       authState.profile = null;
+      if (wasSignedIn) { clearLocalProgress(); if (view !== 'home') home(); }
       updateAuthUI();
     } else if (event === 'PASSWORD_RECOVERY' && session?.user) {
       authState.user = session.user;
