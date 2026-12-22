@@ -75,6 +75,8 @@ function nav() {
   $('homeNavBtn').classList.toggle('active', view === 'home');
   $('overviewBtn').classList.toggle('active', view === 'overview');
   $('teacherBtn').classList.toggle('active', view === 'teacher');
+  if ($('accountNavBtn')) $('accountNavBtn').classList.toggle('active', view === 'account');
+  if ($('adminBtn')) $('adminBtn').classList.toggle('active', view === 'admin');
   $('xp').textContent = totalStats().xp;
 }
 
@@ -108,6 +110,13 @@ function home() {
       '</div></section>';
   }
 
+  const anns = (typeof authState !== 'undefined' && Array.isArray(authState.announcements)) ? authState.announcements : [];
+  const annsHtml = anns.length
+    ? '<section class="ann-stack">' + anns.map(a =>
+        '<div class="ann-banner ' + esc(a.level || 'info') + '"><div><strong>📢 ' + esc(a.title) + '</strong><p>' + esc(a.body) + '</p></div></div>'
+      ).join('') + '</section>'
+    : '';
+
   $('content').innerHTML =
     '<section class="hero home-hero"><div>' +
       '<div class="eyebrow">littlecode.com.tr • Etkileşimli Kodlama Akademisi</div>' +
@@ -121,6 +130,7 @@ function home() {
       '</div>' +
     '</div>' +
     '<div class="progress-wrap"><b>%' + pct + '</b><div class="bar"><span style="width:' + pct + '%"></span></div><small>' + st.doneCount + ' / ' + st.totalLessons + ' ders tamamlandı</small></div></section>' +
+    annsHtml +
     catsHtml;
 
   document.querySelectorAll('[data-open]').forEach(btn => {
@@ -234,7 +244,11 @@ function render() {
     '</div>';
 
   $('code').value = saved.drafts[key()] ?? b.starter;
-  $('code').oninput = () => { saved.drafts[key()] = $('code').value; save(); };
+  $('code').oninput = () => {
+    saved.drafts[key()] = $('code').value;
+    save();
+    if (typeof scheduleDraftSync === 'function') scheduleDraftSync(m().id, idx, $('code').value);
+  };
   $('code').onkeydown = e => {
     if (e.key === 'Tab') {
       e.preventDefault();
@@ -810,6 +824,7 @@ async function run(verify) {
         const was = saved.done[key()];
         saved.done[key()] = true;
         save();
+        if (typeof syncLessonToCloud === 'function') syncLessonToCloud(a.id, idx, true, code);
         nav();
         feedback(was ? 'Görev zaten tamamlandı. Harika gidiyorsun!' : 'Tebrikler! Görev başarıyla tamamlandı. +25 XP', 'good');
         const d = a.lessons.filter((_, i) => saved.done[a.id + '-' + i]).length;
@@ -866,6 +881,7 @@ function quiz(i) {
         btn.classList.add('correct');
         saved.quiz[a.id + '-' + qi] = true;
         save();
+        if (typeof syncQuizToCloud === 'function') syncQuizToCloud(a.id, qi, true);
         nav();
         expEl.innerHTML = '✓ <strong>Doğru!</strong> ' + fmtInline(item.exp);
         expEl.className = 'quiz-exp show';
@@ -985,3 +1001,4 @@ if (saved.board) {
 }
 
 home();
+if (typeof initAuthAndCloud === 'function') initAuthAndCloud();

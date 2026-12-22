@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="LittleCode: HTML, CSS, JavaScript, Python, Arduino, ESP32, SQL, Yapay Zekâ ve 3B tasarım alanlarında eksiksiz konu anlatımları, çoklu örnekler ve etkileşimli kodlama atölyeleri.">
+  <meta name="description" content="LittleCode: HTML, CSS, JavaScript, Python, Arduino, ESP32, SQL, Yapay Zekâ ve 3B tasarım alanlarında eksiksiz konu anlatımları, çoklu örnekler, kullanıcı hesapları ve etkileşimli kodlama atölyeleri.">
   <meta name="theme-color" content="#087f70">
   <meta property="og:title" content="LittleCode — Etkileşimli Kodlama ve Bilişim Akademisi">
-  <meta property="og:description" content="17 farklı alanda eksiksiz konu anlatımları, bol örnekli dersler, canlı kod editörü ve açıklamalı modül testleriyle kod yazarak öğren.">
+  <meta property="og:description" content="17 farklı alanda eksiksiz konu anlatımları, bol örnekli dersler, canlı kod editörü, bulut ilerleme takibi ve açıklamalı modül testleriyle kod yazarak öğren.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://littlecode.com.tr/">
   <link rel="canonical" href="https://littlecode.com.tr/">
@@ -37,6 +37,8 @@
         <button class="nav-item" id="homeNavBtn" type="button">⌂ &nbsp; Ana Sayfa</button>
         <button class="nav-item" id="overviewBtn" type="button">◈ &nbsp; İlerlemem</button>
         <button class="nav-item" id="teacherBtn" type="button">▤ &nbsp; Öğretmen Köşesi</button>
+        <button class="nav-item" id="accountNavBtn" type="button">◎ &nbsp; Hesabım / Giriş</button>
+        <button class="nav-item admin-nav" id="adminBtn" type="button" hidden>🛡 &nbsp; Yönetim Paneli</button>
         <p>LittleCode • Öğren. Dene. Üret.</p>
       </div>
     </aside>
@@ -52,20 +54,58 @@
         <div class="header-actions">
           <button id="board" class="soft" type="button">▣ <span>Akıllı tahta</span></button>
           <span class="xp" title="Toplam deneyim puanı">⚡ <b id="xp">0</b> XP</span>
-          <span class="avatar" title="LittleCode Öğrenci">LC</span>
+          <button id="topAdminBtn" class="soft admin-pill" type="button" hidden>🛡 <span>Yönetim</span></button>
+          <button id="authTopBtn" class="primary auth-top-btn" type="button">Giriş Yap</button>
         </div>
       </header>
       <div id="content"></div>
       <footer class="site-footer">
         <span><strong>LittleCode</strong> (littlecode.com.tr) — Ücretsiz, etkileşimli Türkçe kodlama ve bilişim akademisi.</span>
-        <span>Tüm ilerlemen güvenle tarayıcında saklanır.</span>
+        <span id="syncStatus">Misafir modu (yerel kayıt)</span>
       </footer>
     </main>
   </div>
 
+  <!-- Oturum Açma / Kayıt / Şifre Sıfırlama Modalı -->
+  <div id="authModal" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">LittleCode Hesabı</span>
+          <h2 id="authModalTitle">Giriş Yap</h2>
+        </div>
+        <button type="button" class="modal-close" id="authClose" aria-label="Pencereyi kapat">✕</button>
+      </div>
+      <div class="modal-tabs" id="authTabs">
+        <button type="button" class="modal-tab active" data-auth-tab="login">Giriş Yap</button>
+        <button type="button" class="modal-tab" data-auth-tab="signup">Kayıt Ol</button>
+        <button type="button" class="modal-tab" data-auth-tab="reset">Şifre Sıfırla</button>
+      </div>
+      <form id="authForm" class="auth-form">
+        <div id="authNameWrap" class="field" hidden>
+          <label for="authName">Ad Soyad</label>
+          <input id="authName" type="text" placeholder="Örn. Ada Yılmaz" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="authEmail">E-posta Adresi</label>
+          <input id="authEmail" type="email" placeholder="ornek@eposta.com" required autocomplete="email">
+        </div>
+        <div id="authPassWrap" class="field">
+          <label for="authPassword">Parola</label>
+          <input id="authPassword" type="password" placeholder="En az 6 karakter" minlength="6" autocomplete="current-password">
+        </div>
+        <div id="authMsg" class="feedback" role="status"></div>
+        <button type="submit" class="primary full-btn" id="authSubmit">Giriş Yap</button>
+      </form>
+      <p class="modal-foot">Hesap oluşturarak ders ilerlemeni, XP puanlarını ve kod taslaklarını tüm cihazlarında güvenle saklayabilirsin.</p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
   <script src="lessons.js"></script>
   <script src="extra-lessons.js"></script>
   <script src="labs.js"></script>
+  <script src="auth-admin.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
