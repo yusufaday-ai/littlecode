@@ -1,27 +1,987 @@
-const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let saved={done:{},drafts:{},board:false,quiz:{}};try{saved={...saved,...JSON.parse(localStorage.getItem('kodlab-v1')||'{}')}}catch{}
-function save(){try{localStorage.setItem('kodlab-v1',JSON.stringify(saved))}catch{}}
-let mid=0,idx=0,job=0,device='100%',sensor=2048,blink=null;const m=()=>modules[mid], l=()=>m().lessons[idx], key=()=>m().id+'-'+idx;
-function nav(){ $('modules').innerHTML=modules.map((a,i)=>'<button class="nav-item '+(i===mid?'active':'')+'" data-module="'+i+'"><span class="module-icon" style="background:'+a.color+'">'+esc(a.icon)+'</span>'+a.name+'<span class="count">'+a.lessons.filter((_,j)=>saved.done[a.id+'-'+j]).length+'/'+a.lessons.length+'</span></button>').join(''); document.querySelectorAll('[data-module]').forEach(b=>{b.classList.toggle('active',Number(b.dataset.module)===mid);b.onclick=()=>{mid=Number(b.dataset.module);idx=0;device=m().id==='mobile'?'320px':'100%';closeMenu();render()}});$('xp').textContent=Object.keys(saved.done).length*25+Object.values(saved.quiz).filter(Boolean).length*10}
-function closeMenu(){$('sidebar').classList.remove('open')}
-function name(mode){return {html:'index.html',css:'stil.css',js:'script.js',python:'main.py',board:'sketch.ino',sql:'sorgu.sql'}[mode]||extraNames[mode]}
-function render(){job++;clearInterval(blink);nav();let a=m(),b=l(),done=a.lessons.filter((_,i)=>saved.done[a.id+'-'+i]).length; $('crumb').textContent='Atölyeler / '+a.name; $('content').innerHTML='<section class="hero"><div><div class="eyebrow">Etkileşimli atölye</div><h1>'+esc(a.name)+' Atölyesi</h1><p>'+esc(a.desc)+'</p></div><div class="progress-wrap"><b>'+done+' / '+a.lessons.length+'</b><div class="bar"><span style="width:'+done/a.lessons.length*100+'%"></span></div><small>Tamamlanan dersler</small></div></section><div class="lesson-tabs">'+a.lessons.map((x,i)=>'<button data-lesson="'+i+'" class="lesson-tab '+(i===idx?'active ':'')+(saved.done[a.id+'-'+i]?'done':'')+'">'+(saved.done[a.id+'-'+i]?'✓ ':i+1+'. ')+esc(x.title)+'</button>').join('')+'</div><section class="panel"><div class="lesson-top"><span class="step">1</span><h2>'+esc(b.title)+'</h2><small>Konu anlatımı</small></div><p class="theory">'+esc(b.theory)+'</p><div class="example"><div class="example-container"><div class="example-head">ÖRNEK KOD <span>'+name(a.mode)+'</span></div><pre>'+esc(b.example)+'</pre></div><div class="example-container"><div class="example-head">ÖRNEK SONUÇ</div><div class="example-result" id="exampleResult"></div></div></div></section><section class="panel"><div class="lesson-top"><span class="step">2</span><h2>Öğrenci deneme alanı</h2><small>+25 XP / görev</small></div><div class="task"><span class="task-icon">◎</span><div><b>Görevin</b><p>'+esc(b.task)+'</p></div></div><div class="lab"><div class="editor"><div class="lab-head"><span><span class="dots">●●●</span> '+name(a.mode)+'</span><span>✎ Düzenlenebilir</span></div><textarea id="code" aria-label="Öğrenci kod editörü" spellcheck="false"></textarea></div><div class="output"><div class="lab-head"><span>'+(['html','css'].includes(a.mode)?'TARAYICI ÖNİZLEMESİ':a.mode==='board'?'DEVRE SİMÜLASYONU':visualModes.includes(a.mode)?'CANLI ÖNİZLEME':'ÇIKTI KONSOLU')+'</span><span id="devices">'+(['html','css'].includes(a.mode)?'<button class="device active" data-device="100%" title="Masaüstü">▣</button><button class="device" data-device="320px" title="Telefon">▯</button>':'')+'</span></div><div class="output-body" id="output"></div></div></div><div class="tools"><button class="primary run" id="run">▶ Çalıştır</button><button class="primary" id="verify">✓ Görevi kontrol et</button><button class="secondary" id="hint">💡 İpucu</button><button class="secondary" id="reset">↺ Başlangıç kodu</button><button class="secondary" id="copy">Kod kopyala</button></div><div id="feedback" class="feedback" role="status"></div><div class="note">'+({python:'Eğitim amaçlı Python mini yorumlayıcı: print, sayı/metin, değişken, koşul ve range döngüleri desteklenir.',board:'Eğitim amaçlı komut tabanlı simülasyon. Gerçek C++ derlemesi veya fiziksel kart bağlantısı değildir.',sql:'Eğitim amaçlı SELECT yorumlayıcısı; hazır bir tablo ile çalışır.',js:'JavaScript izole bir çalışma alanında çalıştırılır.',html:'Kodunuz bu tarayıcıda saklanır. Önizleme güvenli, yalıtılmış bir çerçevede açılır.',css:'CSS kodunuz hazır örnek kartlara uygulanır. Telefon düğmesiyle dar ekranı deneyin.'}[a.mode]||extraNotes[a.mode])+'</div></section><div class="bottom"><button class="secondary" id="prev" '+(idx===0?'disabled':'')+'>Önceki ders</button><button class="primary" id="next">'+(idx===a.lessons.length-1?'Modül testine geç':'Sonraki ders')+'</button></div>';
-$('code').value=saved.drafts[key()]??b.starter;$('code').oninput=()=>{saved.drafts[key()]=$('code').value;save()};$('code').onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();let t=e.target;t.setRangeText('  ',t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'))}};document.querySelectorAll('[data-lesson]').forEach(v=>v.onclick=()=>{idx=+v.dataset.lesson;render()});$('run').onclick=()=>run(false);$('verify').onclick=()=>run(true);$('hint').onclick=()=>feedback(b.hint,'info');$('reset').onclick=()=>{$('code').value=b.starter;$('code').dispatchEvent(new Event('input'));run(false)};$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').value);feedback('Kod panoya kopyalandı.','good')}catch{feedback('Panoya erişilemedi; kodu seçip kopyalayabilirsin.','info')}};$('prev').onclick=()=>{if(idx>0){idx--;render()}};$('next').onclick=()=>{if(idx<a.lessons.length-1){idx++;render()}else quiz(mid)};document.querySelectorAll('[data-device]').forEach(d=>d.onclick=()=>{device=d.dataset.device;document.querySelectorAll('[data-device]').forEach(x=>x.classList.toggle('active',x===d));run(false)});if(['html','css'].includes(a.mode)) frame($('exampleResult'),a.mode,b.example,'100%');else if(visualModes.includes(a.mode)){try{extraRun(a.mode,b.example,$('exampleResult'))}catch(e){$('exampleResult').textContent=b.result}}else $('exampleResult').innerHTML='<pre class="terminal">'+esc(b.result)+'</pre>';run(false)}
-function feedback(s,type){let el=$('feedback');if(el){el.textContent=s;el.className='feedback show '+type}}
-function frame(el,mode,code,width){let f=document.createElement('iframe');f.setAttribute('sandbox','');f.setAttribute('title','Kod önizlemesi');f.style.width=width;let base='<meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; form-action \'none\'; base-uri \'none\'"><style>body{font:16px system-ui;padding:10px;margin:0}.kart{padding:12px;background:#d5f0e9;border:1px solid #9ccfc4}.sira>div{padding:14px;background:#dcefea;border:1px solid #a8d9cf;border-radius:5px}</style>';
-f.srcdoc=base+(mode==='css'?'<style>'+code.replace(/<\/style/gi,'')+'</style>'+(idx<2?'<div class="kart">CSS tasarım kartı</div>':'<div class="sira"><div>Kart A</div><div>Kart B</div><div>Kart C</div></div>'):code);el.replaceChildren(f)}
-function output(s){$('output').innerHTML='<pre class="terminal">'+esc(s||'Çıktı yok.')+'</pre>'}
-function jsRun(code){return new Promise((resolve,reject)=>{let url,worker,timer;try{url=URL.createObjectURL(new Blob(['self.fetch=undefined;self.XMLHttpRequest=undefined;self.WebSocket=undefined;self.importScripts=undefined; const lines=[]; console.log=(...a)=>lines.push(a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" ")); try {\n'+code+'\n;self.postMessage({ok:true,lines});}catch(e){self.postMessage({ok:false,error:e.message});}'],{type:'application/javascript'}));worker=new Worker(url);const finish=(fn,v)=>{clearTimeout(timer);worker.terminate();URL.revokeObjectURL(url);fn(v)};worker.onmessage=e=>e.data.ok?finish(resolve,e.data.lines.join('\n')):finish(reject,new Error(e.data.error));worker.onerror=e=>finish(reject,new Error(e.message||'JavaScript hatası'));timer=setTimeout(()=>finish(reject,new Error('Çalışma süresi aşıldı. Döngünü kontrol et.')),1500)}catch(e){if(url)URL.revokeObjectURL(url);reject(e)}})}
-// Python: dedicated limited expression parser, no eval.
-function py(code){let vars={},out=[],steps=0;const lines=code.split('\n').map(s=>({n:s.match(/^ */)[0].length,t:s.trim()})).filter(x=>x.t&&!x.t.startsWith('#'));
-function expr(str){const toks=str.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\d+(?:\.\d+)?|[A-Za-z_]\w*|==|!=|>=|<=|[+*/%()<>-]/g)||[];if(toks.join('')!==str.replace(/\s+/g,'')&& !/^['"]/.test(str.trim())&& !toks.some(t=>/^['"]/.test(t)))throw Error('Desteklenmeyen ifade');let k=0;function atom(){let t=toks[k++];if(t===undefined)throw Error('Eksik ifade');if(t==='('){let v=compare();if(toks[k++]!==')')throw Error('Parantezi kapat');return v}if(t==='-')return -atom();if(/^['"]/.test(t))return t.slice(1,-1);if(/^\d/.test(t))return Number(t);if(t==='True')return true;if(t==='False')return false;if(!(t in vars))throw Error('Tanımsız değişken: '+t);return vars[t]}function term(){let v=atom();while(['*','/','%'].includes(toks[k])){let op=toks[k++],r=atom();v=op==='*'?v*r:op==='/'?v/r:v%r}return v}function add(){let v=term();while(['+','-'].includes(toks[k])){let op=toks[k++],r=term();v=op==='+'?v+r:v-r}return v}function compare(){let v=add();let op=toks[k];if(['==','!=','>=','<=','>','<'].includes(op)){k++;let r=add();return op==='=='?v===r:op==='!='?v!==r:op==='>='?v>=r:op==='<='?v<=r:op==='>'?v>r:v<r}return v}let result=compare();if(k!==toks.length)throw Error('Desteklenmeyen ifade');return result}
-function end(i){let j=i+1;while(j<lines.length&&lines[j].n>lines[i].n)j++;return j}
-function block(start,stop){for(let i=start;i<stop;i++){if(++steps>500)throw Error('Çalışma sınırı aşıldı');let t=lines[i].t,r;if((r=t.match(/^print\((.*)\)$/))){out.push(String(expr(r[1])))}else if((r=t.match(/^if (.+):$/))){let j=end(i),has=lines[j]?.t==='else:'&&lines[j].n===lines[i].n;if(expr(r[1]))block(i+1,j);else if(has)block(j+1,end(j));i=(has?end(j):j)-1}else if((r=t.match(/^for (\w+) in range\((.+)\):$/))){let ar=r[2].split(',').map(expr),a=ar.length===1?0:ar[0],b=ar.length===1?ar[0]:ar[1];if(b-a>500)throw Error('Döngü çok uzun');let j=end(i);for(let n=a;n<b;n++){vars[r[1]]=n;block(i+1,j)}i=j-1}else if((r=t.match(/^(\w+)\s*=\s*(.+)$/))){vars[r[1]]=expr(r[2])}else throw Error('Desteklenmeyen satır: '+t)}}block(0,lines.length);return out.join('\n')}
-function sql(code){let aggregate=code.trim().match(/^select\s+(count\(\*\)|avg\(notu\))\s+from\s+ogrenciler\s*;?$/i);if(aggregate){let a=aggregate[1].toUpperCase().replace('NOTU','notu');return a+'\n'+(a.startsWith('COUNT')?'3':'75')}let lim=code.match(/\s+limit\s+(\d+)\s*;?$/i);if(lim){let result=sql(code.slice(0,lim.index));return result.split('\n').slice(0,1+Math.min(100,Number(lim[1]))).join('\n')}let r=code.trim().match(/^select\s+(\*|ad|notu|ad\s*,\s*notu)\s+from\s+ogrenciler(?:\s+where\s+notu\s*(>=|<=|=|>|<|!=)\s*(\d+))?(?:\s+order\s+by\s+notu(?:\s+(asc|desc))?)?\s*;?$/i);if(!r)throw Error('Bu alanda SELECT ... FROM ogrenciler, WHERE notu ve ORDER BY notu desteklenir.');let rows=[{ad:'Ece',notu:85},{ad:'Mert',notu:45},{ad:'Deniz',notu:95}];if(r[2]){let n=+r[3];rows=rows.filter(a=>({'>=':a.notu>=n,'<=':a.notu<=n,'>':a.notu>n,'<':a.notu<n,'=':a.notu===n,'!=':a.notu!==n}[r[2]]))}if(/order\s+by/i.test(code))rows.sort((a,b)=>(a.notu-b.notu)*(r[4]?.toLowerCase()==='desc'?-1:1));let cols=r[1]==='*'?['ad','notu']:r[1].toLowerCase().split(',').map(x=>x.trim());return cols.join(' | ')+'\n'+rows.map(a=>cols.map(c=>a[c]).join(' | ')).join('\n')}
-function board(code){clearInterval(blink);let a=[...code.matchAll(/digitalWrite\(\s*(\d+)\s*,\s*(HIGH|LOW)\s*\)/g)],pin=m().id==='esp'?2:13,vals=a.filter(x=>+x[1]===pin).map(x=>x[2]);let logs=[...code.matchAll(/Serial\.println\(\s*"([^"]*)"\s*\)/g)].map(x=>x[1]);let analog=/Serial\.println\(\s*analogRead\(\s*34\s*\)\s*\)/.test(code);$('output').innerHTML='<div class="circuit"><div class="chip">'+m().name+'<br>GPIO '+pin+'</div><span>━━━━</span><div class="led '+(vals.includes('HIGH')?'on':'')+'" id="led"></div><span id="ledstate">'+(vals.includes('HIGH')?'AÇIK':'KAPALI')+'</span></div>'+(analog?'<label>Sensör: <b id="sensval">'+sensor+'</b><input id="sensor" type="range" min="0" max="4095" value="'+sensor+'"></label>':'')+'<pre class="terminal" id="serial">'+esc(logs.join('\n')||(analog?sensor:'Seri monitör hazır'))+'</pre>';if(analog)$('sensor').oninput=e=>{sensor=+e.target.value;$('sensval').textContent=sensor;$('serial').textContent=sensor};if(vals.includes('HIGH')&&vals.includes('LOW')){let d=Number(code.match(/delay\(\s*(\d+)/)?.[1]||500);blink=setInterval(()=>{if(!$('led'))return;let on=$('led').classList.toggle('on');$('ledstate').textContent=on?'AÇIK':'KAPALI'},Math.max(100,d))}return logs.join('\n')}
-function valid(code,out,c){if(c.pattern&&!c.pattern.every(p=>new RegExp(p,'i').test(code)))return false;if(c.output!==undefined&&out.trim()!==c.output.trim())return false;if(c.html||c.counts){let d=new DOMParser().parseFromString(code,'text/html');if(c.html&&!c.html.every(([sel,txt])=>[...d.querySelectorAll(sel)].some(el=>!txt||el.textContent.trim()===txt)))return false;if(c.counts&&!c.counts.every(([sel,n])=>d.querySelectorAll(sel).length>=n))return false;if(c.html?.some(x=>x[0]==='p')&&!d.querySelector('p')?.textContent.trim())return false}if(c.css){let target=idx<2?'.kart':'.sira';let style=new CSSStyleSheet();try{style.replaceSync(code)}catch{return false}const rules=[...style.cssRules].filter(r=>r.selectorText===target);if(!c.css.every(([prop,v])=>rules.some(r=>r.style.getPropertyValue(prop).replace(/\s/g,'')===v.replace(/\s/g,''))))return false}return true}
-async function run(verify){let token=++job,code=$('code').value,a=m(),b=l(),out='';try{if(a.mode==='html'||a.mode==='css')frame($('output'),a.mode,code,device);else if(a.mode==='board'){const v=extraBoard(code,$('output'));out=v===null?board(code):v;}else if(extraNames[a.mode])out=extraRun(a.mode,code,$('output'));else if(a.mode==='js'){output('Çalıştırılıyor...');out=await jsRun(code);if(token!==job)return;output(out)}else{out=a.mode==='python'?py(code):sql(code);output(out)}if(verify){if(valid(code,out,b.check)){let was=saved.done[key()];saved.done[key()]=true;save();nav();feedback(was?'Görev zaten tamamlandı. Harika!':'Tebrikler! Görev tamamlandı. +25 XP','good');let d=a.lessons.filter((_,i)=>saved.done[a.id+'-'+i]).length;document.querySelector('.progress-wrap b').textContent=d+' / '+a.lessons.length;document.querySelector('.bar span').style.width=(d/a.lessons.length*100)+'%';document.querySelectorAll('.lesson-tab')[idx].classList.add('done')}else feedback('Henüz hedefe ulaşmadın. Görev yönergesini ve çıktını kontrol et.','bad')}else if($('feedback'))$('feedback').className='feedback'}catch(e){if(token!==job)return;output('Hata: '+e.message);feedback('Kodunu kontrol et: '+e.message,'bad')}}
-const questions=[['Ana başlık için hangi etiket kullanılır?',['<h1>','<p>','<li>'],0],['İç boşluk hangi CSS özelliğidir?',['margin','padding','border'],1],['Konsola değer yazdıran fonksiyon?',['console.log()','let','if'],0],['range(1, 4) hangi sayıları üretir?',['1, 2, 3, 4','0, 1, 2','1, 2, 3'],2],['Bir dijital LED’i yakmak için hangi değer?',['LOW','HIGH','INPUT'],1],['Analog değeri okuyan fonksiyon?',['digitalWrite','analogRead','delay'],1],['Satırları hangi SQL ifadesi filtreler?',['SELECT','ORDER BY','WHERE'],2],['Tahmin hatasını işaretsiz hesaplayan yöntem?',['Math.abs','console.log','let'],0]];
-function quiz(i){job++;clearInterval(blink);let q=[...questions,...newQuestions][i];$('content').innerHTML='<section class="hero"><div><div class="eyebrow">Bilgi kontrolü</div><h1>'+modules[i].name+' mini testi</h1><p>Öğrendiklerini pekiştir.</p></div></section><section class="panel" style="margin-top:18px"><h2>'+esc(q[0])+'</h2><div class="tools" id="answers">'+q[1].map((a,j)=>'<button class="secondary" data-answer="'+j+'">'+esc(a)+'</button>').join('')+'</div><div id="feedback" class="feedback" role="status"></div></section><button class="primary" id="back">Derse dön</button>';$('back').onclick=render;document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{if(+b.dataset.answer===q[2]){saved.quiz[modules[i].id]=true;save();nav();feedback('Doğru cevap! Test tamamlandı.','good')}else feedback('Tekrar düşün ve yeniden dene.','bad')})}
-function overview(teacher=false){job++;clearInterval(blink);closeMenu();$('crumb').textContent=teacher?'Öğretmen köşesi':'İlerlemem';let total=modules.reduce((n,a)=>n+a.lessons.length,0),done=Object.keys(saved.done).length;$('content').innerHTML='<section class="hero"><div><div class="eyebrow">'+(teacher?'Ders planlama':'Öğrenci performansı')+'</div><h1>'+(teacher?'Öğretmen köşesi':'Öğrenme ilerlemem')+'</h1><p>'+done+' / '+total+' ders görevi tamamlandı. Veriler yalnızca bu tarayıcıya aittir.</p></div></section><section class="stats" style="margin-top:18px">'+modules.map((a,i)=>{let n=a.lessons.filter((_,j)=>saved.done[a.id+'-'+j]).length;return '<div class="stat"><h2>'+a.name+'</h2><p>'+n+' / '+a.lessons.length+' görev</p><progress value="'+n+'" max="'+a.lessons.length+'"></progress><button class="secondary" data-start="'+i+'">Atölyeyi aç</button></div>'}).join('')+'</section>'+(teacher?'<section class="panel" style="margin-top:20px"><h2>Ders akışı önerisi</h2><ol><li>Konu örneğini akıllı tahtada birlikte inceleyin.</li><li>Öğrenciler görev kodunu bağımsız yazsın.</li><li>Çıktıyı kontrol edip geri bildirime göre düzeltsin.</li><li>Modül testini tamamlayıp kodlarını teslim etsinler.</li></ol><p>Bu sürümde merkezi öğrenci hesabı ve sınıf raporlama yoktur.</p><button class="primary" id="export">Yerel ilerlemeyi CSV indir</button></section>':'');document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{mid=+b.dataset.start;idx=0;device=m().id==='mobile'?'320px':'100%';render()});if(teacher)$('export').onclick=()=>{let csv='Modül;Ders;Tamamlandı\n'+modules.flatMap(a=>a.lessons.map((b,j)=>a.name+';'+b.title+';'+(saved.done[a.id+'-'+j]?'Evet':'Hayır'))).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='kodlab-ilerleme.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}
-$('overviewBtn').onclick=()=>overview();$('teacherBtn').onclick=()=>overview(true);$('menu').onclick=()=>$('sidebar').classList.toggle('open');$('board').onclick=()=>{saved.board=!saved.board;save();document.body.classList.toggle('board-active',saved.board);$('board').innerHTML=saved.board?'▣ <span>Normal görünüm</span>':'▣ <span>Akıllı tahta</span>'};if(saved.board){document.body.classList.add('board-active');$('board').innerHTML='▣ <span>Normal görünüm</span>'}render();
+// LittleCode (littlecode.com.tr) — Ana Uygulama Motoru
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtInline = s => esc(s)
+  .replace(/`([^`]+)`/g, '<code>$1</code>')
+  .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+// Kalıcı yerel kayıt (eski kodlab-v1 ilerlemesini otomatik aktarır)
+let saved = { done: {}, drafts: {}, board: false, quiz: {} };
+try {
+  const v2 = localStorage.getItem('littlecode-v2');
+  const v1 = localStorage.getItem('kodlab-v1');
+  if (v2) saved = { ...saved, ...JSON.parse(v2) };
+  else if (v1) { saved = { ...saved, ...JSON.parse(v1) }; localStorage.setItem('littlecode-v2', JSON.stringify(saved)); }
+} catch {}
+function save() {
+  try { localStorage.setItem('littlecode-v2', JSON.stringify(saved)); } catch {}
+}
+
+let view = 'home'; // 'home' | 'lesson' | 'quiz' | 'overview' | 'teacher'
+let mid = 0, idx = 0, exIdx = 0, job = 0, device = '100%', sensor = 2048, blink = null;
+const m = () => modules[mid];
+const l = () => m().lessons[idx];
+const key = () => m().id + '-' + idx;
+
+const categories = [
+  'Web & Mobil',
+  'Programlama Dilleri',
+  'Donanım & IoT',
+  'Veri & Yapay Zekâ',
+  'Tasarım & 3B Mühendislik'
+];
+
+function totalStats() {
+  const totalLessons = modules.reduce((n, a) => n + a.lessons.length, 0);
+  const totalExamples = modules.reduce((n, a) => n + a.lessons.reduce((k, x) => k + (x.examples ? x.examples.length : 1), 0), 0);
+  const totalQuiz = modules.reduce((n, a) => n + (a.quiz ? a.quiz.length : 0), 0);
+  const doneCount = modules.reduce((n, a) => n + a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length, 0);
+  const quizCorrect = Object.values(saved.quiz).filter(Boolean).length;
+  return { totalLessons, totalExamples, totalQuiz, doneCount, quizCorrect, xp: doneCount * 25 + quizCorrect * 10 };
+}
+
+function closeMenu() {
+  $('sidebar').classList.remove('open');
+  $('backdrop').classList.remove('open');
+}
+
+function nav() {
+  let html = '';
+  for (const cat of categories) {
+    const list = modules.map((a, i) => ({ a, i })).filter(x => x.a.cat === cat);
+    if (!list.length) continue;
+    html += '<div class="side-label">' + esc(cat) + '</div>';
+    for (const { a, i } of list) {
+      const done = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
+      const active = (view === 'lesson' || view === 'quiz') && i === mid ? ' active' : '';
+      html += '<button type="button" class="nav-item' + active + '" data-module="' + i + '">' +
+        '<span class="module-icon" style="background:' + a.color + '">' + esc(a.icon) + '</span>' +
+        '<span>' + esc(a.name) + '</span>' +
+        '<span class="count">' + done + '/' + a.lessons.length + '</span></button>';
+    }
+  }
+  $('modules').innerHTML = html;
+  document.querySelectorAll('[data-module]').forEach(b => {
+    b.onclick = () => {
+      mid = Number(b.dataset.module);
+      idx = 0;
+      exIdx = 0;
+      view = 'lesson';
+      device = m().id === 'mobile' ? '320px' : '100%';
+      closeMenu();
+      render();
+    };
+  });
+  $('homeNavBtn').classList.toggle('active', view === 'home');
+  $('overviewBtn').classList.toggle('active', view === 'overview');
+  $('teacherBtn').classList.toggle('active', view === 'teacher');
+  $('xp').textContent = totalStats().xp;
+}
+
+function fileName(mode) {
+  return { html: 'index.html', css: 'stil.css', js: 'script.js', python: 'main.py', board: 'sketch.ino', sql: 'sorgu.sql' }[mode] || extraNames[mode];
+}
+
+function home() {
+  job++;
+  clearInterval(blink);
+  view = 'home';
+  nav();
+  closeMenu();
+  const st = totalStats();
+  const pct = st.totalLessons ? Math.round((st.doneCount / st.totalLessons) * 100) : 0;
+  $('crumb').textContent = 'LittleCode / Ana Sayfa';
+
+  let catsHtml = '';
+  for (const cat of categories) {
+    const list = modules.map((a, i) => ({ a, i })).filter(x => x.a.cat === cat);
+    catsHtml += '<section class="cat-section"><div class="cat-head"><h2>' + esc(cat) + '</h2><small>' + list.length + ' atölye</small></div><div class="track-grid">' +
+      list.map(({ a, i }) => {
+        const done = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
+        const exCount = a.lessons.reduce((k, x) => k + x.examples.length, 0);
+        return '<article class="track-card">' +
+          '<div class="track-card-top"><span class="module-icon" style="background:' + a.color + '">' + esc(a.icon) + '</span><h3>' + esc(a.name) + '</h3><span class="track-meta">' + a.lessons.length + ' ders • ' + exCount + ' örnek</span></div>' +
+          '<p>' + esc(a.desc) + '</p>' +
+          '<div class="track-card-foot"><progress value="' + done + '" max="' + a.lessons.length + '"></progress><button type="button" class="primary" data-open="' + i + '">' + (done ? 'Devam Et' : 'Başla') + '</button></div>' +
+          '</article>';
+      }).join('') +
+      '</div></section>';
+  }
+
+  $('content').innerHTML =
+    '<section class="hero home-hero"><div>' +
+      '<div class="eyebrow">littlecode.com.tr • Etkileşimli Kodlama Akademisi</div>' +
+      '<h1>LittleCode ile Kod Yazarak Öğren</h1>' +
+      '<p>Web geliştirmeden Python’a, Arduino ve ESP32’den SQL, Yapay Zekâ ve 3B tasarıma kadar tüm konular; ayrıntılı anlatımlar, çoklu örnekler, canlı editör ve açıklamalı testlerle tek yerde.</p>' +
+      '<div class="hero-badges">' +
+        '<span class="hero-badge">' + modules.length + ' Atölye</span>' +
+        '<span class="hero-badge">' + st.totalLessons + ' Eksiksiz Ders</span>' +
+        '<span class="hero-badge">' + st.totalExamples + '+ Etkileşimli Örnek</span>' +
+        '<span class="hero-badge">' + st.totalQuiz + ' Açıklamalı Test Sorusu</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="progress-wrap"><b>%' + pct + '</b><div class="bar"><span style="width:' + pct + '%"></span></div><small>' + st.doneCount + ' / ' + st.totalLessons + ' ders tamamlandı</small></div></section>' +
+    catsHtml;
+
+  document.querySelectorAll('[data-open]').forEach(btn => {
+    btn.onclick = () => {
+      mid = Number(btn.dataset.open);
+      idx = 0;
+      exIdx = 0;
+      view = 'lesson';
+      device = m().id === 'mobile' ? '320px' : '100%';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+  });
+}
+
+function renderExampleBox(a, b) {
+  const ex = b.examples[exIdx] || b.examples[0];
+  $('exCode').textContent = ex.code;
+  $('exDesc').textContent = ex.desc || '';
+  document.querySelectorAll('[data-ex]').forEach((btn, i) => btn.classList.toggle('active', i === exIdx));
+
+  const resEl = $('exampleResult');
+  if (a.mode === 'html' || a.mode === 'css') {
+    frame(resEl, a.mode, ex.code, '100%', b.cssPreview);
+  } else if (visualModes.includes(a.mode)) {
+    try { extraRun(a.mode, ex.code, resEl); }
+    catch { resEl.innerHTML = '<pre class="terminal">' + esc(ex.result || '') + '</pre>'; }
+  } else {
+    resEl.innerHTML = '<pre class="terminal">' + esc(ex.result || '') + '</pre>';
+  }
+}
+
+function render() {
+  job++;
+  clearInterval(blink);
+  view = 'lesson';
+  nav();
+  const a = m(), b = l();
+  if (exIdx >= b.examples.length) exIdx = 0;
+  const done = a.lessons.filter((_, i) => saved.done[a.id + '-' + i]).length;
+  $('crumb').textContent = 'LittleCode / ' + a.name + ' / ' + b.title;
+
+  const theoryExtras =
+    (b.points.length || b.tip)
+      ? '<div class="theory-grid">' +
+          (b.points.length ? '<div class="concept-box"><h3>Temel Kavramlar &amp; Sözdizimi</h3><ul>' + b.points.map(p => '<li>' + fmtInline(p) + '</li>').join('') + '</ul></div>' : '') +
+          (b.tip ? '<div class="tip-box"><h3>İpucu &amp; Dikkat</h3><p>' + fmtInline(b.tip) + '</p></div>' : '') +
+        '</div>'
+      : '';
+
+  const exTabs = b.examples.map((ex, i) =>
+    '<button type="button" class="ex-tab' + (i === exIdx ? ' active' : '') + '" data-ex="' + i + '">Örnek ' + (i + 1) + ': ' + esc(ex.label) + '</button>'
+  ).join('');
+
+  $('content').innerHTML =
+    '<section class="hero"><div>' +
+      '<div class="eyebrow">LittleCode • ' + esc(a.cat) + '</div>' +
+      '<h1>' + esc(a.name) + ' Atölyesi</h1>' +
+      '<p>' + esc(a.desc) + '</p>' +
+    '</div><div class="progress-wrap"><b>' + done + ' / ' + a.lessons.length + '</b><div class="bar"><span style="width:' + (done / a.lessons.length * 100) + '%"></span></div><small>Tamamlanan dersler</small></div></section>' +
+
+    '<div class="lesson-tabs">' +
+      a.lessons.map((x, i) => '<button type="button" data-lesson="' + i + '" class="lesson-tab ' + (i === idx ? 'active ' : '') + (saved.done[a.id + '-' + i] ? 'done' : '') + '">' + (saved.done[a.id + '-' + i] ? '✓ ' : (i + 1) + '. ') + esc(x.title) + '</button>').join('') +
+      '<button type="button" id="quizTabBtn" class="lesson-tab">★ Modül Testi (' + a.quiz.length + ' soru)</button>' +
+    '</div>' +
+
+    '<section class="panel">' +
+      '<div class="lesson-top"><span class="step">1</span><h2>' + esc(b.title) + '</h2><small>Ders ' + (idx + 1) + ' / ' + a.lessons.length + ' • Konu Anlatımı</small></div>' +
+      '<p class="theory">' + fmtInline(b.theory) + '</p>' +
+      theoryExtras +
+      '<div class="examples-bar"><div class="ex-tabs">' + exTabs + '</div><button type="button" class="secondary" id="loadExample">↗ Örneği editöre aktar</button></div>' +
+      '<p class="ex-note" id="exDesc"></p>' +
+      '<div class="example">' +
+        '<div class="example-container"><div class="example-head">ÖRNEK KOD <span>' + fileName(a.mode) + '</span></div><pre id="exCode"></pre></div>' +
+        '<div class="example-container"><div class="example-head">ÖRNEK SONUÇ</div><div class="example-result" id="exampleResult"></div></div>' +
+      '</div>' +
+    '</section>' +
+
+    '<section class="panel">' +
+      '<div class="lesson-top"><span class="step">2</span><h2>Uygulama ve Kod Editörü</h2><small>+25 XP / görev</small></div>' +
+      '<div class="task"><span class="task-icon">◎</span><div><b>Görevin</b><p>' + fmtInline(b.task) + '</p></div></div>' +
+      '<div class="lab">' +
+        '<div class="editor"><div class="lab-head"><span><span class="dots">●●●</span> ' + fileName(a.mode) + '</span><span>✎ Düzenlenebilir (Ctrl+Enter: Çalıştır)</span></div><textarea id="code" aria-label="LittleCode kod editörü" spellcheck="false"></textarea></div>' +
+        '<div class="output"><div class="lab-head"><span>' + (['html', 'css'].includes(a.mode) ? 'TARAYICI ÖNİZLEMESİ' : a.mode === 'board' ? 'DEVRE SİMÜLASYONU' : visualModes.includes(a.mode) ? 'CANLI ÖNİZLEME' : 'ÇIKTI KONSOLU') + '</span><span id="devices">' +
+          (['html', 'css'].includes(a.mode) ? '<button type="button" class="device ' + (device === '100%' ? 'active' : '') + '" data-device="100%" title="Masaüstü">▣</button><button type="button" class="device ' + (device === '320px' ? 'active' : '') + '" data-device="320px" title="Telefon">▯</button>' : '') +
+        '</span></div><div class="output-body" id="output"></div></div>' +
+      '</div>' +
+      '<div class="tools">' +
+        '<button type="button" class="primary run" id="run">▶ Çalıştır</button>' +
+        '<button type="button" class="primary" id="verify">✓ Görevi Kontrol Et</button>' +
+        '<button type="button" class="secondary" id="hint">💡 İpucu</button>' +
+        '<button type="button" class="secondary" id="showSol">👁 Çözümü Göster</button>' +
+        '<button type="button" class="secondary" id="reset">↺ Başlangıç Kodu</button>' +
+        '<button type="button" class="secondary" id="copy">📋 Kopyala</button>' +
+      '</div>' +
+      '<div id="feedback" class="feedback" role="status"></div>' +
+      '<div id="solBox" class="solution-box"><div class="solution-head"><span>Örnek Çözüm</span><button type="button" class="secondary" id="applySol">Editöre Uygula</button></div><pre>' + esc(b.solution || '') + '</pre></div>' +
+      '<div class="note">' + ({
+        python: 'LittleCode Python yorumlayıcısı: print, f-string, değişkenler, if/elif/else, for/while, listeler (len, sum, min, max, append) ve def fonksiyonları desteklenir.',
+        board: 'Eğitim amaçlı komut tabanlı devre simülasyonu: LED, Blink, PWM, Seri Monitör, Potansiyometre, 16×2 LCD, 7 Segment ve Wi-Fi STA desteklenir.',
+        sql: 'LittleCode SQL motoru: ogrenciler (6 kayıt: ad, sinif, notu, kulup) tablosu üzerinde SELECT, DISTINCT, WHERE (AND/OR/LIKE/BETWEEN), GROUP BY, ORDER BY, LIMIT ve COUNT/AVG/SUM/MIN/MAX desteklenir.',
+        js: 'JavaScript kodu güvenli, izole bir Web Worker alanında çalıştırılır.',
+        html: 'Kodların yalnızca bu tarayıcıda saklanır. Önizleme güvenli, yalıtılmış bir çerçevede açılır.',
+        css: 'CSS kodun hazır örnek kartlara uygulanır. Sağ üstteki telefon simgesiyle (▯) duyarlı tasarımı test edebilirsin.'
+      }[a.mode] || extraNotes[a.mode]) + '</div>' +
+    '</section>' +
+
+    '<div class="bottom">' +
+      '<button type="button" class="secondary" id="prev" ' + (idx === 0 ? 'disabled' : '') + '>← Önceki Ders</button>' +
+      '<button type="button" class="primary" id="next">' + (idx === a.lessons.length - 1 ? 'Modül Testine Geç →' : 'Sonraki Ders →') + '</button>' +
+    '</div>';
+
+  $('code').value = saved.drafts[key()] ?? b.starter;
+  $('code').oninput = () => { saved.drafts[key()] = $('code').value; save(); };
+  $('code').onkeydown = e => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const t = e.target;
+      t.setRangeText('  ', t.selectionStart, t.selectionEnd, 'end');
+      t.dispatchEvent(new Event('input'));
+    } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      run(false);
+    }
+  };
+
+  document.querySelectorAll('[data-lesson]').forEach(v => {
+    v.onclick = () => { idx = +v.dataset.lesson; exIdx = 0; render(); };
+  });
+  $('quizTabBtn').onclick = () => quiz(mid);
+  document.querySelectorAll('[data-ex]').forEach(btn => {
+    btn.onclick = () => { exIdx = +btn.dataset.ex; renderExampleBox(a, b); };
+  });
+  $('loadExample').onclick = () => {
+    const ex = b.examples[exIdx] || b.examples[0];
+    $('code').value = ex.code;
+    $('code').dispatchEvent(new Event('input'));
+    run(false);
+    feedback('Örnek kod editöre aktarıldı; değiştirip deneyebilirsin.', 'info');
+  };
+
+  $('run').onclick = () => run(false);
+  $('verify').onclick = () => run(true);
+  $('hint').onclick = () => feedback('İpucu: ' + b.hint, 'info');
+  $('showSol').onclick = () => $('solBox').classList.toggle('show');
+  $('applySol').onclick = () => {
+    $('code').value = b.solution;
+    $('code').dispatchEvent(new Event('input'));
+    run(false);
+    feedback('Örnek çözüm editöre yerleştirildi. Şimdi "Görevi Kontrol Et" ile doğrulayabilirsin.', 'info');
+  };
+  $('reset').onclick = () => {
+    $('code').value = b.starter;
+    $('code').dispatchEvent(new Event('input'));
+    $('solBox').classList.remove('show');
+    run(false);
+  };
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText($('code').value); feedback('Kod panoya kopyalandı.', 'good'); }
+    catch { feedback('Panoya erişilemedi; kodu seçip Ctrl+C ile kopyalayabilirsin.', 'info'); }
+  };
+  $('prev').onclick = () => { if (idx > 0) { idx--; exIdx = 0; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+  $('next').onclick = () => {
+    if (idx < a.lessons.length - 1) { idx++; exIdx = 0; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    else quiz(mid);
+  };
+  document.querySelectorAll('[data-device]').forEach(d => {
+    d.onclick = () => {
+      device = d.dataset.device;
+      document.querySelectorAll('[data-device]').forEach(x => x.classList.toggle('active', x === d));
+      run(false);
+    };
+  });
+
+  renderExampleBox(a, b);
+  run(false);
+}
+
+function feedback(s, type) {
+  const el = $('feedback');
+  if (el) { el.textContent = s; el.className = 'feedback show ' + type; }
+}
+
+function frame(el, mode, code, width, cssPreview) {
+  const f = document.createElement('iframe');
+  f.setAttribute('sandbox', '');
+  f.setAttribute('title', 'LittleCode kod önizlemesi');
+  f.style.width = width;
+  const base =
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; form-action \'none\'; base-uri \'none\'">' +
+    '<style>body{font:15px/1.5 system-ui;padding:10px;margin:0;color:#172539}.kart{padding:14px;background:#d8f2ec;border:1px solid #9ccfc4;border-radius:8px}.sira>div{padding:14px;background:#dcefea;border:1px solid #a8d9cf;border-radius:6px;text-align:center;font-weight:600}</style>';
+  const previewBody = cssPreview === 'sira'
+    ? '<div class="sira"><div>Kart A</div><div>Kart B</div><div>Kart C</div></div>'
+    : '<div class="kart">LittleCode CSS Tasarım Kartı</div>';
+  f.srcdoc = base + (mode === 'css' ? '<style>' + code.replace(/<\/style/gi, '') + '</style>' + previewBody : code);
+  el.replaceChildren(f);
+}
+
+function output(s) {
+  $('output').innerHTML = '<pre class="terminal">' + esc(s || 'Çıktı yok.') + '</pre>';
+}
+
+function jsRun(code) {
+  return new Promise((resolve, reject) => {
+    let url, worker, timer;
+    try {
+      url = URL.createObjectURL(new Blob([
+        'self.fetch=undefined;self.XMLHttpRequest=undefined;self.WebSocket=undefined;self.importScripts=undefined; const lines=[]; console.log=(...a)=>lines.push(a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" ")); try {\n' +
+        code +
+        '\n;self.postMessage({ok:true,lines});}catch(e){self.postMessage({ok:false,error:e.message});}'
+      ], { type: 'application/javascript' }));
+      worker = new Worker(url);
+      const finish = (fn, v) => { clearTimeout(timer); worker.terminate(); URL.revokeObjectURL(url); fn(v); };
+      worker.onmessage = e => e.data.ok ? finish(resolve, e.data.lines.join('\n')) : finish(reject, new Error(e.data.error));
+      worker.onerror = e => finish(reject, new Error(e.message || 'JavaScript hatası'));
+      timer = setTimeout(() => finish(reject, new Error('Çalışma süresi aşıldı. Döngünü kontrol et.')), 1500);
+    } catch (e) {
+      if (url) URL.revokeObjectURL(url);
+      reject(e);
+    }
+  });
+}
+
+// LittleCode Güvenli Python Yorumlayıcısı (eval kullanmaz)
+function py(code) {
+  const globals = {}, funcs = {}, out = [];
+  let steps = 0;
+  const lines = code.split('\n')
+    .map(s => ({ n: s.match(/^ */)[0].length, t: s.trim() }))
+    .filter(x => x.t && !x.t.startsWith('#'));
+
+  function tokenize(str) {
+    const re = /f"(?:\\.|[^"\\])*"|f'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\d+(?:\.\d+)?|\*\*|\/\/|==|!=|>=|<=|[A-Za-z_]\w*|[+\-*/%()<>[\],.]/g;
+    const toks = [];
+    let m;
+    while ((m = re.exec(str)) !== null) toks.push(m[0]);
+    return toks;
+  }
+
+  function evalExpr(str, env) {
+    const toks = tokenize(str);
+    let k = 0;
+    const peek = () => toks[k];
+    const eat = (tok) => {
+      if (tok && toks[k] !== tok) throw Error('Beklenen karakter: ' + tok);
+      return toks[k++];
+    };
+
+    function parseArgs() {
+      const args = [];
+      if (peek() !== ')') {
+        args.push(parseOr());
+        while (peek() === ',') { eat(','); args.push(parseOr()); }
+      }
+      eat(')');
+      return args;
+    }
+
+    function parseAtom() {
+      const t = eat();
+      if (t === undefined) throw Error('Eksik ifade');
+      if (t === '(') { const v = parseOr(); eat(')'); return v; }
+      if (t === '[') {
+        const arr = [];
+        if (peek() !== ']') {
+          arr.push(parseOr());
+          while (peek() === ',') { eat(','); if (peek() === ']') break; arr.push(parseOr()); }
+        }
+        eat(']');
+        return arr;
+      }
+      if (t === '-') return -parseUnary();
+      if (t === '+') return +parseUnary();
+      if (/^f['"]/.test(t)) {
+        const inner = t.slice(2, -1);
+        return inner.replace(/\{([^}]+)\}/g, (_, ex) => String(evalExpr(ex, env)));
+      }
+      if (/^['"]/.test(t)) return t.slice(1, -1).replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\'/g, "'");
+      if (/^\d/.test(t)) return Number(t);
+      if (t === 'True') return true;
+      if (t === 'False') return false;
+      if (t === 'None') return null;
+
+      // Function call
+      if (peek() === '(') {
+        eat('(');
+        const args = parseArgs();
+        if (t === 'len') return args[0].length;
+        if (t === 'sum') return args[0].reduce((a, b) => a + b, 0);
+        if (t === 'min') return Array.isArray(args[0]) ? Math.min(...args[0]) : Math.min(...args);
+        if (t === 'max') return Array.isArray(args[0]) ? Math.max(...args[0]) : Math.max(...args);
+        if (t === 'abs') return Math.abs(args[0]);
+        if (t === 'int') return Math.trunc(Number(args[0]));
+        if (t === 'str') return String(args[0]);
+        if (t === 'round') return Math.round(args[0]);
+        if (funcs[t]) {
+          const fn = funcs[t];
+          const local = Object.create(globals);
+          fn.params.forEach((p, i) => { local[p] = args[i]; });
+          const ret = runBlock(fn.start, fn.stop, local);
+          return ret && ret.__ret ? ret.val : null;
+        }
+        throw Error('Tanımsız fonksiyon: ' + t);
+      }
+
+      if (t in env) return env[t];
+      throw Error('Tanımsız değişken: ' + t);
+    }
+
+    function parsePostfix() {
+      let v = parseAtom();
+      while (peek() === '[') {
+        eat('[');
+        const idx = parseOr();
+        eat(']');
+        v = v[idx < 0 ? v.length + idx : idx];
+      }
+      return v;
+    }
+
+    function parsePower() {
+      let v = parsePostfix();
+      if (peek() === '**') { eat('**'); v = Math.pow(v, parseUnary()); }
+      return v;
+    }
+
+    function parseUnary() {
+      if (peek() === '-') { eat('-'); return -parseUnary(); }
+      if (peek() === 'not') { eat('not'); return !parseUnary(); }
+      return parsePower();
+    }
+
+    function parseTerm() {
+      let v = parseUnary();
+      while (['*', '/', '//', '%'].includes(peek())) {
+        const op = eat(), r = parseUnary();
+        v = op === '*' ? v * r : op === '/' ? v / r : op === '//' ? Math.floor(v / r) : v % r;
+      }
+      return v;
+    }
+
+    function parseAdd() {
+      let v = parseTerm();
+      while (['+', '-'].includes(peek())) {
+        const op = eat(), r = parseTerm();
+        if (op === '+') v = (typeof v === 'string' || typeof r === 'string') ? String(v) + String(r) : v + r;
+        else v = v - r;
+      }
+      return v;
+    }
+
+    function parseCompare() {
+      let v = parseAdd();
+      const op = peek();
+      if (['==', '!=', '>=', '<=', '>', '<'].includes(op)) {
+        eat();
+        const r = parseAdd();
+        return op === '==' ? v === r : op === '!=' ? v !== r : op === '>=' ? v >= r : op === '<=' ? v <= r : op === '>' ? v > r : v < r;
+      }
+      return v;
+    }
+
+    function parseAnd() {
+      let v = parseCompare();
+      while (peek() === 'and') { eat('and'); v = Boolean(v) && Boolean(parseCompare()); }
+      return v;
+    }
+
+    function parseOr() {
+      let v = parseAnd();
+      while (peek() === 'or') { eat('or'); v = Boolean(v) || Boolean(parseAnd()); }
+      return v;
+    }
+
+    const res = parseOr();
+    if (k !== toks.length) throw Error('Desteklenmeyen ifade: ' + str);
+    return res;
+  }
+
+  function splitArgs(argStr) {
+    const parts = [];
+    let cur = '', depth = 0, q = null;
+    for (let i = 0; i < argStr.length; i++) {
+      const ch = argStr[i];
+      if (q) { cur += ch; if (ch === q && argStr[i - 1] !== '\\') q = null; }
+      else if (ch === '"' || ch === "'") { q = ch; cur += ch; }
+      else if (ch === '(' || ch === '[') { depth++; cur += ch; }
+      else if (ch === ')' || ch === ']') { depth--; cur += ch; }
+      else if (ch === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    if (cur.trim()) parts.push(cur.trim());
+    return parts;
+  }
+
+  function endOf(i) {
+    let j = i + 1;
+    while (j < lines.length && lines[j].n > lines[i].n) j++;
+    return j;
+  }
+
+  function runBlock(start, stop, env) {
+    for (let i = start; i < stop; i++) {
+      if (++steps > 1500) throw Error('Çalışma sınırı aşıldı (sonsuz döngü olabilir).');
+      const t = lines[i].t;
+      let r;
+
+      if ((r = t.match(/^print\((.*)\)$/))) {
+        const parts = splitArgs(r[1]);
+        out.push(parts.map(p => String(evalExpr(p, env))).join(' '));
+      } else if ((r = t.match(/^return(?:\s+(.+))?$/))) {
+        return { __ret: true, val: r[1] ? evalExpr(r[1], env) : null };
+      } else if ((r = t.match(/^def\s+(\w+)\s*\(([^)]*)\):$/))) {
+        const j = endOf(i);
+        funcs[r[1]] = { params: r[2].split(',').map(x => x.trim()).filter(Boolean), start: i + 1, stop: j };
+        i = j - 1;
+      } else if ((r = t.match(/^if\s+(.+):$/))) {
+        const branches = [{ cond: r[1], start: i + 1, stop: endOf(i) }];
+        let cur = branches[0].stop;
+        while (cur < stop && lines[cur].n === lines[i].n && /^elif\s+(.+):$/.test(lines[cur].t)) {
+          const er = lines[cur].t.match(/^elif\s+(.+):$/);
+          const nextEnd = endOf(cur);
+          branches.push({ cond: er[1], start: cur + 1, stop: nextEnd });
+          cur = nextEnd;
+        }
+        if (cur < stop && lines[cur].n === lines[i].n && lines[cur].t === 'else:') {
+          const nextEnd = endOf(cur);
+          branches.push({ cond: null, start: cur + 1, stop: nextEnd });
+          cur = nextEnd;
+        }
+        for (const br of branches) {
+          if (br.cond === null || evalExpr(br.cond, env)) {
+            const ret = runBlock(br.start, br.stop, env);
+            if (ret && ret.__ret) return ret;
+            break;
+          }
+        }
+        i = cur - 1;
+      } else if ((r = t.match(/^for\s+(\w+)\s+in\s+range\((.+)\):$/))) {
+        const ar = splitArgs(r[2]).map(x => evalExpr(x, env));
+        const a = ar.length === 1 ? 0 : ar[0];
+        const b = ar.length === 1 ? ar[0] : ar[1];
+        const st = ar.length === 3 ? ar[2] : 1;
+        if (st === 0 || Math.abs((b - a) / st) > 500) throw Error('Döngü aralığı geçersiz veya çok uzun.');
+        const j = endOf(i);
+        for (let n = a; st > 0 ? n < b : n > b; n += st) {
+          env[r[1]] = n;
+          const ret = runBlock(i + 1, j, env);
+          if (ret && ret.__ret) return ret;
+        }
+        i = j - 1;
+      } else if ((r = t.match(/^for\s+(\w+)\s+in\s+(.+):$/))) {
+        const iter = evalExpr(r[2], env);
+        if (!Array.isArray(iter)) throw Error('Yinelenebilir liste bekleniyor.');
+        const j = endOf(i);
+        for (const item of iter) {
+          env[r[1]] = item;
+          const ret = runBlock(i + 1, j, env);
+          if (ret && ret.__ret) return ret;
+        }
+        i = j - 1;
+      } else if ((r = t.match(/^while\s+(.+):$/))) {
+        const j = endOf(i);
+        let guard = 0;
+        while (evalExpr(r[1], env)) {
+          if (++guard > 500) throw Error('while döngüsü sınırı aşıldı.');
+          const ret = runBlock(i + 1, j, env);
+          if (ret && ret.__ret) return ret;
+        }
+        i = j - 1;
+      } else if ((r = t.match(/^(\w+)\.append\((.+)\)$/))) {
+        if (!Array.isArray(env[r[1]])) throw Error(r[1] + ' bir liste değil.');
+        env[r[1]].push(evalExpr(r[2], env));
+      } else if ((r = t.match(/^(\w+)\s*=\s*(.+)$/))) {
+        env[r[1]] = evalExpr(r[2], env);
+      } else {
+        throw Error('Desteklenmeyen satır: ' + t);
+      }
+    }
+    return null;
+  }
+
+  runBlock(0, lines.length, globals);
+  return out.join('\n');
+}
+
+// LittleCode Gelişmiş SQL Yorumlayıcısı
+function sql(code) {
+  const data = [
+    { ad: 'Ece', sinif: '10-A', notu: 85, kulup: 'Robotik' },
+    { ad: 'Mert', sinif: '10-B', notu: 45, kulup: 'Yazılım' },
+    { ad: 'Deniz', sinif: '10-A', notu: 95, kulup: 'Yazılım' },
+    { ad: 'Ada', sinif: '10-B', notu: 90, kulup: 'Tasarım' },
+    { ad: 'Kerem', sinif: '10-A', notu: 70, kulup: 'Robotik' },
+    { ad: 'Zeynep', sinif: '10-B', notu: 65, kulup: 'Tasarım' }
+  ];
+  const validCols = ['ad', 'sinif', 'notu', 'kulup'];
+  const clean = code.trim().replace(/;$/, '').replace(/\s+/g, ' ');
+  const mQ = clean.match(/^SELECT\s+(DISTINCT\s+)?(.+?)\s+FROM\s+ogrenciler(?:\s+WHERE\s+(.+?))?(?:\s+GROUP\s+BY\s+(\w+))?(?:\s+ORDER\s+BY\s+(\w+)(?:\s+(ASC|DESC))?)?(?:\s+LIMIT\s+(\d+))?$/i);
+  if (!mQ) throw Error('Geçerli bir SELECT ... FROM ogrenciler sorgusu yaz.');
+
+  const isDistinct = !!mQ[1];
+  const selectRaw = mQ[2].trim();
+  const whereRaw = mQ[3]?.trim();
+  const groupCol = mQ[4]?.toLowerCase();
+  const orderCol = mQ[5]?.toLowerCase();
+  const orderDir = (mQ[6] || 'ASC').toUpperCase();
+  const limitN = mQ[7] ? Number(mQ[7]) : null;
+
+  const evalCond = (row, cond) => {
+    let r;
+    if ((r = cond.match(/^(\w+)\s+BETWEEN\s+(\d+)\s+AND\s+(\d+)$/i))) {
+      const v = row[r[1].toLowerCase()];
+      return v >= Number(r[2]) && v <= Number(r[3]);
+    }
+    if ((r = cond.match(/^(\w+)\s+LIKE\s+'([^']*)'$/i))) {
+      const col = r[1].toLowerCase();
+      if (!validCols.includes(col)) throw Error('Bilinmeyen sütun: ' + col);
+      const rx = new RegExp('^' + r[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*') + '$', 'i');
+      return rx.test(String(row[col]));
+    }
+    if ((r = cond.match(/^(\w+)\s*(>=|<=|!=|=|>|<)\s*(?:'([^']*)'|(\d+(?:\.\d+)?))$/i))) {
+      const col = r[1].toLowerCase();
+      if (!validCols.includes(col)) throw Error('Bilinmeyen sütun: ' + col);
+      const lv = row[col];
+      const rv = r[3] !== undefined ? r[3] : Number(r[4]);
+      const op = r[2];
+      return op === '=' ? lv == rv : op === '!=' ? lv != rv : op === '>=' ? lv >= rv : op === '<=' ? lv <= rv : op === '>' ? lv > rv : lv < rv;
+    }
+    throw Error('Desteklenmeyen WHERE koşulu: ' + cond);
+  };
+
+  let rows = data.slice();
+  if (whereRaw) {
+    // Split OR, then AND (protect BETWEEN ... AND ...)
+    const protectedWhere = whereRaw.replace(/BETWEEN\s+(\d+)\s+AND\s+(\d+)/gi, 'BETWEEN $1 __BAND__ $2');
+    const orParts = protectedWhere.split(/\s+OR\s+/i);
+    rows = rows.filter(row => orParts.some(orPart =>
+      orPart.split(/\s+AND\s+/i).every(c => evalCond(row, c.replace(/__BAND__/g, 'AND').trim()))
+    ));
+  }
+
+  const calcAgg = (fn, col, subset) => {
+    const f = fn.toUpperCase();
+    if (f === 'COUNT') return subset.length;
+    const nums = subset.map(r => Number(r[col.toLowerCase()]));
+    if (!nums.length) return 0;
+    if (f === 'SUM') return nums.reduce((a, b) => a + b, 0);
+    if (f === 'MIN') return Math.min(...nums);
+    if (f === 'MAX') return Math.max(...nums);
+    if (f === 'AVG') {
+      const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+      return Number.isInteger(avg) ? avg : Number(avg.toFixed(2));
+    }
+    throw Error('Bilinmeyen fonksiyon: ' + fn);
+  };
+
+  const selParts = selectRaw.split(',').map(s => s.trim());
+  const aggRx = /^(COUNT|AVG|SUM|MIN|MAX)\((\*|\w+)\)$/i;
+
+  if (groupCol) {
+    if (!validCols.includes(groupCol)) throw Error('Geçersiz GROUP BY sütunu: ' + groupCol);
+    const groups = new Map();
+    for (const r of rows) {
+      const k = r[groupCol];
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(r);
+    }
+    const headers = selParts.map(p => {
+      const a = p.match(aggRx);
+      return a ? a[1].toUpperCase() + '(' + (a[2] === '*' ? '*' : a[2].toLowerCase()) + ')' : p.toLowerCase();
+    });
+    let outRows = [];
+    for (const [gVal, subset] of groups.entries()) {
+      outRows.push(selParts.map(p => {
+        const a = p.match(aggRx);
+        return a ? calcAgg(a[1], a[2], subset) : gVal;
+      }));
+    }
+    if (limitN !== null) outRows = outRows.slice(0, limitN);
+    return headers.join(' | ') + '\n' + outRows.map(r => r.join(' | ')).join('\n');
+  }
+
+  // Single aggregate row (no GROUP BY)
+  if (selParts.every(p => aggRx.test(p))) {
+    const headers = selParts.map(p => {
+      const a = p.match(aggRx);
+      return a[1].toUpperCase() + '(' + (a[2] === '*' ? '*' : a[2].toLowerCase()) + ')';
+    });
+    const vals = selParts.map(p => {
+      const a = p.match(aggRx);
+      return calcAgg(a[1], a[2], rows);
+    });
+    return headers.join(' | ') + '\n' + vals.join(' | ');
+  }
+
+  if (orderCol) {
+    if (!validCols.includes(orderCol)) throw Error('Geçersiz ORDER BY sütunu: ' + orderCol);
+    rows.sort((a, b) => {
+      const av = a[orderCol], bv = b[orderCol];
+      const cmp = typeof av === 'number' ? av - bv : String(av).localeCompare(String(bv), 'tr');
+      return orderDir === 'DESC' ? -cmp : cmp;
+    });
+  }
+
+  const cols = selectRaw === '*' ? validCols : selParts.map(c => c.toLowerCase());
+  for (const c of cols) if (!validCols.includes(c)) throw Error('Bilinmeyen sütun: ' + c);
+
+  let lines = rows.map(r => cols.map(c => r[c]).join(' | '));
+  if (isDistinct) lines = [...new Set(lines)];
+  if (limitN !== null) lines = lines.slice(0, limitN);
+  return cols.join(' | ') + (lines.length ? '\n' + lines.join('\n') : '');
+}
+
+function board(code) {
+  clearInterval(blink);
+  const a = [...code.matchAll(/digitalWrite\(\s*(\d+)\s*,\s*(HIGH|LOW)\s*\)/g)];
+  const pin = m().id === 'esp' ? 2 : 13;
+  const vals = a.filter(x => +x[1] === pin).map(x => x[2]);
+  const logs = [...code.matchAll(/Serial\.println\(\s*"([^"]*)"\s*\)/g)].map(x => x[1]);
+  const analog = /Serial\.println\(\s*analogRead\(\s*34\s*\)\s*\)/.test(code);
+  $('output').innerHTML =
+    '<div class="circuit"><div class="chip">' + esc(m().name) + '<br>GPIO ' + pin + '</div><span>━━━━</span>' +
+    '<div class="led ' + (vals.includes('HIGH') ? 'on' : '') + '" id="led"></div><span id="ledstate">' + (vals.includes('HIGH') ? 'AÇIK' : 'KAPALI') + '</span></div>' +
+    (analog ? '<label>ADC1 Sensör (0–4095): <b id="sensval">' + sensor + '</b><br><input id="sensor" type="range" min="0" max="4095" value="' + sensor + '" style="width:100%"></label>' : '') +
+    '<pre class="terminal" id="serial">' + esc(logs.join('\n') || (analog ? String(sensor) : 'Seri monitör hazır')) + '</pre>';
+  if (analog) {
+    $('sensor').oninput = e => {
+      sensor = +e.target.value;
+      $('sensval').textContent = sensor;
+      $('serial').textContent = sensor;
+    };
+  }
+  if (vals.includes('HIGH') && vals.includes('LOW')) {
+    const d = Number(code.match(/delay\(\s*(\d+)/)?.[1] || 500);
+    blink = setInterval(() => {
+      if (!$('led')) return;
+      const on = $('led').classList.toggle('on');
+      $('ledstate').textContent = on ? 'AÇIK' : 'KAPALI';
+    }, Math.max(100, d));
+  }
+  return logs.join('\n');
+}
+
+function valid(code, out, c, lesson) {
+  if (c.pattern && !c.pattern.every(p => new RegExp(p, 'i').test(code))) return false;
+  if (c.output !== undefined && out.trim() !== c.output.trim()) return false;
+  if (c.html || c.counts) {
+    const d = new DOMParser().parseFromString(code, 'text/html');
+    if (c.html && !c.html.every(([sel, txt]) => [...d.querySelectorAll(sel)].some(el => !txt || el.textContent.trim() === txt))) return false;
+    if (c.counts && !c.counts.every(([sel, n]) => d.querySelectorAll(sel).length >= n)) return false;
+    if (c.html?.some(x => x[0] === 'p') && !d.querySelector('p')?.textContent.trim()) return false;
+  }
+  if (c.css) {
+    const target = (lesson && lesson.cssPreview === 'sira') ? '.sira' : '.kart';
+    const style = new CSSStyleSheet();
+    try { style.replaceSync(code); } catch { return false; }
+    const rules = [...style.cssRules].filter(r => r.selectorText === target);
+    if (!c.css.every(([prop, v]) => rules.some(r => r.style.getPropertyValue(prop).replace(/\s/g, '') === v.replace(/\s/g, '')))) return false;
+  }
+  return true;
+}
+
+async function run(verify) {
+  const token = ++job, code = $('code').value, a = m(), b = l();
+  let out = '';
+  try {
+    if (a.mode === 'html' || a.mode === 'css') frame($('output'), a.mode, code, device, b.cssPreview);
+    else if (a.mode === 'board') {
+      const v = extraBoard(code, $('output'), b);
+      out = v === null ? board(code) : v;
+    } else if (extraNames[a.mode]) {
+      out = extraRun(a.mode, code, $('output'));
+    } else if (a.mode === 'js') {
+      output('Çalıştırılıyor...');
+      out = await jsRun(code);
+      if (token !== job) return;
+      output(out);
+    } else {
+      out = a.mode === 'python' ? py(code) : sql(code);
+      output(out);
+    }
+
+    if (verify) {
+      if (valid(code, out, b.check, b)) {
+        const was = saved.done[key()];
+        saved.done[key()] = true;
+        save();
+        nav();
+        feedback(was ? 'Görev zaten tamamlandı. Harika gidiyorsun!' : 'Tebrikler! Görev başarıyla tamamlandı. +25 XP', 'good');
+        const d = a.lessons.filter((_, i) => saved.done[a.id + '-' + i]).length;
+        document.querySelector('.progress-wrap b').textContent = d + ' / ' + a.lessons.length;
+        document.querySelector('.bar span').style.width = (d / a.lessons.length * 100) + '%';
+        document.querySelectorAll('.lesson-tab')[idx].classList.add('done');
+      } else {
+        feedback('Henüz hedefe ulaşmadın. Görev yönergesini, ipucunu ve çıktını kontrol et.', 'bad');
+      }
+    } else if ($('feedback')) {
+      $('feedback').className = 'feedback';
+    }
+  } catch (e) {
+    if (token !== job) return;
+    output('Hata: ' + e.message);
+    feedback('Kodunu kontrol et: ' + e.message, 'bad');
+  }
+}
+
+function quiz(i) {
+  job++;
+  clearInterval(blink);
+  view = 'quiz';
+  mid = i;
+  nav();
+  const a = modules[i];
+  const qs = a.quiz || [];
+  const solvedCount = qs.filter((_, qi) => saved.quiz[a.id + '-' + qi]).length;
+  $('crumb').textContent = 'LittleCode / ' + a.name + ' / Modül Testi';
+
+  $('content').innerHTML =
+    '<section class="hero"><div><div class="eyebrow">Bilgi Kontrolü • +10 XP / Soru</div><h1>' + esc(a.name) + ' Modül Testi</h1><p>' + qs.length + ' açıklamalı soruyla öğrendiklerini pekiştir.</p></div>' +
+    '<div class="progress-wrap"><b id="quizScore">' + solvedCount + ' / ' + qs.length + '</b><div class="bar"><span id="quizBar" style="width:' + (qs.length ? solvedCount / qs.length * 100 : 0) + '%"></span></div><small>Doğru yanıtlanan</small></div></section>' +
+    qs.map((item, qi) =>
+      '<section class="panel quiz-card" data-qcard="' + qi + '">' +
+        '<h2 class="quiz-q">' + (qi + 1) + '. ' + esc(item.q) + '</h2>' +
+        '<div class="quiz-opts">' +
+          item.opts.map((opt, oi) => '<button type="button" class="quiz-opt' + (saved.quiz[a.id + '-' + qi] && oi === item.ans ? ' correct' : '') + '" data-q="' + qi + '" data-a="' + oi + '">' + esc(opt) + '</button>').join('') +
+        '</div>' +
+        '<div class="quiz-exp' + (saved.quiz[a.id + '-' + qi] ? ' show' : '') + '" id="qexp-' + qi + '">' + (saved.quiz[a.id + '-' + qi] ? '✓ Doğru! ' + fmtInline(item.exp) : '') + '</div>' +
+      '</section>'
+    ).join('') +
+    '<div class="bottom"><button type="button" class="secondary" id="back">← Derse Dön</button>' +
+    (i < modules.length - 1 ? '<button type="button" class="primary" id="nextTrack">Sonraki Atölye: ' + esc(modules[i + 1].name) + ' →</button>' : '<button type="button" class="primary" id="toOverview">İlerlememi Gör →</button>') +
+    '</div>';
+
+  document.querySelectorAll('[data-q]').forEach(btn => {
+    btn.onclick = () => {
+      const qi = +btn.dataset.q, oi = +btn.dataset.a, item = qs[qi];
+      const card = document.querySelector('[data-qcard="' + qi + '"]');
+      card.querySelectorAll('.quiz-opt').forEach(x => x.classList.remove('wrong', 'correct'));
+      const expEl = $('qexp-' + qi);
+      if (oi === item.ans) {
+        btn.classList.add('correct');
+        saved.quiz[a.id + '-' + qi] = true;
+        save();
+        nav();
+        expEl.innerHTML = '✓ <strong>Doğru!</strong> ' + fmtInline(item.exp);
+        expEl.className = 'quiz-exp show';
+        const sc = qs.filter((_, k) => saved.quiz[a.id + '-' + k]).length;
+        $('quizScore').textContent = sc + ' / ' + qs.length;
+        $('quizBar').style.width = (sc / qs.length * 100) + '%';
+      } else {
+        btn.classList.add('wrong');
+        expEl.innerHTML = '✗ Tekrar düşün ve başka bir seçenek dene.';
+        expEl.className = 'quiz-exp show';
+      }
+    };
+  });
+
+  $('back').onclick = render;
+  if ($('nextTrack')) $('nextTrack').onclick = () => { mid = i + 1; idx = 0; exIdx = 0; device = m().id === 'mobile' ? '320px' : '100%'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  if ($('toOverview')) $('toOverview').onclick = () => overview(false);
+}
+
+function overview(teacher = false) {
+  job++;
+  clearInterval(blink);
+  view = teacher ? 'teacher' : 'overview';
+  nav();
+  closeMenu();
+  const st = totalStats();
+  $('crumb').textContent = teacher ? 'LittleCode / Öğretmen Köşesi' : 'LittleCode / İlerlemem';
+
+  $('content').innerHTML =
+    '<section class="hero"><div><div class="eyebrow">' + (teacher ? 'Sınıf & Ders Planlama' : 'Öğrenci Performansı') + '</div>' +
+    '<h1>' + (teacher ? 'LittleCode Öğretmen Köşesi' : 'Öğrenme İlerlemem') + '</h1>' +
+    '<p>' + st.doneCount + ' / ' + st.totalLessons + ' ders görevi ve ' + st.quizCorrect + ' / ' + st.totalQuiz + ' test sorusu tamamlandı. Tüm veriler yalnızca bu tarayıcıda saklanır.</p></div>' +
+    '<div class="progress-wrap"><b>' + st.xp + ' XP</b><div class="bar"><span style="width:' + (st.totalLessons ? st.doneCount / st.totalLessons * 100 : 0) + '%"></span></div><small>Toplam deneyim puanı</small></div></section>' +
+    '<section class="stats" style="margin-top:18px">' +
+      modules.map((a, i) => {
+        const n = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
+        const qn = a.quiz.filter((_, j) => saved.quiz[a.id + '-' + j]).length;
+        return '<div class="stat"><h2>' + esc(a.name) + '</h2><p>' + n + ' / ' + a.lessons.length + ' ders • ' + qn + '/' + a.quiz.length + ' test</p>' +
+          '<progress value="' + n + '" max="' + a.lessons.length + '"></progress>' +
+          '<button type="button" class="secondary" data-start="' + i + '">Atölyeyi Aç</button></div>';
+      }).join('') +
+    '</section>' +
+    (teacher
+      ? '<section class="panel" style="margin-top:20px"><h2>Ders Akışı Önerisi</h2><ol>' +
+          '<li><strong>Akıllı Tahta Modu:</strong> Sağ üstteki <em>Akıllı tahta</em> düğmesiyle yazı boyutunu büyütüp konu anlatımı ve çoklu örnekleri sınıfla birlikte inceleyin.</li>' +
+          '<li><strong>Örneği Aktar &amp; Keşfet:</strong> Örnekleri tek tıkla editöre aktarıp öğrencilere küçük değişiklikler yaptırın.</li>' +
+          '<li><strong>Bağımsız Uygulama:</strong> Öğrenciler görevi kendi yazsın, takılanlar önce <em>İpucu</em>’nu kullansın.</li>' +
+          '<li><strong>Modül Testi ve Teslim:</strong> Her atölye sonundaki açıklamalı testleri tamamlayıp yerel ilerleme raporunu CSV olarak dışa aktarın.</li>' +
+        '</ol><p class="muted">LittleCode tamamen tarayıcı üzerinde çalışır; merkezi öğrenci hesabı gerektirmez ve kişisel veri toplamaz.</p>' +
+        '<button type="button" class="primary" id="export">Yerel İlerlemeyi CSV İndir</button></section>'
+      : '');
+
+  document.querySelectorAll('[data-start]').forEach(b => {
+    b.onclick = () => { mid = +b.dataset.start; idx = 0; exIdx = 0; device = m().id === 'mobile' ? '320px' : '100%'; render(); };
+  });
+  if (teacher) {
+    $('export').onclick = () => {
+      const csv = 'Modül;Ders;Tamamlandı\n' + modules.flatMap(a => a.lessons.map((b, j) => a.name + ';' + b.title + ';' + (saved.done[a.id + '-' + j] ? 'Evet' : 'Hayır'))).join('\n');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+      link.download = 'littlecode-ilerleme.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+  }
+}
+
+// Canlı Arama (Tüm 17 alan ve 111 ders)
+$('searchInput').oninput = e => {
+  const q = e.target.value.trim().toLocaleLowerCase('tr');
+  const box = $('searchResults');
+  if (!q) { box.hidden = true; box.innerHTML = ''; return; }
+  const hits = [];
+  modules.forEach((a, mi) => {
+    a.lessons.forEach((les, li) => {
+      if (a.name.toLocaleLowerCase('tr').includes(q) || les.title.toLocaleLowerCase('tr').includes(q) || les.theory.toLocaleLowerCase('tr').includes(q)) {
+        hits.push({ mi, li, mod: a.name, title: les.title });
+      }
+    });
+  });
+  box.hidden = false;
+  box.innerHTML = hits.length
+    ? hits.slice(0, 12).map(h => '<button type="button" class="search-hit" data-hit-m="' + h.mi + '" data-hit-l="' + h.li + '">' + esc(h.title) + '<small>' + esc(h.mod) + '</small></button>').join('')
+    : '<div class="search-hit"><small>Sonuç bulunamadı.</small></div>';
+  box.querySelectorAll('[data-hit-m]').forEach(btn => {
+    btn.onclick = () => {
+      mid = +btn.dataset.hitM;
+      idx = +btn.dataset.hitL;
+      exIdx = 0;
+      device = m().id === 'mobile' ? '320px' : '100%';
+      $('searchInput').value = '';
+      box.hidden = true;
+      closeMenu();
+      render();
+    };
+  });
+};
+
+$('homeBtn').onclick = home;
+$('homeNavBtn').onclick = home;
+$('overviewBtn').onclick = () => overview(false);
+$('teacherBtn').onclick = () => overview(true);
+$('menu').onclick = () => {
+  $('sidebar').classList.toggle('open');
+  $('backdrop').classList.toggle('open');
+};
+$('backdrop').onclick = closeMenu;
+$('board').onclick = () => {
+  saved.board = !saved.board;
+  save();
+  document.body.classList.toggle('board-active', saved.board);
+  $('board').innerHTML = saved.board ? '▣ <span>Normal görünüm</span>' : '▣ <span>Akıllı tahta</span>';
+};
+if (saved.board) {
+  document.body.classList.add('board-active');
+  $('board').innerHTML = '▣ <span>Normal görünüm</span>';
+}
+
+home();

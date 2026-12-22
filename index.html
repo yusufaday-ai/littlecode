@@ -3,42 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Kod yazarak öğrenin: etkileşimli bilişim atölyeleri.">
-  <title>KodLab Akademi</title>
+  <meta name="description" content="LittleCode: HTML, CSS, JavaScript, Python, Arduino, ESP32, SQL, Yapay Zekâ ve 3B tasarım alanlarında eksiksiz konu anlatımları, çoklu örnekler ve etkileşimli kodlama atölyeleri.">
+  <meta name="theme-color" content="#087f70">
+  <meta property="og:title" content="LittleCode — Etkileşimli Kodlama ve Bilişim Akademisi">
+  <meta property="og:description" content="17 farklı alanda eksiksiz konu anlatımları, bol örnekli dersler, canlı kod editörü ve açıklamalı modül testleriyle kod yazarak öğren.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://littlecode.com.tr/">
+  <link rel="canonical" href="https://littlecode.com.tr/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9d86'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='monospace' font-size='28' font-weight='800' fill='%23ffffff'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E">
+  <title>LittleCode — Etkileşimli Kodlama ve Bilişim Akademisi</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="app">
-    <aside id="sidebar">
-      <div class="brand">
+    <aside id="sidebar" aria-label="Atölye menüsü">
+      <button class="brand" id="homeBtn" type="button" title="LittleCode Ana Sayfa">
         <span class="logo">&lt;/&gt;</span>
         <div>
-          <b>KodLab<span>.</span></b>
-          <small>AKADEMİ</small>
+          <b>LittleCode<span>.</span></b>
+          <small>littlecode.com.tr</small>
         </div>
+      </button>
+
+      <div class="search-box">
+        <input id="searchInput" type="search" placeholder="Ders veya konu ara..." aria-label="Ders veya konu ara" autocomplete="off">
       </div>
-      <div class="side-label">ÖĞRENME ALANLARI</div>
-      <nav id="modules"></nav>
+      <div id="searchResults" class="search-results" hidden></div>
+
+      <nav id="modules" aria-label="Öğrenme alanları"></nav>
+
       <div class="side-bottom">
         <div class="side-label">ÇALIŞMA ALANI</div>
-        <button class="nav-item" id="overviewBtn">◈ &nbsp; İlerlemem</button>
-        <button class="nav-item" id="teacherBtn">▤ &nbsp; Öğretmen köşesi</button>
-        <p>Öğren. Dene. Üret.</p>
+        <button class="nav-item" id="homeNavBtn" type="button">⌂ &nbsp; Ana Sayfa</button>
+        <button class="nav-item" id="overviewBtn" type="button">◈ &nbsp; İlerlemem</button>
+        <button class="nav-item" id="teacherBtn" type="button">▤ &nbsp; Öğretmen Köşesi</button>
+        <p>LittleCode • Öğren. Dene. Üret.</p>
       </div>
     </aside>
+
+    <div id="backdrop" aria-hidden="true"></div>
+
     <main>
       <header class="top">
-        <button id="menu" aria-label="Menüyü aç">☰</button>
-        <span id="crumb">Atölyeler / HTML</span>
+        <div class="top-left">
+          <button id="menu" type="button" aria-label="Menüyü aç">☰</button>
+          <span id="crumb">LittleCode / Ana Sayfa</span>
+        </div>
         <div class="header-actions">
-          <button id="board" class="soft">▣ <span>Akıllı tahta</span></button>
-          <span class="xp">⚡ <b id="xp">0</b> XP</span>
-          <span class="avatar">K</span>
+          <button id="board" class="soft" type="button">▣ <span>Akıllı tahta</span></button>
+          <span class="xp" title="Toplam deneyim puanı">⚡ <b id="xp">0</b> XP</span>
+          <span class="avatar" title="LittleCode Öğrenci">LC</span>
         </div>
       </header>
       <div id="content"></div>
+      <footer class="site-footer">
+        <span><strong>LittleCode</strong> (littlecode.com.tr) — Ücretsiz, etkileşimli Türkçe kodlama ve bilişim akademisi.</span>
+        <span>Tüm ilerlemen güvenle tarayıcında saklanır.</span>
+      </footer>
     </main>
   </div>
+
   <script src="lessons.js"></script>
   <script src="extra-lessons.js"></script>
   <script src="labs.js"></script>
