@@ -12,7 +12,7 @@
   <meta property="og:site_name" content="LittleCode">
   <meta property="og:locale" content="tr_TR">
   <meta property="og:title" content="LittleCode — Etkileşimli Kodlama ve Bilişim Akademisi">
-  <meta property="og:description" content="17 farklı alanda 119 eksiksiz ders, 224+ etkileşimli örnek, canlı kod editörü, CSS &amp; Mobil Pro atölyeleri, bulut ilerleme takibi ve açıklamalı modül testleriyle kod yazarak öğren.">
+  <meta property="og:description" content="17 farklı alanda 136 eksiksiz ders, 253+ etkileşimli örnek, canlı kod editörü, CSS, Mobil &amp; Yapay Zekâ Pro stüdyoları, bulut ilerleme takibi ve açıklamalı modül testleriyle kod yazarak öğren.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://littlecode.com.tr/">
   <meta name="twitter:card" content="summary">
@@ -85,56 +85,99 @@
       <p>Etkileşimli kod editörünün çalışması için tarayıcında JavaScript açık olmalıdır.</p>
     </section>
   </noscript>
+  <a class="skip-link" href="#content">Ana içeriğe geç</a>
   <div id="app">
-    <aside id="sidebar" aria-label="Atölye menüsü">
-      <button class="brand" id="homeBtn" type="button" title="LittleCode Ana Sayfa">
-        <span class="logo">&lt;/&gt;</span>
-        <div>
-          <b>LittleCode<span>.</span></b>
-          <small>littlecode.com.tr</small>
+    <header class="top" id="topHeader" role="banner">
+      <div class="top-inner">
+        <div class="top-start">
+          <button id="menu" type="button" aria-label="Atölye menüsünü aç" aria-controls="sidebar" aria-expanded="false" title="Tüm atölyeler ve yan menü">☰</button>
+          <button class="top-brand" id="topBrandBtn" type="button" title="LittleCode Ana Sayfa">
+            <span class="logo" aria-hidden="true">&lt;/&gt;</span>
+            <span class="top-brand-text">
+              <b>LittleCode<span>.</span></b>
+              <small>littlecode.com.tr</small>
+            </span>
+          </button>
         </div>
-      </button>
 
-      <div class="search-box">
-        <input id="searchInput" type="search" placeholder="Ders veya konu ara..." aria-label="Ders veya konu ara" autocomplete="off">
-      </div>
-      <div id="searchResults" class="search-results" hidden></div>
+        <nav class="top-nav" aria-label="Ana gezinme">
+          <button type="button" class="top-nav-btn active" data-top-nav="home">Ana Sayfa</button>
+          <div class="top-drop-wrap">
+            <button type="button" class="top-nav-btn top-drop-trigger" id="topTracksBtn" aria-expanded="false" aria-controls="tracksMenu">
+              Atölyeler <span class="caret" aria-hidden="true">▾</span>
+            </button>
+            <div id="tracksMenu" class="top-dropdown mega-menu" role="region" aria-label="Tüm öğrenme atölyeleri" hidden></div>
+          </div>
+          <div class="top-drop-wrap">
+            <button type="button" class="top-nav-btn top-drop-trigger" id="topProBtn" aria-expanded="false" aria-controls="proMenu">
+              Pro Stüdyolar <span class="caret" aria-hidden="true">▾</span>
+            </button>
+            <div id="proMenu" class="top-dropdown pro-menu" role="region" aria-label="Uygulamalı Pro stüdyolar" hidden></div>
+          </div>
+          <button type="button" class="top-nav-btn" data-top-nav="overview">İlerlemem</button>
+          <button type="button" class="top-nav-btn" data-top-nav="teacher">Öğretmen</button>
+        </nav>
 
-      <nav id="modules" aria-label="Öğrenme alanları"></nav>
-
-      <div class="side-bottom">
-        <div class="side-label">ÇALIŞMA ALANI</div>
-        <button class="nav-item" id="homeNavBtn" type="button">⌂ &nbsp; Ana Sayfa</button>
-        <button class="nav-item" id="overviewBtn" type="button">◈ &nbsp; İlerlemem ve Rozetler</button>
-        <button class="nav-item" id="teacherBtn" type="button">▤ &nbsp; Öğretmen Köşesi</button>
-        <button class="nav-item" id="accountNavBtn" type="button">◎ &nbsp; Hesabım / Giriş</button>
-        <button class="nav-item admin-nav" id="adminBtn" type="button" hidden>🛡 &nbsp; Yönetim Paneli</button>
-        <p>LittleCode • Öğren. Dene. Üret.</p>
-      </div>
-    </aside>
-
-    <div id="backdrop" aria-hidden="true"></div>
-
-    <main>
-      <header class="top">
-        <div class="top-left">
-          <button id="menu" type="button" aria-label="Menüyü aç">☰</button>
-          <span id="crumb">LittleCode / Ana Sayfa</span>
+        <div class="top-search-wrap" id="topSearchWrap">
+          <div class="search-box">
+            <span class="search-ico" aria-hidden="true">⌕</span>
+            <input id="searchInput" type="search" placeholder="Ders, konu veya Pro Stüdyo ara..." aria-label="Ders veya konu ara" autocomplete="off">
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
+          <div id="searchResults" class="search-results" role="region" aria-label="Arama sonuçları" hidden></div>
         </div>
+
         <div class="header-actions">
+          <button id="searchToggleBtn" class="soft icon-only-btn" type="button" aria-label="Aramayı aç" aria-expanded="false" aria-controls="topSearchWrap" title="Ders veya konu ara">⌕</button>
           <button id="themeBtn" class="soft" type="button" aria-pressed="false" title="Açık / koyu tema">☾ <span>Koyu tema</span></button>
-          <button id="board" class="soft" type="button">▣ <span>Akıllı tahta</span></button>
+          <button id="board" class="soft" type="button" title="Akıllı tahta görünümü">▣ <span>Akıllı tahta</span></button>
           <span class="xp" title="Toplam deneyim puanı">⚡ <b id="xp">0</b> XP</span>
           <button id="topAdminBtn" class="soft admin-pill" type="button" hidden>🛡 <span>Yönetim</span></button>
           <button id="authTopBtn" class="primary auth-top-btn" type="button">Giriş Yap</button>
         </div>
-      </header>
-      <div id="content"></div>
-      <footer class="site-footer">
-        <span><strong>LittleCode</strong> (littlecode.com.tr) — Ücretsiz, etkileşimli Türkçe kodlama ve bilişim akademisi.</span>
-        <span id="syncStatus">Misafir modu (yerel kayıt)</span>
-      </footer>
-    </main>
+      </div>
+    </header>
+
+    <div class="shell-body">
+      <aside id="sidebar" aria-label="Atölye menüsü">
+        <div class="side-head">
+          <button class="brand" id="homeBtn" type="button" title="LittleCode Ana Sayfa">
+            <span class="logo" aria-hidden="true">&lt;/&gt;</span>
+            <div>
+              <b>LittleCode<span>.</span></b>
+              <small>17 Atölye • 3 Pro Stüdyo</small>
+            </div>
+          </button>
+          <button type="button" class="side-close" id="sidebarClose" aria-label="Menüyü kapat" title="Menüyü kapat">✕</button>
+        </div>
+
+        <nav id="modules" aria-label="Öğrenme alanları"></nav>
+
+        <div class="side-bottom">
+          <div class="side-label">ÇALIŞMA ALANI</div>
+          <button class="nav-item side-util" id="homeNavBtn" type="button"><span class="util-ico" aria-hidden="true">⌂</span><span>Ana Sayfa</span></button>
+          <button class="nav-item side-util" id="overviewBtn" type="button"><span class="util-ico" aria-hidden="true">◈</span><span>İlerlemem ve Rozetler</span></button>
+          <button class="nav-item side-util" id="teacherBtn" type="button"><span class="util-ico" aria-hidden="true">▤</span><span>Öğretmen Köşesi</span></button>
+          <button class="nav-item side-util" id="accountNavBtn" type="button"><span class="util-ico" aria-hidden="true">◎</span><span>Hesabım / Giriş</span></button>
+          <button class="nav-item side-util admin-nav" id="adminBtn" type="button" hidden><span class="util-ico" aria-hidden="true">🛡</span><span>Yönetim Paneli</span></button>
+          <p>LittleCode • Öğren. Dene. Üret.</p>
+        </div>
+      </aside>
+
+      <div id="backdrop" aria-hidden="true"></div>
+
+      <main>
+        <div class="subbar" id="subbar">
+          <button type="button" class="subbar-menu-btn" id="subbarMenuBtn" aria-controls="sidebar">☰ Atölyeler</button>
+          <span id="crumb">LittleCode / Ana Sayfa</span>
+        </div>
+        <div id="content" tabindex="-1"></div>
+        <footer class="site-footer">
+          <span><strong>LittleCode</strong> (littlecode.com.tr) — Ücretsiz, etkileşimli Türkçe kodlama ve bilişim akademisi.</span>
+          <span id="syncStatus">Misafir modu (yerel kayıt)</span>
+        </footer>
+      </main>
+    </div>
   </div>
 
   <!-- Oturum Açma / Kayıt / Şifre Sıfırlama Modalı -->

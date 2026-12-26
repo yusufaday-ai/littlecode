@@ -266,6 +266,14 @@ const categories = [
   'Tasarım & 3B Mühendislik'
 ];
 
+const categoryMeta = {
+  'Web & Mobil': { icon: '🌐', color: '#087f70' },
+  'Programlama Dilleri': { icon: '💻', color: '#2563eb' },
+  'Donanım & IoT': { icon: '🔌', color: '#ea580c' },
+  'Veri & Yapay Zekâ': { icon: '🤖', color: '#7c3aed' },
+  'Tasarım & 3B Mühendislik': { icon: '🎨', color: '#db2777' }
+};
+
 function totalStats() {
   const totalLessons = modules.reduce((n, a) => n + a.lessons.length, 0);
   const totalExamples = modules.reduce((n, a) => n + a.lessons.reduce((k, x) => k + (x.examples ? x.examples.length : 1), 0), 0);
@@ -275,41 +283,140 @@ function totalStats() {
   return { totalLessons, totalExamples, totalQuiz, doneCount, quizCorrect, xp: doneCount * 25 + quizCorrect * 10 };
 }
 
-function closeMenu() {
-  $('sidebar').classList.remove('open');
-  $('backdrop').classList.remove('open');
+function openMenu() {
+  closeTopMenus();
+  $('sidebar').classList.add('open');
+  $('backdrop').classList.add('open');
+  document.body.classList.add('drawer-open');
+  if ($('menu')) $('menu').setAttribute('aria-expanded', 'true');
+  if ($('sidebarClose')) setTimeout(() => $('sidebarClose').focus(), 20);
+}
+
+function closeMenu(restoreFocus = false) {
+  const wasOpen = $('sidebar') && $('sidebar').classList.contains('open');
+  if ($('sidebar')) $('sidebar').classList.remove('open');
+  if ($('backdrop')) $('backdrop').classList.remove('open');
+  document.body.classList.remove('drawer-open');
+  if ($('menu')) $('menu').setAttribute('aria-expanded', 'false');
+  if (restoreFocus && wasOpen && $('menu')) $('menu').focus();
+}
+
+function closeTopMenus(restoreEl) {
+  [
+    ['topTracksBtn', 'tracksMenu'],
+    ['topProBtn', 'proMenu']
+  ].forEach(([btnId, menuId]) => {
+    const b = $(btnId), p = $(menuId);
+    if (p) p.hidden = true;
+    if (b) b.setAttribute('aria-expanded', 'false');
+  });
+  if (restoreEl) restoreEl.focus();
+}
+
+function toggleTopMenu(btnId, menuId) {
+  const b = $(btnId), p = $(menuId);
+  if (!b || !p) return;
+  const willOpen = p.hidden;
+  closeTopMenus();
+  if ($('searchResults')) $('searchResults').hidden = true;
+  if (willOpen) {
+    p.hidden = false;
+    b.setAttribute('aria-expanded', 'true');
+  }
+}
+
+function closeMobileSearch() {
+  const hdr = $('topHeader');
+  const btn = $('searchToggleBtn');
+  if (hdr) hdr.classList.remove('search-open');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function openTrackLesson(moduleIndex, lessonIndex = 0) {
+  mid = moduleIndex;
+  idx = Math.min(Math.max(lessonIndex, 0), modules[moduleIndex].lessons.length - 1);
+  exIdx = 0;
+  view = 'lesson';
+  device = m().id === 'mobile' ? '320px' : '100%';
+  closeTopMenus();
+  closeMenu();
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderTopMenus() {
+  const tracksMenu = $('tracksMenu');
+  if (tracksMenu) {
+    tracksMenu.innerHTML =
+      '<div class="mega-head"><div><strong>Tüm Öğrenme Atölyeleri</strong><small>' + modules.length + ' atölye • ' + totalStats().totalLessons + ' etkileşimli ders</small></div><button type="button" class="secondary sm" id="megaOpenSidebar">☰ Yan Menüde Aç</button></div>' +
+      '<div class="mega-grid">' +
+        categories.map(cat => {
+          const cm = categoryMeta[cat] || { icon: '📘', color: '#087f70' };
+          const list = modules.map((a, i) => ({ a, i })).filter(x => x.a.cat === cat);
+          return '<div class="mega-col">' +
+            '<div class="mega-col-title"><span aria-hidden="true">' + cm.icon + '</span> ' + esc(cat) + '</div>' +
+            list.map(({ a, i }) => {
+              const done = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
+              const isCur = (view === 'lesson' || view === 'quiz') && i === mid;
+              return '<button type="button" class="mega-item' + (isCur ? ' active' : '') + '" data-top-module="' + i + '">' +
+                '<span class="module-icon sm" style="background:' + a.color + '">' + esc(a.icon) + '</span>' +
+                '<span class="mega-item-text"><b>' + esc(a.name) + '</b><small>' + done + '/' + a.lessons.length + ' ders</small></span>' +
+              '</button>';
+            }).join('') +
+          '</div>';
+        }).join('') +
+      '</div>';
+    tracksMenu.querySelectorAll('[data-top-module]').forEach(btn => {
+      btn.onclick = () => openTrackLesson(Number(btn.dataset.topModule), 0);
+    });
+    const megaSide = $('megaOpenSidebar');
+    if (megaSide) megaSide.onclick = () => openMenu();
+  }
+
+  const proMenu = $('proMenu');
+  if (proMenu) {
+    proMenu.innerHTML =
+      '<div class="mega-head"><div><strong>Uygulamalı Pro Stüdyolar</strong><small>Tarayıcıda çalışan tam ekran laboratuvarlar</small></div></div>' +
+      '<div class="pro-menu-list">' +
+        Object.keys(PRO_PAGES).map(k => {
+          const pp = PRO_PAGES[k], cp = proProgress(k);
+          const pctP = Math.round(cp.done / cp.total * 100);
+          return '<a class="pro-menu-item" href="' + pp.url + '" style="--c:' + pp.color + '">' +
+            '<span class="module-icon" style="background:' + pp.color + '" aria-hidden="true">' + pp.icon + '</span>' +
+            '<span class="pro-menu-body"><b>' + esc(pp.name) + '</b><small>' + esc(pp.meta) + '</small><span class="mini-progress"><span style="width:' + pctP + '%"></span></span></span>' +
+            '<span class="pro-menu-stat">' + cp.done + '/' + cp.total + '</span>' +
+          '</a>';
+        }).join('') +
+      '</div>';
+  }
 }
 
 function nav() {
+  document.body.dataset.view = view;
   let html = '';
   for (const cat of categories) {
     const list = modules.map((a, i) => ({ a, i })).filter(x => x.a.cat === cat);
     if (!list.length) continue;
-    html += '<div class="side-label">' + esc(cat) + '</div>';
+    const cm = categoryMeta[cat] || { icon: '📘', color: '#087f70' };
+    html += '<div class="side-label"><span class="side-cat-ico" aria-hidden="true">' + cm.icon + '</span><span>' + esc(cat) + '</span><span class="side-cat-num">' + list.length + '</span></div>';
     for (const { a, i } of list) {
       const done = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
+      const pctM = Math.round((done / a.lessons.length) * 100);
       const active = (view === 'lesson' || view === 'quiz') && i === mid ? ' active' : '';
-      html += '<button type="button" class="nav-item' + active + '" data-module="' + i + '">' +
+      const complete = done === a.lessons.length ? ' is-done' : '';
+      html += '<button type="button" class="nav-item' + active + complete + '" data-module="' + i + '" style="--c:' + a.color + '">' +
         '<span class="module-icon" style="background:' + a.color + '">' + esc(a.icon) + '</span>' +
-        '<span>' + esc(a.name) + '</span>' +
-        '<span class="count">' + done + '/' + a.lessons.length + '</span></button>';
+        '<span class="nav-item-main"><span class="nav-item-name">' + esc(a.name) + '</span><span class="nav-mini-bar" aria-hidden="true"><span style="width:' + pctM + '%"></span></span></span>' +
+        '<span class="count">' + (complete ? '✓ ' : '') + done + '/' + a.lessons.length + '</span></button>';
       if (PRO_PAGES[a.id]) {
         const pp = PRO_PAGES[a.id], cp = proProgress(a.id);
-        html += '<a class="nav-item nav-sub" href="' + pp.url + '"><span class="module-icon sub-icon" aria-hidden="true" style="background:' + pp.color + '">' + pp.icon + '</span><span>' + esc(pp.name) + '</span><span class="count">' + cp.done + '/' + cp.total + '</span></a>';
+        html += '<a class="nav-item nav-sub" href="' + pp.url + '" style="--c:' + pp.color + '"><span class="module-icon sub-icon" aria-hidden="true" style="background:' + pp.color + '">' + pp.icon + '</span><span class="nav-item-main"><span class="nav-item-name">' + esc(pp.name) + '</span><small class="nav-sub-tag">PRO STÜDYO</small></span><span class="count">' + cp.done + '/' + cp.total + '</span></a>';
       }
     }
   }
   $('modules').innerHTML = html;
   document.querySelectorAll('[data-module]').forEach(b => {
-    b.onclick = () => {
-      mid = Number(b.dataset.module);
-      idx = 0;
-      exIdx = 0;
-      view = 'lesson';
-      device = m().id === 'mobile' ? '320px' : '100%';
-      closeMenu();
-      render();
-    };
+    b.onclick = () => openTrackLesson(Number(b.dataset.module), 0);
   });
   $('homeNavBtn').classList.toggle('active', view === 'home');
   $('overviewBtn').classList.toggle('active', view === 'overview');
@@ -317,9 +424,21 @@ function nav() {
   if ($('accountNavBtn')) $('accountNavBtn').classList.toggle('active', view === 'account');
   if ($('adminBtn')) $('adminBtn').classList.toggle('active', view === 'admin');
   $('xp').textContent = totalStats().xp;
+
+  document.querySelectorAll('[data-top-nav]').forEach(btn => {
+    const isActive = btn.dataset.topNav === view;
+    btn.classList.toggle('active', isActive);
+    if (isActive) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+  if ($('topTracksBtn')) {
+    $('topTracksBtn').classList.toggle('active', view === 'lesson' || view === 'quiz');
+  }
+
   document.querySelectorAll('#sidebar .nav-item').forEach(b => {
     if (b.classList.contains('active')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  renderTopMenus();
   syncHash();
 }
 
@@ -340,8 +459,12 @@ function home() {
 
   let catsHtml = '';
   for (const cat of categories) {
+    const cm = categoryMeta[cat] || { icon: '📘', color: '#087f70' };
     const list = modules.map((a, i) => ({ a, i })).filter(x => x.a.cat === cat);
-    catsHtml += '<section class="cat-section" data-cat-section="' + esc(cat) + '"><div class="cat-head"><h2>' + esc(cat) + '</h2><small>' + list.length + ' atölye</small></div><div class="track-grid">' +
+    const catLessons = list.reduce((sum, x) => sum + x.a.lessons.length, 0);
+    catsHtml += '<section class="cat-section" data-cat-section="' + esc(cat) + '">' +
+      '<div class="cat-head"><div class="cat-head-title"><span class="cat-ico" style="--c:' + cm.color + '" aria-hidden="true">' + cm.icon + '</span><div><h2>' + esc(cat) + '</h2><small>' + list.length + ' atölye • ' + catLessons + ' ders</small></div></div></div>' +
+      '<div class="track-grid">' +
       list.map(({ a, i }) => {
         const done = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
         const exCount = a.lessons.reduce((k, x) => k + x.examples.length, 0);
@@ -362,42 +485,100 @@ function home() {
       ).join('') + '</section>'
     : '';
 
-  const lastMod = saved.last && modules.findIndex(x => x.id === saved.last.m);
+  const lastMod = saved.last ? modules.findIndex(x => x.id === saved.last.m) : -1;
   const lastLesson = lastMod >= 0 ? modules[lastMod].lessons[saved.last.i] : null;
   const continueHtml = lastLesson
-    ? '<button type="button" class="continue-card" id="continueBtn" style="--c:' + modules[lastMod].color + '">' +
+    ? '<button type="button" class="continue-card hero-continue" id="continueBtn" style="--c:' + modules[lastMod].color + '">' +
         '<span class="module-icon" style="background:' + modules[lastMod].color + '">' + esc(modules[lastMod].icon) + '</span>' +
         '<span class="continue-text"><small>Kaldığın yerden devam et</small><b>' + esc(modules[lastMod].name) + ' • ' + esc(lastLesson.title) + '</b></span>' +
         '<span class="continue-go" aria-hidden="true">→</span></button>'
-    : '';
+    : '<button type="button" class="continue-card hero-continue starter" id="quickStartBtn" style="--c:' + modules[0].color + '">' +
+        '<span class="module-icon" style="background:' + modules[0].color + '">' + esc(modules[0].icon) + '</span>' +
+        '<span class="continue-text"><small>Önerilen ilk adım</small><b>' + esc(modules[0].name) + ' • ' + esc(modules[0].lessons[0].title) + '</b></span>' +
+        '<span class="continue-go" aria-hidden="true">→</span></button>';
+
   const earned = badgeDefs.filter(b => saved.badges[b.id]).length;
-  const chipsHtml =
-    '<div class="home-chips">' +
-      '<button type="button" class="home-chip" id="chipStreak"><span aria-hidden="true">🔥</span><b>' + streak() + '</b> günlük seri</button>' +
-      '<button type="button" class="home-chip" id="chipBadges"><span aria-hidden="true">🏅</span><b>' + earned + ' / ' + badgeDefs.length + '</b> rozet</button>' +
-      '<span class="home-chip static"><span aria-hidden="true">⚡</span><b>' + st.xp + '</b> XP</span>' +
-    '</div>';
+  const ringC = 2 * Math.PI * 30;
+  const ringOffset = ringC * (1 - pct / 100);
+
+  const proShowcaseHtml =
+    '<section class="pro-showcase" id="proShowcase" aria-label="Öne çıkan Pro Stüdyolar">' +
+      '<div class="section-head">' +
+        '<div><span class="section-kicker">Etkileşimli Laboratuvarlar</span><h2>Öne Çıkan Pro Stüdyolar</h2></div>' +
+        '<span class="pill">3 tam ekran stüdyo • anında çalışır</span>' +
+      '</div>' +
+      '<div class="pro-showcase-grid">' +
+        Object.keys(PRO_PAGES).map(k => {
+          const pp = PRO_PAGES[k], cp = proProgress(k);
+          const pctP = Math.round(cp.done / cp.total * 100);
+          return '<a class="pro-feature-card" href="' + pp.url + '" style="--c:' + pp.color + '">' +
+            '<div class="pro-feature-top"><span class="pro-feature-ico" aria-hidden="true">' + pp.icon + '</span><span class="pro-feature-badge">PRO STÜDYO</span></div>' +
+            '<h3>' + esc(pp.name) + '</h3>' +
+            '<p>' + esc(pp.desc) + '</p>' +
+            '<div class="pro-feature-meta">' + esc(pp.meta) + '</div>' +
+            '<div class="pro-feature-foot"><div class="mini-progress" role="img" aria-label="' + cp.done + ' / ' + cp.total + ' görev tamamlandı"><span style="width:' + pctP + '%"></span></div><small>' + cp.done + '/' + cp.total + '</small><span class="pro-feature-go">Aç →</span></div>' +
+          '</a>';
+        }).join('') +
+      '</div>' +
+    '</section>';
 
   const filterBarHtml =
-    '<div class="home-filters" role="group" aria-label="Kategori filtresi">' +
-      '<button type="button" class="filter-pill active" data-cat-filter="all">Tümü (' + modules.length + ')</button>' +
-      categories.map(c => '<button type="button" class="filter-pill" data-cat-filter="' + esc(c) + '">' + esc(c) + '</button>').join('') +
+    '<div class="tracks-toolbar" id="tracksSection">' +
+      '<div class="home-filters" role="group" aria-label="Kategori filtresi">' +
+        '<button type="button" class="filter-pill active" data-cat-filter="all" aria-pressed="true"><span aria-hidden="true">✦</span> Tümü <span class="filter-cnt">' + modules.length + '</span></button>' +
+        categories.map(c => {
+          const cm = categoryMeta[c] || { icon: '📘' };
+          const cnt = modules.filter(x => x.cat === c).length;
+          return '<button type="button" class="filter-pill" data-cat-filter="' + esc(c) + '" aria-pressed="false"><span aria-hidden="true">' + cm.icon + '</span> ' + esc(c) + ' <span class="filter-cnt">' + cnt + '</span></button>';
+        }).join('') +
+      '</div>' +
+      '<button type="button" class="soft drawer-trigger-btn" id="openDrawerFromHome">☰ Tüm Menü</button>' +
     '</div>';
 
   $('content').innerHTML =
-    '<section class="hero home-hero"><div>' +
-      '<div class="eyebrow">littlecode.com.tr • Etkileşimli Kodlama Akademisi</div>' +
-      '<h1>LittleCode ile Kod Yazarak Öğren</h1>' +
-      '<p>Web geliştirmeden Python’a, Arduino ve ESP32’den SQL, Yapay Zekâ ve 3B tasarıma kadar tüm konular; ayrıntılı anlatımlar, çoklu örnekler, canlı editör ve açıklamalı testlerle tek yerde.</p>' +
-      '<div class="hero-badges">' +
-        '<span class="hero-badge">' + modules.length + ' Atölye + 3 Pro Stüdyo</span>' +
-        '<span class="hero-badge">' + st.totalLessons + ' Eksiksiz Ders</span>' +
-        '<span class="hero-badge">' + st.totalExamples + '+ Etkileşimli Örnek</span>' +
-        '<span class="hero-badge">' + st.totalQuiz + ' Açıklamalı Test Sorusu</span>' +
+    '<section class="hero home-hero">' +
+      '<div class="home-hero-grid">' +
+        '<div class="hero-main">' +
+          '<div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>littlecode.com.tr • Etkileşimli Kodlama Akademisi</div>' +
+          '<h1>Kod Yazarak Öğren,<br>Gerçek Projeler Üret</h1>' +
+          '<p>Web geliştirmeden Python’a, Arduino ve ESP32’den SQL, Yapay Zekâ ve 3B tasarıma kadar tüm konular; ayrıntılı anlatımlar, çoklu örnekler, canlı editör ve açıklamalı testlerle tek yerde.</p>' +
+          '<div class="hero-actions">' +
+            '<button type="button" class="hero-cta-primary" id="heroStartAction">' + (lastLesson ? 'Kaldığın Yerden Devam Et →' : 'İlk Derse Başla →') + '</button>' +
+            '<button type="button" class="hero-cta-ghost" id="heroExploreBtn">Atölyeleri Keşfet</button>' +
+            '<button type="button" class="hero-cta-ghost" id="heroProBtn">Pro Stüdyolar</button>' +
+          '</div>' +
+          '<div class="hero-badges">' +
+            '<span class="hero-badge"><strong>' + modules.length + '</strong> Atölye + 3 Pro</span>' +
+            '<span class="hero-badge"><strong>' + st.totalLessons + '</strong> Eksiksiz Ders</span>' +
+            '<span class="hero-badge"><strong>' + st.totalExamples + '+</strong> Canlı Örnek</span>' +
+            '<span class="hero-badge"><strong>' + st.totalQuiz + '</strong> Test Sorusu</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="hero-dash" aria-label="Öğrenme özeti">' +
+          '<div class="hero-dash-top">' +
+            '<div class="ring-wrap" role="img" aria-label="Genel tamamlanma yüzdesi ' + pct + '">' +
+              '<svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true">' +
+                '<circle class="ring-bg" cx="36" cy="36" r="30"></circle>' +
+                '<circle class="ring-fg" cx="36" cy="36" r="30" stroke-dasharray="' + ringC.toFixed(1) + '" stroke-dashoffset="' + ringOffset.toFixed(1) + '"></circle>' +
+              '</svg>' +
+              '<span class="ring-val">%' + pct + '</span>' +
+            '</div>' +
+            '<div class="hero-dash-summary">' +
+              '<span class="dash-kicker">Öğrenme Panon</span>' +
+              '<strong>' + st.doneCount + ' / ' + st.totalLessons + ' ders</strong>' +
+              '<small>' + st.quizCorrect + ' / ' + st.totalQuiz + ' test sorusu doğru</small>' +
+            '</div>' +
+          '</div>' +
+          '<div class="home-chips hero-dash-chips">' +
+            '<button type="button" class="home-chip" id="chipStreak"><span aria-hidden="true">🔥</span><b>' + streak() + '</b><small>Gün Seri</small></button>' +
+            '<button type="button" class="home-chip" id="chipBadges"><span aria-hidden="true">🏅</span><b>' + earned + '/' + badgeDefs.length + '</b><small>Rozet</small></button>' +
+            '<span class="home-chip static"><span aria-hidden="true">⚡</span><b>' + st.xp + '</b><small>Toplam XP</small></span>' +
+          '</div>' +
+          continueHtml +
+        '</div>' +
       '</div>' +
-    '</div>' +
-    '<div class="progress-wrap"><b>%' + pct + '</b><div class="bar"><span style="width:' + pct + '%"></span></div><small>' + st.doneCount + ' / ' + st.totalLessons + ' ders tamamlandı</small></div></section>' +
-    '<div class="home-row">' + continueHtml + chipsHtml + '</div>' +
+    '</section>' +
+    proShowcaseHtml +
     annsHtml +
     filterBarHtml +
     catsHtml;
@@ -405,29 +586,30 @@ function home() {
   document.querySelectorAll('[data-cat-filter]').forEach(btn => {
     btn.onclick = () => {
       const f = btn.dataset.catFilter;
-      document.querySelectorAll('[data-cat-filter]').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('[data-cat-filter]').forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
       document.querySelectorAll('[data-cat-section]').forEach(sec => {
         sec.hidden = f !== 'all' && sec.dataset.catSection !== f;
       });
     };
   });
 
-  if ($('continueBtn')) $('continueBtn').onclick = () => {
-    mid = lastMod; idx = Math.min(saved.last.i, m().lessons.length - 1); exIdx = 0;
-    device = m().id === 'mobile' ? '320px' : '100%';
-    render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  const resumeOrStart = () => {
+    if (lastLesson) openTrackLesson(lastMod, saved.last.i);
+    else openTrackLesson(0, 0);
   };
+  if ($('heroStartAction')) $('heroStartAction').onclick = resumeOrStart;
+  if ($('continueBtn')) $('continueBtn').onclick = resumeOrStart;
+  if ($('quickStartBtn')) $('quickStartBtn').onclick = () => openTrackLesson(0, 0);
+  if ($('heroExploreBtn')) $('heroExploreBtn').onclick = () => $('tracksSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if ($('heroProBtn')) $('heroProBtn').onclick = () => $('proShowcase')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if ($('openDrawerFromHome')) $('openDrawerFromHome').onclick = () => openMenu();
   $('chipStreak').onclick = $('chipBadges').onclick = () => { overview(false); window.scrollTo(0, 0); };
   document.querySelectorAll('[data-open]').forEach(btn => {
-    btn.onclick = () => {
-      mid = Number(btn.dataset.open);
-      idx = 0;
-      exIdx = 0;
-      view = 'lesson';
-      device = m().id === 'mobile' ? '320px' : '100%';
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
+    btn.onclick = () => openTrackLesson(Number(btn.dataset.open), 0);
   });
 }
 
@@ -1452,6 +1634,7 @@ $('searchInput').oninput = e => {
       device = m().id === 'mobile' ? '320px' : '100%';
       $('searchInput').value = '';
       box.hidden = true;
+      closeMobileSearch();
       closeMenu();
       render();
     };
@@ -1459,13 +1642,46 @@ $('searchInput').oninput = e => {
 };
 
 $('searchInput').onkeydown = e => {
-  if (e.key === 'Escape') { e.target.value = ''; e.target.dispatchEvent(new Event('input')); }
-  else if (e.key === 'Enter') { const first = $('searchResults').querySelector('[data-hit-m]'); if (first) first.click(); }
+  if (e.key === 'Escape') {
+    e.target.value = '';
+    e.target.dispatchEvent(new Event('input'));
+    closeMobileSearch();
+    e.target.blur();
+  } else if (e.key === 'Enter') {
+    const first = $('searchResults').querySelector('[data-hit-m], a.search-hit');
+    if (first) first.click();
+  }
 };
+$('searchInput').onfocus = () => {
+  closeTopMenus();
+  if ($('searchInput').value.trim()) $('searchResults').hidden = false;
+};
+document.addEventListener('click', e => {
+  if ($('topSearchWrap') && !$('topSearchWrap').contains(e.target) && e.target !== $('searchToggleBtn')) {
+    if ($('searchResults')) $('searchResults').hidden = true;
+  }
+  if (!e.target.closest('.top-drop-wrap')) closeTopMenus();
+});
 document.addEventListener('keydown', e => {
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !document.activeElement?.isContentEditable) {
+      e.preventDefault();
+      if ($('topHeader') && window.innerWidth <= 900) {
+        $('topHeader').classList.add('search-open');
+        if ($('searchToggleBtn')) $('searchToggleBtn').setAttribute('aria-expanded', 'true');
+      }
+      $('searchInput')?.focus();
+    }
+    return;
+  }
   if (e.key !== 'Escape') return;
   if ($('authModal') && !$('authModal').hidden && typeof closeAuthModal === 'function') closeAuthModal();
-  else if ($('sidebar').classList.contains('open')) closeMenu();
+  else if ($('tracksMenu') && !$('tracksMenu').hidden) closeTopMenus($('topTracksBtn'));
+  else if ($('proMenu') && !$('proMenu').hidden) closeTopMenus($('topProBtn'));
+  else if ($('searchResults') && !$('searchResults').hidden) { $('searchResults').hidden = true; closeMobileSearch(); }
+  else if ($('topHeader') && $('topHeader').classList.contains('search-open')) { closeMobileSearch(); $('searchToggleBtn')?.focus(); }
+  else if ($('sidebar').classList.contains('open')) closeMenu(true);
 });
 if ($('themeBtn')) $('themeBtn').onclick = () => {
   saved.theme = currentTheme() === 'dark' ? 'light' : 'dark';
@@ -1475,14 +1691,37 @@ if ($('themeBtn')) $('themeBtn').onclick = () => {
 if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (!saved.theme) applyTheme(); });
 
 $('homeBtn').onclick = home;
+if ($('topBrandBtn')) $('topBrandBtn').onclick = home;
 $('homeNavBtn').onclick = home;
 $('overviewBtn').onclick = () => overview(false);
 $('teacherBtn').onclick = () => overview(true);
-$('menu').onclick = () => {
-  $('sidebar').classList.toggle('open');
-  $('backdrop').classList.toggle('open');
+document.querySelectorAll('[data-top-nav]').forEach(btn => {
+  btn.onclick = () => {
+    closeTopMenus();
+    const target = btn.dataset.topNav;
+    if (target === 'home') home();
+    else if (target === 'overview') overview(false);
+    else if (target === 'teacher') overview(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+});
+if ($('topTracksBtn')) $('topTracksBtn').onclick = () => toggleTopMenu('topTracksBtn', 'tracksMenu');
+if ($('topProBtn')) $('topProBtn').onclick = () => toggleTopMenu('topProBtn', 'proMenu');
+if ($('searchToggleBtn')) $('searchToggleBtn').onclick = () => {
+  const hdr = $('topHeader');
+  if (!hdr) return;
+  const open = hdr.classList.toggle('search-open');
+  $('searchToggleBtn').setAttribute('aria-expanded', String(open));
+  if (open) setTimeout(() => $('searchInput')?.focus(), 20);
+  else if ($('searchResults')) $('searchResults').hidden = true;
 };
-$('backdrop').onclick = closeMenu;
+$('menu').onclick = () => {
+  if ($('sidebar').classList.contains('open')) closeMenu(true);
+  else openMenu();
+};
+if ($('subbarMenuBtn')) $('subbarMenuBtn').onclick = () => openMenu();
+if ($('sidebarClose')) $('sidebarClose').onclick = () => closeMenu(true);
+$('backdrop').onclick = () => closeMenu(true);
 $('board').onclick = () => {
   saved.board = !saved.board;
   save();
