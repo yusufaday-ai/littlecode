@@ -718,7 +718,7 @@
         } catch {}
       };
 
-      // Tabs + hash deep linking (?tab=film or #film)
+      // Tabs + hash/query deep linking (initial activation runs at end of init after all state is initialized)
       function openTab(name) {
         document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
@@ -726,8 +726,19 @@
         if (name === 'game') drawGameIdle();
       }
       document.querySelectorAll('.tab').forEach(b => b.onclick = () => openTab(b.dataset.tab));
-      const hashTab = (location.hash || '').replace('#', '');
-      if (['radar', 'film', 'game', 'mcp', 'prompt', 'quiz'].includes(hashTab)) openTab(hashTab);
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(x, y, w, h, r);
+        } else {
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+      }
 
       /* ==================== 1. 2026 YZ ARAÇLARI RADARI ==================== */
       const TOOLS = [
@@ -896,7 +907,7 @@
         const ry = h - 108 + Math.sin(progress * Math.PI * 4) * 5;
         ctx.fillStyle = '#5ee8ce';
         ctx.beginPath();
-        ctx.roundRect(rx, ry, 38, 44, 10);
+        drawRoundRect(ctx, rx, ry, 38, 44, 10);
         ctx.fill();
         ctx.fillStyle = '#122731';
         ctx.fillRect(rx + 8, ry + 11, 22, 11);
@@ -1065,7 +1076,7 @@
         ctx.fillRect(0, 245, cv.width, 55);
         ctx.fillStyle = th.player;
         ctx.beginPath();
-        ctx.roundRect(70, 211, 34, 34, 8);
+        drawRoundRect(ctx, 70, 211, 34, 34, 8);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.font = '700 18px system-ui, sans-serif';
@@ -1152,11 +1163,11 @@
 
         ctx.fillStyle = th.player;
         ctx.beginPath();
-        ctx.roundRect(player.x, player.y, player.w, player.h, 8);
+        drawRoundRect(ctx, player.x, player.y, player.w, player.h, 8);
         ctx.fill();
 
         ctx.fillStyle = th.obs;
-        obstacles.forEach(o => { ctx.beginPath(); ctx.roundRect(o.x, o.y, o.w, o.h, 5); ctx.fill(); });
+        obstacles.forEach(o => { ctx.beginPath(); drawRoundRect(ctx, o.x, o.y, o.w, o.h, 5); ctx.fill(); });
 
         ctx.fillStyle = th.star;
         stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x + 10, s.y + 10, 10, 0, Math.PI * 2); ctx.fill(); });
@@ -1351,6 +1362,16 @@
       });
 
       renderProgress();
+
+      function applyDeepLinkTab() {
+        const validTabs = ['radar', 'film', 'game', 'mcp', 'prompt', 'quiz'];
+        const hashTab = (location.hash || '').replace(/^#/, '');
+        const queryTab = new URLSearchParams(location.search).get('tab') || '';
+        const target = validTabs.includes(hashTab) ? hashTab : (validTabs.includes(queryTab) ? queryTab : null);
+        if (target) openTab(target);
+      }
+      applyDeepLinkTab();
+      window.addEventListener('hashchange', applyDeepLinkTab);
     })();
   </script>
 </body>
