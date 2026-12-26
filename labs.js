@@ -280,7 +280,7 @@ function languageLab(mode, code) {
     if (opened) indent++;
   }
 
-  return py(outLines.join('\n'));
+  return py(outLines.join('\n'), { looseConcat: mode === 'java' || mode === 'php' });
 }
 
 function extraBoard(code, el, lesson) {

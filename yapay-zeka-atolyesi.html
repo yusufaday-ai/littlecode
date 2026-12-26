@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yapay Zekâ Stüdyosu Pro — LittleCode</title>
+  <meta name="description" content="LittleCode Yapay Zekâ Stüdyosu Pro: 2026 üretken yapay zekâ araçları (Claude Opus, Veo 3.1, Kling, Runway Gen-4, MCP), Claude Opus ile film üretim hattı, canlı oynanabilir Canvas oyun stüdyosu, MCP ajan simülatörü ve prompt mühendisliği laboratuvarı.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#6d28d9">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:site_name" content="LittleCode">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Yapay Zekâ Stüdyosu Pro — LittleCode">
+  <meta property="og:description" content="Claude Opus ile film ve oyun üretim senaryoları, 2026 YZ araçları radarı, MCP ajan laboratuvarı ve prompt mühendisliği stüdyosu.">
+  <meta property="og:url" content="https://littlecode.com.tr/yapay-zeka-atolyesi.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://littlecode.com.tr/yapay-zeka-atolyesi.html">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9d86'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='monospace' font-size='28' font-weight='800' fill='%23ffffff'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    "name": "Yapay Zekâ Stüdyosu Pro",
+    "description": "Güncel yapay zekâ araçları, MCP ajan protokolü, Claude Opus ile film ön yapım/orkestrasyonu ve oynanabilir HTML5 Canvas oyun üretimi stüdyosu.",
+    "inLanguage": "tr-TR",
+    "isAccessibleForFree": true,
+    "url": "https://littlecode.com.tr/yapay-zeka-atolyesi.html",
+    "provider": { "@type": "EducationalOrganization", "name": "LittleCode", "url": "https://littlecode.com.tr/" }
+  }
+  </script>
+  <script>
+    (function () {
+      var t = null;
+      try { t = (JSON.parse(localStorage.getItem('littlecode-v2') || '{}') || {}).theme; } catch (e) {}
+      if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #f1f4fa;
+      --ink: #162134;
+      --muted: #56677d;
+      --line: #dbe2ee;
+      --accent: #6d28d9;
+      --accent-dark: #5521b5;
+      --accent-soft: #ede9fe;
+      --teal: #087f70;
+      --teal-soft: #dff3ef;
+      --ok: #0f764b;
+      --ok-bg: #dff4ea;
+      --warn: #8c5806;
+      --warn-bg: #fff8e2;
+      --warn-line: #f1d997;
+      --code-bg: #141e2e;
+      --code-ink: #d5f5eb;
+      --radius: 14px;
+      --shadow: 0 6px 24px rgba(18, 28, 45, 0.06);
+    }
+    [data-theme="dark"] {
+      --bg: #0c141d;
+      --surface: #13202d;
+      --surface-2: #192a3b;
+      --ink: #e8f1f7;
+      --muted: #98aec2;
+      --line: #253a4e;
+      --accent: #9f7aea;
+      --accent-dark: #805ad5;
+      --accent-soft: rgba(159, 122, 234, 0.16);
+      --teal: #3ad3b8;
+      --teal-soft: rgba(58, 211, 184, 0.15);
+      --ok: #4ade80;
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --warn: #fcd34d;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-line: rgba(245, 158, 11, 0.35);
+      --code-bg: #0a1019;
+      --code-ink: #ccf3e6;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 15.5px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; border: 0; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 3px solid var(--teal);
+      outline-offset: 2px;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .top-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+    .back-link:hover { border-color: var(--accent); }
+    .brand-title { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 18px; }
+    .brand-badge {
+      background: linear-gradient(135deg, #6d28d9, #087f70);
+      color: #fff;
+      padding: 5px 9px;
+      border-radius: 9px;
+      font-size: 13px;
+    }
+    .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .pill.teal { background: var(--teal-soft); color: var(--teal); }
+    .btn {
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 13.5px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.primary:hover { background: var(--accent-dark); }
+    .btn.teal { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .btn.sm { padding: 6px 10px; font-size: 12.5px; }
+
+    /* Container & Hero */
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 48px; }
+    .hero {
+      background: linear-gradient(135deg, #1b1538 0%, #3b1d7a 52%, #0b5d53 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 28px 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow);
+    }
+    .hero .eyebrow {
+      font-size: 11.5px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #7ee8d3;
+      font-weight: 800;
+    }
+    .hero h1 { margin: 6px 0 8px; font-size: 30px; line-height: 1.2; letter-spacing: -0.6px; }
+    .hero p { margin: 0; color: #dbe7f5; max-width: 720px; }
+    .hero-stats { min-width: 210px; text-align: right; }
+    .hero-stats b { font-size: 26px; display: block; }
+    .bar { height: 8px; background: rgba(255, 255, 255, 0.22); border-radius: 99px; overflow: hidden; margin: 7px 0; }
+    .bar span { display: block; height: 100%; background: #5ee8ce; border-radius: 99px; transition: width 0.25s ease; }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 18px 0 20px;
+      scrollbar-width: thin;
+    }
+    .tab {
+      white-space: nowrap;
+      padding: 10px 15px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards & Grids */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .panel h2 { margin: 0 0 8px; font-size: 21px; }
+    .panel h3 { margin: 0 0 8px; font-size: 16.5px; }
+    .muted { color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+
+    .callout {
+      padding: 13px 16px;
+      border-radius: 11px;
+      border: 1px solid var(--warn-line);
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    .callout.ok { background: var(--ok-bg); border-color: rgba(15, 118, 75, 0.35); color: var(--ok); }
+    .callout strong { display: block; margin-bottom: 3px; }
+
+    /* Tool Radar Cards */
+    .filter-row { display: flex; gap: 7px; flex-wrap: wrap; margin: 12px 0 16px; }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .tool-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tool-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .tool-card ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+    .limit-note {
+      font-size: 12.5px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--muted);
+      margin-top: auto;
+    }
+
+    /* Code & Forms */
+    pre.code {
+      margin: 0;
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      overflow: auto;
+      font: 13.5px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .field { display: grid; gap: 5px; margin-bottom: 11px; }
+    .field label { font-size: 13px; font-weight: 700; color: var(--muted); }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    /* Canvas Stages */
+    .stage-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0d1322;
+    }
+    .stage-box canvas { display: block; width: 100%; height: auto; }
+    .stage-bar {
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13.5px;
+    }
+    .scene-list { display: grid; gap: 8px; margin: 12px 0; }
+    .scene-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .scene-item.playing { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal-soft); }
+
+    /* MCP Steps */
+    .mcp-steps { display: grid; gap: 10px; margin-top: 14px; }
+    .mcp-step {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      opacity: 0.55;
+      transition: all 0.2s ease;
+    }
+    .mcp-step.done { opacity: 1; border-color: var(--teal); background: var(--surface); }
+    .mcp-step.wait { opacity: 1; border-color: #d97706; background: var(--warn-bg); }
+
+    /* Quiz & Tasks */
+    .task-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px dashed var(--accent);
+      background: var(--accent-soft);
+      margin-top: 14px;
+    }
+    .task-strip.completed { border-style: solid; border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+    .quiz-opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 10px 13px;
+      margin: 6px 0;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .quiz-opt.correct { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+    .quiz-opt.wrong { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    .feedback { display: none; margin-top: 10px; padding: 10px 13px; border-radius: 9px; font-weight: 600; font-size: 14px; }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--ok-bg); color: var(--ok); }
+    .feedback.bad { background: var(--warn-bg); color: var(--warn); }
+
+    @media (max-width: 720px) {
+      .hero { padding: 20px; }
+      .hero h1 { font-size: 24px; }
+      .hero-stats { text-align: left; }
+      .topbar { padding: 10px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-left">
+      <a class="back-link" href="index.html">← LittleCode Ana Sayfa</a>
+      <span class="brand-title"><span class="brand-badge">🧠 AI</span> Yapay Zekâ Stüdyosu Pro</span>
+    </div>
+    <div class="top-right">
+      <span class="pill teal" id="donePill">0 / 10 Görev</span>
+      <span class="pill" id="xpPill">⚡ 0 XP</span>
+      <button type="button" class="btn sm" id="themeToggle">☾ Tema</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">LittleCode • 2026 Üretken Yapay Zekâ &amp; Ajantik Üretim</div>
+        <h1>Yapay Zekâ Araçları, MCP ve Opus Stüdyosu</h1>
+        <p>Yeni nesil yapay zekâ araçlarını doğrulanmış yetenek sınırlarıyla tanı; <strong>Claude Opus</strong> ile uçtan uca film ön yapım/video orkestrasyonunu, doğrudan oynanabilir <strong>HTML5 Canvas oyun üretimini</strong>, <strong>MCP</strong> ajan protokolünü ve yapısal prompt mühendisliğini uygulamalı dene.</p>
+      </div>
+      <div class="hero-stats">
+        <b id="heroPct">%0</b>
+        <div class="bar"><span id="heroBar" style="width:0%"></span></div>
+        <small id="heroSub">0 / 10 stüdyo görevi tamamlandı</small>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="Yapay Zekâ Stüdyosu sekmeleri">
+      <button type="button" class="tab active" data-tab="radar" role="tab">🔭 2026 YZ Araçları</button>
+      <button type="button" class="tab" data-tab="film" role="tab">🎬 Opus Film Stüdyosu</button>
+      <button type="button" class="tab" data-tab="game" role="tab">🎮 Opus Oyun Stüdyosu</button>
+      <button type="button" class="tab" data-tab="mcp" role="tab">🔌 MCP &amp; Ajanlar</button>
+      <button type="button" class="tab" data-tab="prompt" role="tab">✨ Prompt Laboratuvarı</button>
+      <button type="button" class="tab" data-tab="quiz" role="tab">🏆 Bilgi Yarışması</button>
+    </nav>
+
+    <!-- ===================== SEKME 1: 2026 YZ ARAÇLARI RADARI ===================== -->
+    <section class="tab-panel active" id="tab-radar">
+      <div class="panel">
+        <h2>2026 Üretken Yapay Zekâ Araçları &amp; Yenilikler</h2>
+        <p class="muted">Modern üretim hatlarında tek bir araç her işi yapmaz; öncü akıl yürütme modelleri (LLM), uzman video/ses motorları ve MCP ajan standartları birlikte çalışır.</p>
+        <div class="callout">
+          <strong>Şeffaflık ve Varsayımlar (Önemli)</strong>
+          Bu stüdyo tarayıcı içinde %100 yerel çalışır; harici bir API anahtarı veya ücretli bulut çağrısı gerektirmez. Aşağıdaki araç kartları 2025–2026 güncel yeteneklerine göre hazırlanmıştır: <strong>Claude Opus</strong> piksel video karelerini doğrudan üretmez (senaryo, shot-list, video prompt’u, FFmpeg/Blender ve oyun kodu üretir); ham video üretimi <strong>Veo 3.1 / Kling / Runway Gen-4</strong> gibi uzman video modelleriyle yapılır.
+        </div>
+
+        <div class="filter-row" id="radarFilters">
+          <button type="button" class="chip active" data-cat="all">Tümü (8)</button>
+          <button type="button" class="chip" data-cat="llm">LLM &amp; Kod</button>
+          <button type="button" class="chip" data-cat="video">Video &amp; Film</button>
+          <button type="button" class="chip" data-cat="game">Oyun &amp; 3B</button>
+          <button type="button" class="chip" data-cat="agent">Ajan &amp; MCP</button>
+          <button type="button" class="chip" data-cat="audio">Ses &amp; Müzik</button>
+        </div>
+
+        <div class="grid-3" id="radarGrid"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Uygulama: Hangi Göreve Hangi Araç?</h2>
+        <p class="muted">Aşağıdaki 4 gerçek senaryo için en doğru aracı/yöntemi seç ve doğrula.</p>
+        <div class="grid-2" id="matcherGrid"></div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="btn primary" id="checkMatcher">✓ Eşleştirmeleri Kontrol Et</button>
+        </div>
+        <div id="matcherFb" class="feedback" role="status"></div>
+      </div>
+    </section>
+
+    <!-- ===================== SEKME 2: OPUS FİLM STÜDYOSU ===================== -->
+    <section class="tab-panel" id="tab-film">
+      <div class="panel">
+        <h2>🎬 Claude Opus ile Film Üretimi İş Akışı</h2>
+        <p class="muted">Opus, bir film ekibinde <strong>Senarist + Yönetmen Yardımcısı + Teknik Kurgu Programcısı</strong> gibi çalışır: önce yapısal <code>shotlist.json</code> üretir, her sahne için <strong>Veo 3.1 / Kling / Runway Gen-4</strong> devamlılık prompt’larını derler ve son aşamada <strong>FFmpeg / Canvas</strong> kurgu hattını otomatik yazar.</p>
+
+        <div class="row" style="margin:12px 0">
+          <span class="muted"><strong>Hazır Film Senaryosu Seç:</strong></span>
+          <button type="button" class="btn sm" data-film-preset="istanbul">🌧 Neon İstanbul (Bilim Kurgu)</button>
+          <button type="button" class="btn sm" data-film-preset="anadolu">🤖 Küçük Robot (Animasyon)</button>
+          <button type="button" class="btn sm" data-film-preset="uzay">🚀 Yörünge Günlüğü (Belgesel)</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <h3>1. Canlı Hikâye Tahtası (Animatic) Oynatıcısı</h3>
+            <div class="stage-box">
+              <canvas id="filmCanvas" width="640" height="360" aria-label="Film storyboard oynatıcısı"></canvas>
+              <div class="stage-bar">
+                <div class="row">
+                  <button type="button" class="btn teal sm" id="filmPlayBtn">▶ Oynat</button>
+                  <button type="button" class="btn sm" id="filmNextBtn">⏭ Sonraki Sahne</button>
+                </div>
+                <span id="filmTimeLabel">Sahne 1 / 3 • 0.0s / 18.0s</span>
+              </div>
+            </div>
+
+            <div class="scene-list" id="sceneList"></div>
+
+            <h3>Yeni Sahne Ekle</h3>
+            <div class="grid-2">
+              <div class="field"><label for="scCam">Kamera Açısı</label>
+                <select id="scCam">
+                  <option>Geniş Drone Çekimi</option>
+                  <option>Orta Plan (35mm)</option>
+                  <option>Yakın Plan (50mm)</option>
+                  <option>Takip Çekimi (Tracking)</option>
+                </select>
+              </div>
+              <div class="field"><label for="scDur">Süre (saniye)</label><input id="scDur" type="number" min="3" max="12" value="6"></div>
+            </div>
+            <div class="field"><label for="scAct">Sahne Eylemi</label><input id="scAct" type="text" placeholder="Örn. Robot çatıdan şehrin ışıklarına bakar"></div>
+            <div class="field"><label for="scSub">Altyazı / Diyalog</label><input id="scSub" type="text" placeholder="Örn. Her kod satırı yeni bir başlangıçtır."></div>
+            <button type="button" class="btn primary" id="addSceneBtn">+ Sahneyi Film Planına Ekle</button>
+          </div>
+
+          <div>
+            <h3>2. Opus Çıktısı: Video Üreteci Prompt’ları (Veo 3.1 / Runway / Kling)</h3>
+            <pre class="code" id="filmPromptsOut" style="max-height:220px"></pre>
+
+            <h3 style="margin-top:14px">3. Opus Çıktısı: Gerçek FFmpeg Kurgu Komutu &amp; Shot-List</h3>
+            <pre class="code" id="filmFfmpegOut" style="max-height:220px"></pre>
+            <div class="row" style="margin-top:10px">
+              <button type="button" class="btn sm" id="copyFilmPrompt">📋 Video Prompt’larını Kopyala</button>
+              <button type="button" class="btn sm" id="copyFfmpeg">📋 FFmpeg Komutunu Kopyala</button>
+              <button type="button" class="btn teal sm" id="verifyFilmTask">✓ Film Görevlerini Doğrula</button>
+            </div>
+            <div id="filmFb" class="feedback" role="status"></div>
+          </div>
+        </div>
+
+        <div class="task-strip" id="filmTaskStrip">
+          <span><strong>Stüdyo Görevi (Film):</strong> Film planında en az <strong>4 sahne</strong> ve toplam en az <strong>22 saniye</strong> olacak şekilde yeni bir sahne ekle, animatic’i oynat ve "Film Görevlerini Doğrula"ya tıkla.</span>
+          <span class="pill" id="filmTaskBadge">Bekliyor</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SEKME 3: OPUS OYUN STÜDYOSU ===================== -->
+    <section class="tab-panel" id="tab-game">
+      <div class="panel">
+        <h2>🎮 Claude Opus ile Oyun Üretimi Stüdyosu</h2>
+        <p class="muted">Claude Opus, uzamsal muhakeme ve kodlama gücüyle doğrudan oynanabilir HTML5 Canvas oyunları, çarpışma fiziği (AABB) ve denge parametreleri üretebilir. Aşağıdaki parametreleri değiştirerek canlı oyunun fiziğini ve üretilen <strong>GDD JSON</strong> çıktısını anlık test et!</p>
+
+        <div class="grid-2">
+          <div>
+            <h3>1. Canlı Oynanabilir Canvas Oyun (LittleCode Runner)</h3>
+            <div class="stage-box">
+              <canvas id="gameCanvas" width="600" height="300" aria-label="Oynanabilir LittleCode Runner oyunu"></canvas>
+              <div class="stage-bar">
+                <div class="row">
+                  <button type="button" class="btn teal sm" id="gameStartBtn">▶ Oyunu Başlat</button>
+                  <button type="button" class="btn sm" id="gameJumpBtn">⬆ Zıpla (Space)</button>
+                </div>
+                <span id="gameHud">Skor: 0 • En Yüksek: 0 • Can: 3</span>
+              </div>
+            </div>
+            <p class="muted" style="font-size:13px;margin:8px 0 0">Kontroller: <code>Space</code>, <code>↑</code> tuşu veya oyun ekranına tıkla/dokun. Altın yıldızları topla (+10), engellerin üzerinden zıpla!</p>
+
+            <div class="task-strip" id="gameTaskStrip">
+              <span><strong>Stüdyo Görevleri (Oyun):</strong> (1) Fizik parametrelerini ayarlayıp GDD JSON’u güncelle, (2) Oyunu başlatıp en az <strong>20 puan</strong> topla!</span>
+              <span class="pill" id="gameTaskBadge">0 / 2</span>
+            </div>
+          </div>
+
+          <div>
+            <h3>2. GDD &amp; Fizik Denge Parametreleri</h3>
+            <div class="field">
+              <label for="gTheme">Oyun Teması</label>
+              <select id="gTheme">
+                <option value="space">🚀 Uzay Kaşifi (Koyu Lacivert)</option>
+                <option value="cyber">⚡ Neon Siber (Mor-Turkuaz)</option>
+                <option value="retro">👾 Retro Piksel (Zümrüt-Amber)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Yerçekimi: <b id="valGrav">0.55</b></label>
+              <input id="slGrav" type="range" min="0.30" max="0.90" step="0.05" value="0.55">
+            </div>
+            <div class="field">
+              <label>Zıplama Gücü: <b id="valJump">11.5</b></label>
+              <input id="slJump" type="range" min="8.0" max="15.0" step="0.5" value="11.5">
+            </div>
+            <div class="field">
+              <label>Oyun Hızı: <b id="valSpeed">4.5</b></label>
+              <input id="slSpeed" type="range" min="3.0" max="8.0" step="0.5" value="4.5">
+            </div>
+            <div class="field">
+              <label>Başlangıç Canı: <b id="valLives">3</b></label>
+              <input id="slLives" type="range" min="1" max="5" step="1" value="3">
+            </div>
+            <div id="balanceNote" class="callout ok"><strong>Denge Analizi: Dengeli</strong> Oyuncu zıplama süresi engelleri aşmak için ideal aralıkta.</div>
+            <h3>3. Opus’un Ürettiği GDD &amp; Oyun Döngüsü Şeması</h3>
+            <pre class="code" id="gameGddOut" style="max-height:190px"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SEKME 4: MCP & AJAN LABORATUVARI ===================== -->
+    <section class="tab-panel" id="tab-mcp">
+      <div class="panel">
+        <h2>🔌 MCP (Model Context Protocol) &amp; Ajantik İş Akışı Simülatörü</h2>
+        <p class="muted"><strong>MCP</strong>, yapay zekâ modellerinin veritabanlarına, GitHub’a, dosya sistemine ve tasarım araçlarına tek bir açık standartla bağlanmasını sağlar. Bir görev seç ve ajanın araç keşfi + güvenlik onay kapısından nasıl geçtiğini adım adım izle.</p>
+
+        <div class="grid-2">
+          <div>
+            <div class="field">
+              <label for="mcpScenario">Ajan Senaryosu Seç</label>
+              <select id="mcpScenario">
+                <option value="db">Supabase: Yeni duyuru yayınla (Yüksek Risk — Yazma)</option>
+                <option value="docs">Dokümantasyon: Python derslerini ara (Düşük Risk — Okuma)</option>
+                <option value="github">GitHub: Yeni oyun dosyasını main dalına ekle (Yüksek Risk — Yazma)</option>
+              </select>
+            </div>
+            <div class="row">
+              <button type="button" class="btn primary" id="mcpRunBtn">▶ Ajan Akışını Başlat</button>
+              <button type="button" class="btn teal" id="mcpApproveBtn" hidden>✓ İzin Ver (Onayla)</button>
+              <button type="button" class="btn" id="mcpDenyBtn" hidden>✕ Reddet</button>
+            </div>
+            <div class="mcp-steps" id="mcpSteps"></div>
+          </div>
+
+          <div>
+            <h3>MCP JSON-RPC Mesaj Günlüğü</h3>
+            <pre class="code" id="mcpLog" style="min-height:260px">// Bir senaryo seçip "Ajan Akışını Başlat" butonuna tıkla.</pre>
+            <div class="task-strip" id="mcpTaskStrip">
+              <span><strong>Stüdyo Görevi (MCP):</strong> Yüksek riskli bir senaryoyu çalıştırıp güvenlik onay kapısını başarıyla tamamla.</span>
+              <span class="pill" id="mcpTaskBadge">Bekliyor</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SEKME 5: PROMPT LABORATUVARI ===================== -->
+    <section class="tab-panel" id="tab-prompt">
+      <div class="panel">
+        <h2>✨ Prompt Mühendisliği &amp; JSON Şema Stüdyosu</h2>
+        <p class="muted">Claude Opus veya Gemini’den profesyonel çıktı almak için 4 temel bileşeni (Rol, Bağlam, Kısıtlar, Çıktı Formatı) birleştir. Canlı skorlayıcı eksiklerini anında gösterir.</p>
+        <div class="row" style="margin-bottom:12px">
+          <button type="button" class="btn sm" data-p-preset="film">🎬 Opus Film Prompt Şablonu</button>
+          <button type="button" class="btn sm" data-p-preset="game">🎮 Opus Oyun Prompt Şablonu</button>
+          <button type="button" class="btn sm" data-p-preset="clear">↺ Temizle</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="field"><label for="pRole">1. Rol (Kim gibi davransın?)</label><input id="pRole" type="text" placeholder="Örn. Deneyimli kısa film yönetmeni ve teknik yapımcı"></div>
+            <div class="field"><label for="pCtx">2. Bağlam ve Hedef</label><textarea id="pCtx" rows="2" placeholder="Örn. LittleCode öğrencileri için 20 saniyelik bilim kurgu tanıtım filmi..."></textarea></div>
+            <div class="field"><label for="pCons">3. Kısıtlar (Süre, dil, teknoloji)</label><textarea id="pCons" rows="2" placeholder="Örn. Türkçe altyazı, 4 sahne, her sahne 5 saniye, harici kütüphane yok"></textarea></div>
+            <div class="field"><label for="pFmt">4. Çıktı Şeması (JSON / Kod / Tablo)</label><input id="pFmt" type="text" placeholder="Örn. Geçerli JSON: { sahneler: [{ no, kamera, sure, veo_prompt }] }"></div>
+          </div>
+          <div>
+            <div class="row" style="justify-content:space-between;margin-bottom:8px">
+              <h3>Üretilen Yapısal Prompt</h3>
+              <span class="pill teal" id="pScoreBadge">Kalite Skoru: 0 / 100</span>
+            </div>
+            <pre class="code" id="pPreview" style="min-height:190px"></pre>
+            <div id="pTips" class="muted" style="font-size:13.5px;margin-top:10px"></div>
+            <div class="row" style="margin-top:10px">
+              <button type="button" class="btn primary sm" id="copyPromptBtn">📋 Prompt’u Kopyala</button>
+              <button type="button" class="btn teal sm" id="verifyPromptBtn">✓ Prompt Görevini Doğrula</button>
+            </div>
+            <div id="promptFb" class="feedback" role="status"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SEKME 6: BİLGİ YARIŞMASI ===================== -->
+    <section class="tab-panel" id="tab-quiz">
+      <div class="panel">
+        <h2>🏆 2026 Yapay Zekâ &amp; Opus Bilgi Yarışması</h2>
+        <p class="muted">6 açıklamalı sorudan en az 4’ünü doğru yanıtla ve yarışma görevlerini tamamla.</p>
+        <div id="quizWrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const STORE_KEY = 'aiAtolyesiPro.v1';
+      const TASKS = ['radar-match', 'film-add', 'film-play', 'film-ffmpeg', 'game-gdd', 'game-score', 'mcp-gate', 'prompt-85', 'quiz-4', 'quiz-all'];
+      let state = { done: [], xp: 0, bestScore: 0 };
+      try {
+        const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+        if (Array.isArray(s.done)) state.done = s.done;
+        if (Number.isFinite(s.xp)) state.xp = s.xp;
+        if (Number.isFinite(s.bestScore)) state.bestScore = s.bestScore;
+      } catch {}
+
+      function saveState() {
+        state.xp = state.done.length * 30;
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+        renderProgress();
+      }
+      function completeTask(id) {
+        if (!state.done.includes(id)) {
+          state.done.push(id);
+          saveState();
+        }
+      }
+      function renderProgress() {
+        const n = TASKS.filter(t => state.done.includes(t)).length;
+        const pct = Math.round((n / TASKS.length) * 100);
+        document.getElementById('donePill').textContent = n + ' / ' + TASKS.length + ' Görev';
+        document.getElementById('xpPill').textContent = '⚡ ' + state.xp + ' XP';
+        document.getElementById('heroPct').textContent = '%' + pct;
+        document.getElementById('heroBar').style.width = pct + '%';
+        document.getElementById('heroSub').textContent = n + ' / ' + TASKS.length + ' stüdyo görevi tamamlandı';
+        const fDone = state.done.includes('film-add') && state.done.includes('film-play');
+        document.getElementById('filmTaskBadge').textContent = fDone ? '✓ Tamamlandı' : 'Bekliyor';
+        document.getElementById('filmTaskStrip').classList.toggle('completed', fDone);
+        const gCount = (state.done.includes('game-gdd') ? 1 : 0) + (state.done.includes('game-score') ? 1 : 0);
+        document.getElementById('gameTaskBadge').textContent = gCount + ' / 2';
+        document.getElementById('gameTaskStrip').classList.toggle('completed', gCount === 2);
+        const mDone = state.done.includes('mcp-gate');
+        document.getElementById('mcpTaskBadge').textContent = mDone ? '✓ Tamamlandı' : 'Bekliyor';
+        document.getElementById('mcpTaskStrip').classList.toggle('completed', mDone);
+      }
+
+      // Theme sync with main LittleCode
+      document.getElementById('themeToggle').onclick = () => {
+        const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        const next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try {
+          const main = JSON.parse(localStorage.getItem('littlecode-v2') || '{}') || {};
+          main.theme = next;
+          localStorage.setItem('littlecode-v2', JSON.stringify(main));
+        } catch {}
+      };
+
+      // Tabs + hash deep linking (?tab=film or #film)
+      function openTab(name) {
+        document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+        if (name === 'film') drawFilmFrame();
+        if (name === 'game') drawGameIdle();
+      }
+      document.querySelectorAll('.tab').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+      const hashTab = (location.hash || '').replace('#', '');
+      if (['radar', 'film', 'game', 'mcp', 'prompt', 'quiz'].includes(hashTab)) openTab(hashTab);
+
+      /* ==================== 1. 2026 YZ ARAÇLARI RADARI ==================== */
+      const TOOLS = [
+        { name: 'Anthropic Claude Opus', cat: 'llm', catLabel: 'LLM & Kod', bullets: ['Uzun bağlamlı mimari analiz ve çok dosyalı ajantik kodlama', 'Uzamsal muhakeme ile oynanabilir 2B/3B oyun kodu üretimi', 'Film ön yapımı: senaryo, shot-list JSON, Blender & FFmpeg betikleri'], limit: 'Sınır: Doğrudan ham piksel video (MP4) kareleri üretmez; video üreteçlerini orkestre eder.' },
+        { name: 'Google Gemini & Veo 3.1', cat: 'video', catLabel: 'Video & Film', bullets: ['Yüksek gerçekçilik ve fizik tutarlılığıyla metinden video üretimi', 'Tek geçişte doğal eşleşmiş ses + video üretimi', 'Çoklu referans görsel (ingredients-to-video) ile karakter devamlılığı'], limit: 'Sınır: Uzun filmler için 5–8 sn’lik kliplerin senaryo planıyla birleştirilmesi gerekir.' },
+        { name: 'Kling (3.0+)', cat: 'video', catLabel: 'Video & Film', bullets: ['Gerçekçi insan hareketi ve akıcı kamera kontrolü', 'Çoklu çekim storyboard ve çok dilli diyalog senkronizasyonu', 'Kısa film ve reklam prototiplerinde yüksek tutarlılık'], limit: 'Sınır: Karmaşık metin/yazı içeren sahnelerde ek kontrol gerekir.' },
+        { name: 'Runway Gen-4 / Gen-4.5', cat: 'video', catLabel: 'Video & Film', bullets: ['Yönetmen düzeyinde kamera hareketi ve sahne içi düzenleme', 'Referans görsellerle tutarlı mekan ve karakter koruması', 'Profesyonel kurgu akışlarına uygun görsel çalışma masası'], limit: 'Sınır: Kurgu, ses miksajı ve nihai renk düzeltme hâlâ yönetmen kontrolü ister.' },
+        { name: 'ByteDance Seedance', cat: 'video', catLabel: 'Video & Film', bullets: ['Uzun tek-plan (single-take) akıcı anlatım performansı', 'Müzik klibi ve ürün tanıtım sahnelerinde ritim uyumu'], limit: 'Sınır: Bölgesel erişim ve lisans koşulları projeye göre doğrulanmalıdır.' },
+        { name: 'MCP (Model Context Protocol)', cat: 'agent', catLabel: 'Ajan & MCP', bullets: ['YZ ajanlarını veritabanı, GitHub, Figma ve yerel araçlara bağlayan açık standart', 'Her model için ayrı entegrasyon yerine evrensel araç keşfi (tools/list)', 'İzin ve güvenlik sınırlarıyla kontrollü ajan otomasyonu'], limit: 'Sınır: Yüksek riskli yazma/silme araçları mutlaka kullanıcı onayına bağlanmalıdır.' },
+        { name: 'Claude Code / Cursor / Antigravity', cat: 'game', catLabel: 'Oyun & 3B', bullets: ['IDE içinde dosya okuma, test çalıştırma ve oyun/web prototipleme', 'HTML5 Canvas, Three.js, Godot ve Unity betiklerinde hızlı döngü', 'MCP sunucularıyla doğrudan dokümantasyon ve veritabanı erişimi'], limit: 'Sınır: Üretilen her kod yerel test ve güvenlik denetiminden geçirilmelidir.' },
+        { name: 'ElevenLabs / Suno (Ses & Müzik)', cat: 'audio', catLabel: 'Ses & Müzik', bullets: ['Oyun NPC seslendirmesi ve kısa film anlatıcı prototipleri', 'Sahne atmosferine uygun özgün fon müziği ve ses efektleri'], limit: 'Sınır: Ticari yayınlarda telif ve ses klonlama etik/izin kurallarına uyulmalıdır.' }
+      ];
+      function renderRadar(cat) {
+        const list = cat === 'all' ? TOOLS : TOOLS.filter(t => t.cat === cat);
+        document.getElementById('radarGrid').innerHTML = list.map(t =>
+          '<article class="tool-card"><div class="tool-card-head"><h3>' + t.name + '</h3><span class="tag">' + t.catLabel + '</span></div>' +
+          '<ul>' + t.bullets.map(b => '<li>' + b + '</li>').join('') + '</ul>' +
+          '<div class="limit-note">' + t.limit + '</div></article>'
+        ).join('');
+      }
+      renderRadar('all');
+      document.querySelectorAll('#radarFilters .chip').forEach(c => {
+        c.onclick = () => {
+          document.querySelectorAll('#radarFilters .chip').forEach(x => x.classList.remove('active'));
+          c.classList.add('active');
+          renderRadar(c.dataset.cat);
+        };
+      });
+
+      const MATCH_ITEMS = [
+        { id: 'm1', q: 'Doğal ses eşlikli 8 saniyelik fotogerçekçi yağmur sahnesi üretmek', ans: 'veo' },
+        { id: 'm2', q: 'Oynanabilir HTML5 Canvas oyunu, fizik döngüsü ve seviye JSON’u yazmak', ans: 'opus' },
+        { id: 'm3', q: 'YZ ajanını PostgreSQL veritabanı ve GitHub reposuna güvenli bağlamak', ans: 'mcp' },
+        { id: 'm4', q: 'Kısa film senaryosunu 4 sahneye bölüp FFmpeg kurgu komutu hazırlamak', ans: 'opus' }
+      ];
+      const MATCH_OPTS = [
+        ['', '-- Araç Seç --'],
+        ['opus', 'Claude Opus (Akıl Yürütme & Kod/Orkestrasyon)'],
+        ['veo', 'Google Veo 3.1 / Kling / Runway Gen-4 (Video Motoru)'],
+        ['mcp', 'MCP (Model Context Protocol)']
+      ];
+      document.getElementById('matcherGrid').innerHTML = MATCH_ITEMS.map(it =>
+        '<div class="field"><label for="' + it.id + '">' + it.q + '</label><select id="' + it.id + '">' +
+        MATCH_OPTS.map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join('') + '</select></div>'
+      ).join('');
+      document.getElementById('checkMatcher').onclick = () => {
+        const ok = MATCH_ITEMS.every(it => document.getElementById(it.id).value === it.ans);
+        const fb = document.getElementById('matcherFb');
+        if (ok) {
+          completeTask('radar-match');
+          fb.textContent = '✓ Harika! Tüm 4 senaryoyu en doğru 2026 YZ aracıyla eşleştirdin (+30 XP).';
+          fb.className = 'feedback show ok';
+        } else {
+          fb.textContent = 'Bazı eşleştirmeler hatalı. İpucu: Ham video üretimi Veo/Kling/Runway ile; oyun kodu ve senaryo/FFmpeg orkestrasyonu Claude Opus ile; dış araç bağlantısı MCP ile yapılır.';
+          fb.className = 'feedback show bad';
+        }
+      };
+
+      /* ==================== 2. OPUS FİLM STÜDYOSU ==================== */
+      const FILM_PRESETS = {
+        istanbul: {
+          title: 'Yağmurlu Neon İstanbul',
+          style: 'sinematik 35mm, ıslak taş sokaklar, teal-amber neon yansımalar, yumuşak yağmur sesi',
+          bg: ['#0d1b2a', '#1b3a4b', '#0d9d86'],
+          scenes: [
+            { cam: 'Geniş Drone Çekimi', dur: 6, act: 'Küçük mavi ışıklı robot Galata sokaklarında ilerler', sub: 'Şehir uyurken kodlar uyanır.' },
+            { cam: 'Yakın Plan (50mm)', dur: 6, act: 'Robotun cam merceğinde yağmur damlaları ve neonlar parlar', sub: 'Her damla yeni bir veri sinyali taşır.' },
+            { cam: 'Takip Çekimi (Tracking)', dur: 6, act: 'Robot eski bir atölyenin kapısını açar ve ışık yayılır', sub: 'LittleCode laboratuvarına hoş geldin.' }
+          ]
+        },
+        anadolu: {
+          title: 'Anadolu’da Küçük Robot',
+          style: 'Pixar/stilize 3B animasyon, sıcak gün batımı ışığı, Kapadokya vadisi',
+          bg: ['#2c1a2e', '#7a3e48', '#e98a48'],
+          scenes: [
+            { cam: 'Geniş Drone Çekimi', dur: 6, act: 'Güneş doğarken peri bacaları üzerinde balonlar yükselir', sub: 'Sabah ışığı vadiyi altın renge boyar.' },
+            { cam: 'Orta Plan (35mm)', dur: 6, act: 'Güneş panelli minik robot topraktaki sensörü kontrol eder', sub: 'Toprak nemi dengede, su tasarrufu aktif.' },
+            { cam: 'Yakın Plan (50mm)', dur: 6, act: 'Robot ekranda yeşil kalp simgesi gösterip gülümser', sub: 'Teknoloji doğayla uyumlu olabilir.' }
+          ]
+        },
+        uzay: {
+          title: 'Yörünge Günlüğü 2026',
+          style: 'IMAX belgesel stili, keskin yıldız alanı, yavaş sıfır yerçekimi kamerası',
+          bg: ['#070b17', '#132440', '#6d28d9'],
+          scenes: [
+            { cam: 'Geniş Drone Çekimi', dur: 6, act: 'Uzay istasyonu Dünya’nın mavi ufku üzerinde süzülür', sub: 'Yerden 400 kilometre yukarıda...' },
+            { cam: 'Orta Plan (35mm)', dur: 6, act: 'Astronot tablette yapay zekâ destekli rota simülasyonunu izler', sub: 'Tüm sensör verileri gerçek zamanlı doğrulandı.' },
+            { cam: 'Yakın Plan (50mm)', dur: 6, act: 'Güneş panelleri açılır ve istasyon ışıkları parlar', sub: 'Yeni görev başlıyor.' }
+          ]
+        }
+      };
+
+      let curFilm = JSON.parse(JSON.stringify(FILM_PRESETS.istanbul));
+      let filmIdx = 0, filmElapsed = 0, filmPlaying = false, filmRaf = null, filmLastTs = 0;
+
+      function renderFilmUI() {
+        const total = curFilm.scenes.reduce((t, s) => t + s.dur, 0);
+        document.getElementById('sceneList').innerHTML = curFilm.scenes.map((s, i) =>
+          '<div class="scene-item' + (i === filmIdx ? ' playing' : '') + '"><div><strong>Sahne ' + (i + 1) + ' (' + s.dur + 's) • ' + s.cam + '</strong><br><small class="muted">' + s.act + ' — "' + s.sub + '"</small></div>' +
+          '<button type="button" class="btn sm" data-del-sc="' + i + '">Sil</button></div>'
+        ).join('');
+        document.querySelectorAll('[data-del-sc]').forEach(b => {
+          b.onclick = () => {
+            if (curFilm.scenes.length <= 1) return;
+            curFilm.scenes.splice(Number(b.dataset.delSc), 1);
+            filmIdx = Math.min(filmIdx, curFilm.scenes.length - 1);
+            filmElapsed = 0;
+            renderFilmUI();
+          };
+        });
+
+        const prompts = curFilm.scenes.map((s, i) =>
+          '[Sahne ' + (i + 1) + ' | ' + s.dur + 's | Veo 3.1 / Runway Gen-4 Prompt]\n' +
+          s.cam + ', ' + s.act + '. Görsel stil: ' + curFilm.style + '. Altyazı: "' + s.sub + '".'
+        ).join('\n\n');
+        document.getElementById('filmPromptsOut').textContent = prompts;
+
+        const shotJson = JSON.stringify({ film: curFilm.title, toplamSureSn: total, sahneSayisi: curFilm.scenes.length, sahneler: curFilm.scenes }, null, 2);
+        const concatList = curFilm.scenes.map((_, i) => "file 'sahne_" + (i + 1) + ".mp4'").join('\n');
+        document.getElementById('filmFfmpegOut').textContent =
+          '# 1) liste.txt\n' + concatList + '\n\n' +
+          '# 2) Opus tarafından üretilen FFmpeg birleştirme + altyazı komutu\n' +
+          'ffmpeg -f concat -safe 0 -i liste.txt -c:v libx264 -c:a aac final_' + curFilm.title.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '.mp4\n\n' +
+          '# 3) Yapısal shotlist.json\n' + shotJson;
+
+        drawFilmFrame();
+      }
+
+      function drawFilmFrame() {
+        const cv = document.getElementById('filmCanvas');
+        const ctx = cv.getContext('2d');
+        const w = cv.width, h = cv.height;
+        const sc = curFilm.scenes[filmIdx] || curFilm.scenes[0];
+        const total = curFilm.scenes.reduce((t, s) => t + s.dur, 0);
+        const prevDur = curFilm.scenes.slice(0, filmIdx).reduce((t, s) => t + s.dur, 0);
+        const progress = Math.min(1, filmElapsed / Math.max(1, sc.dur));
+
+        // Background gradient
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, curFilm.bg[0]);
+        g.addColorStop(0.6, curFilm.bg[1]);
+        g.addColorStop(1, curFilm.bg[2]);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Animated stars / rain / parallax buildings (Ken Burns pan)
+        const pan = progress * 40;
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        for (let i = 0; i < 28; i++) {
+          const sx = ((i * 73 + pan * 1.4) % (w + 40)) - 20;
+          const sy = (i * 37) % (h * 0.55);
+          ctx.beginPath();
+          ctx.arc(sx, sy, (i % 3) + 1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Silhouette skyline
+        ctx.fillStyle = 'rgba(8,14,24,0.62)';
+        for (let i = 0; i < 11; i++) {
+          const bw = 52 + (i % 3) * 18;
+          const bh = 70 + ((i * 29) % 90);
+          ctx.fillRect(i * 64 - pan * 0.6, h - bh - 48, bw, bh + 48);
+        }
+
+        // Animated glowing hero robot / subject
+        const rx = 180 + progress * 240;
+        const ry = h - 108 + Math.sin(progress * Math.PI * 4) * 5;
+        ctx.fillStyle = '#5ee8ce';
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, 38, 44, 10);
+        ctx.fill();
+        ctx.fillStyle = '#122731';
+        ctx.fillRect(rx + 8, ry + 11, 22, 11);
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.arc(rx + 14, ry + 16, 3, 0, Math.PI * 2);
+        ctx.arc(rx + 24, ry + 16, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Top shot info bar
+        ctx.fillStyle = 'rgba(10, 16, 28, 0.72)';
+        ctx.fillRect(14, 14, w - 28, 36);
+        ctx.fillStyle = '#7ee8d3';
+        ctx.font = 'bold 13px monospace';
+        ctx.fillText('SAHNE ' + (filmIdx + 1) + '/' + curFilm.scenes.length + ' • ' + sc.cam.toUpperCase(), 24, 37);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(curFilm.title, w - 220, 37);
+
+        // Subtitle bar
+        ctx.fillStyle = 'rgba(10, 16, 28, 0.84)';
+        ctx.fillRect(24, h - 58, w - 48, 42);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '600 15px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('"' + sc.sub + '"', w / 2, h - 32);
+        ctx.textAlign = 'left';
+
+        // Progress thin bar
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(0, h - 5, w, 5);
+        ctx.fillStyle = '#5ee8ce';
+        ctx.fillRect(0, h - 5, w * ((prevDur + filmElapsed) / Math.max(1, total)), 5);
+
+        document.getElementById('filmTimeLabel').textContent =
+          'Sahne ' + (filmIdx + 1) + ' / ' + curFilm.scenes.length + ' • ' + (prevDur + filmElapsed).toFixed(1) + 's / ' + total.toFixed(1) + 's';
+      }
+
+      function filmTick(ts) {
+        if (!filmPlaying) return;
+        const dt = filmLastTs ? Math.min(0.1, (ts - filmLastTs) / 1000) : 0;
+        filmLastTs = ts;
+        filmElapsed += dt;
+        const curDur = curFilm.scenes[filmIdx].dur;
+        if (filmElapsed >= curDur) {
+          filmElapsed = 0;
+          filmIdx = (filmIdx + 1) % curFilm.scenes.length;
+          renderFilmUI();
+        } else {
+          drawFilmFrame();
+        }
+        filmRaf = requestAnimationFrame(filmTick);
+      }
+
+      document.getElementById('filmPlayBtn').onclick = () => {
+        filmPlaying = !filmPlaying;
+        document.getElementById('filmPlayBtn').textContent = filmPlaying ? '⏸ Duraklat' : '▶ Oynat';
+        if (filmPlaying) {
+          completeTask('film-play');
+          filmLastTs = 0;
+          filmRaf = requestAnimationFrame(filmTick);
+        } else cancelAnimationFrame(filmRaf);
+      };
+      document.getElementById('filmNextBtn').onclick = () => {
+        filmIdx = (filmIdx + 1) % curFilm.scenes.length;
+        filmElapsed = 0;
+        renderFilmUI();
+      };
+      document.querySelectorAll('[data-film-preset]').forEach(btn => {
+        btn.onclick = () => {
+          curFilm = JSON.parse(JSON.stringify(FILM_PRESETS[btn.dataset.filmPreset]));
+          filmIdx = 0; filmElapsed = 0;
+          renderFilmUI();
+        };
+      });
+      document.getElementById('addSceneBtn').onclick = () => {
+        const act = document.getElementById('scAct').value.trim();
+        const sub = document.getElementById('scSub').value.trim() || 'Yeni sahne başladı.';
+        const dur = Math.max(3, Math.min(12, Number(document.getElementById('scDur').value) || 6));
+        if (!act) return;
+        curFilm.scenes.push({ cam: document.getElementById('scCam').value, dur, act, sub });
+        document.getElementById('scAct').value = '';
+        document.getElementById('scSub').value = '';
+        filmIdx = curFilm.scenes.length - 1;
+        filmElapsed = 0;
+        renderFilmUI();
+      };
+      document.getElementById('copyFilmPrompt').onclick = async () => {
+        try { await navigator.clipboard.writeText(document.getElementById('filmPromptsOut').textContent); } catch {}
+      };
+      document.getElementById('copyFfmpeg').onclick = async () => {
+        completeTask('film-ffmpeg');
+        try { await navigator.clipboard.writeText(document.getElementById('filmFfmpegOut').textContent); } catch {}
+      };
+      document.getElementById('verifyFilmTask').onclick = () => {
+        const total = curFilm.scenes.reduce((t, s) => t + s.dur, 0);
+        const fb = document.getElementById('filmFb');
+        if (curFilm.scenes.length >= 4 && total >= 22) {
+          completeTask('film-add');
+          completeTask('film-ffmpeg');
+          fb.textContent = '✓ Harika! ' + curFilm.scenes.length + ' sahneli (' + total + 's) Opus film planı ve FFmpeg kurgu hattı doğrulandı!';
+          fb.className = 'feedback show ok';
+        } else {
+          fb.textContent = 'Şu an ' + curFilm.scenes.length + ' sahne (' + total + 's) var. En az 4 sahne ve toplam 22 saniye için yeni bir sahne ekle.';
+          fb.className = 'feedback show bad';
+        }
+      };
+      renderFilmUI();
+
+      /* ==================== 3. OPUS OYUN STÜDYOSU (CANLI CANVAS OYUN) ==================== */
+      const GAME_THEMES = {
+        space: { bg: '#0b1224', ground: '#1c2b48', player: '#5ee8ce', obs: '#f43f5e', star: '#facc15', name: 'Uzay Kaşifi' },
+        cyber: { bg: '#160d2b', ground: '#2d1b54', player: '#38bdf8', obs: '#f97316', star: '#a3e635', name: 'Neon Siber' },
+        retro: { bg: '#0b221a', ground: '#154233', player: '#facc15', obs: '#ef4444', star: '#5ee8ce', name: 'Retro Piksel' }
+      };
+      const gCfg = () => ({
+        theme: document.getElementById('gTheme').value,
+        gravity: Number(document.getElementById('slGrav').value),
+        jump: Number(document.getElementById('slJump').value),
+        speed: Number(document.getElementById('slSpeed').value),
+        lives: Number(document.getElementById('slLives').value)
+      });
+
+      function updateGameGdd(markDone) {
+        const c = gCfg();
+        document.getElementById('valGrav').textContent = c.gravity.toFixed(2);
+        document.getElementById('valJump').textContent = c.jump.toFixed(1);
+        document.getElementById('valSpeed').textContent = c.speed.toFixed(1);
+        document.getElementById('valLives').textContent = c.lives;
+        const ratio = c.jump / c.gravity;
+        const bn = document.getElementById('balanceNote');
+        if (ratio < 14) {
+          bn.className = 'callout';
+          bn.innerHTML = '<strong>Denge Analizi: Zor (Alçak Zıplama)</strong> Zıplama gücünü artır veya yerçekimini biraz azalt.';
+        } else if (c.speed >= 7) {
+          bn.className = 'callout';
+          bn.innerHTML = '<strong>Denge Analizi: Hızlı Refleks Modu</strong> Yüksek hız nedeniyle engeller çok çabuk yaklaşır.';
+        } else {
+          bn.className = 'callout ok';
+          bn.innerHTML = '<strong>Denge Analizi: Dengeli</strong> Zıplama yüksekliği ve hız oranı keyifli bir oyun akışı sunuyor.';
+        }
+        document.getElementById('gameGddOut').textContent = JSON.stringify({
+          oyunAdi: 'LittleCode Runner',
+          motor: 'HTML5 Canvas 2D (60 FPS)',
+          uretenModel: 'Claude Opus (GDD + AABB Fizik Kodu)',
+          tema: GAME_THEMES[c.theme].name,
+          fizik: { yercekimi: c.gravity, ziplamaGucu: c.jump, baslangicHizi: c.speed, can: c.lives },
+          kurallar: { yildizPuani: 10, carpismaTesti: 'AABB' }
+        }, null, 2);
+        if (markDone) completeTask('game-gdd');
+        if (!gameRunning) drawGameIdle();
+      }
+      ['gTheme', 'slGrav', 'slJump', 'slSpeed', 'slLives'].forEach(id => {
+        document.getElementById(id).oninput = () => updateGameGdd(true);
+      });
+
+      let gameRunning = false, gameRaf = null;
+      let player, obstacles, stars, particles, gScore, gLives, gTick;
+
+      function drawGameIdle() {
+        const cv = document.getElementById('gameCanvas');
+        const ctx = cv.getContext('2d');
+        const th = GAME_THEMES[gCfg().theme];
+        ctx.fillStyle = th.bg;
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.fillStyle = th.ground;
+        ctx.fillRect(0, 245, cv.width, 55);
+        ctx.fillStyle = th.player;
+        ctx.beginPath();
+        ctx.roundRect(70, 211, 34, 34, 8);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 18px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Başlamak için "Oyunu Başlat" veya Space tuşuna bas!', cv.width / 2, 130);
+        ctx.textAlign = 'left';
+      }
+
+      function startGame() {
+        const c = gCfg();
+        player = { x: 70, y: 211, w: 34, h: 34, vy: 0, onGround: true };
+        obstacles = [];
+        stars = [];
+        particles = [];
+        gScore = 0;
+        gLives = c.lives;
+        gTick = 0;
+        gameRunning = true;
+        cancelAnimationFrame(gameRaf);
+        gameLoop();
+      }
+
+      function jumpPlayer() {
+        if (!gameRunning) { startGame(); return; }
+        if (player.onGround) {
+          player.vy = -gCfg().jump;
+          player.onGround = false;
+        }
+      }
+
+      function hit(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      function gameLoop() {
+        const cv = document.getElementById('gameCanvas');
+        const ctx = cv.getContext('2d');
+        const c = gCfg();
+        const th = GAME_THEMES[c.theme];
+        gTick++;
+
+        // Physics
+        player.vy += c.gravity;
+        player.y += player.vy;
+        if (player.y >= 211) { player.y = 211; player.vy = 0; player.onGround = true; }
+
+        const spd = c.speed + Math.min(3, gScore / 120);
+        if (gTick % Math.max(55, Math.round(98 - spd * 4)) === 0) {
+          obstacles.push({ x: cv.width + 10, y: 215, w: 26, h: 30 });
+        }
+        if (gTick % 72 === 30) {
+          stars.push({ x: cv.width + 10, y: 145 + (gTick % 3) * 26, w: 20, h: 20 });
+        }
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          obstacles[i].x -= spd;
+          if (hit(player, obstacles[i])) {
+            obstacles.splice(i, 1);
+            gLives--;
+            if (gLives <= 0) {
+              gameRunning = false;
+              state.bestScore = Math.max(state.bestScore, gScore);
+              saveState();
+            }
+          } else if (obstacles[i].x < -40) obstacles.splice(i, 1);
+        }
+
+        for (let i = stars.length - 1; i >= 0; i--) {
+          stars[i].x -= spd;
+          if (hit(player, stars[i])) {
+            const st = stars.splice(i, 1)[0];
+            gScore += 10;
+            for (let p = 0; p < 8; p++) particles.push({ x: st.x, y: st.y, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, life: 20 });
+            if (gScore >= 20) completeTask('game-score');
+            if (gScore > state.bestScore) { state.bestScore = gScore; saveState(); }
+          } else if (stars[i].x < -30) stars.splice(i, 1);
+        }
+
+        // Draw
+        ctx.fillStyle = th.bg;
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.fillStyle = th.ground;
+        ctx.fillRect(0, 245, cv.width, 55);
+
+        ctx.fillStyle = th.player;
+        ctx.beginPath();
+        ctx.roundRect(player.x, player.y, player.w, player.h, 8);
+        ctx.fill();
+
+        ctx.fillStyle = th.obs;
+        obstacles.forEach(o => { ctx.beginPath(); ctx.roundRect(o.x, o.y, o.w, o.h, 5); ctx.fill(); });
+
+        ctx.fillStyle = th.star;
+        stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x + 10, s.y + 10, 10, 0, Math.PI * 2); ctx.fill(); });
+
+        particles.forEach((p, idx) => {
+          p.x += p.vx; p.y += p.vy; p.life--;
+          ctx.fillStyle = th.star;
+          ctx.fillRect(p.x, p.y, 4, 4);
+          if (p.life <= 0) particles.splice(idx, 1);
+        });
+
+        document.getElementById('gameHud').textContent = 'Skor: ' + gScore + ' • En Yüksek: ' + state.bestScore + ' • Can: ' + Math.max(0, gLives);
+
+        if (gameRunning) {
+          gameRaf = requestAnimationFrame(gameLoop);
+        } else {
+          ctx.fillStyle = 'rgba(0,0,0,0.65)';
+          ctx.fillRect(0, 0, cv.width, cv.height);
+          ctx.fillStyle = '#fff';
+          ctx.font = '800 22px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Oyun Bitti • Skorun: ' + gScore, cv.width / 2, 138);
+          ctx.font = '600 14px system-ui, sans-serif';
+          ctx.fillText('Tekrar oynamak için "Oyunu Başlat" veya Space tuşuna bas', cv.width / 2, 168);
+          ctx.textAlign = 'left';
+        }
+      }
+
+      document.getElementById('gameStartBtn').onclick = startGame;
+      document.getElementById('gameJumpBtn').onclick = jumpPlayer;
+      document.getElementById('gameCanvas').onclick = jumpPlayer;
+      window.addEventListener('keydown', e => {
+        if (document.getElementById('tab-game').classList.contains('active') && (e.code === 'Space' || e.code === 'ArrowUp')) {
+          if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+          e.preventDefault();
+          jumpPlayer();
+        }
+      });
+      updateGameGdd(false);
+
+      /* ==================== 4. MCP & AJAN LABORATUVARI ==================== */
+      const MCP_DATA = {
+        db: { tool: 'supabase.insert_announcement', risk: 'high', req: { title: 'Yeni Dersler Yayında', is_published: true }, res: { ok: true, id: 12, rls_verified: true } },
+        docs: { tool: 'littlecode.search_lessons', risk: 'low', req: { query: 'Python sorted' }, res: { ok: true, hits: 3 } },
+        github: { tool: 'github.commit_file', risk: 'high', req: { branch: 'main', path: 'oyun.html' }, res: { ok: true, sha: '9a4f2c1' } }
+      };
+      let mcpPending = null;
+      function renderMcpSteps(activeIdx, waitApproval, statusMsg) {
+        const labels = [
+          '1. Kullanıcı İsteği & Ajan Planı',
+          '2. MCP Araç Keşfi (tools/list)',
+          '3. Güvenlik & Yetki Kapısı (En Az Yetki)',
+          '4. Araç Çalıştırma (tools/call) & Doğrulama'
+        ];
+        document.getElementById('mcpSteps').innerHTML = labels.map((lb, i) => {
+          const cls = (i === 2 && waitApproval) ? ' wait' : (i <= activeIdx ? ' done' : '');
+          return '<div class="mcp-step' + cls + '"><strong>' + lb + '</strong>' + (i === activeIdx && statusMsg ? '<br><small>' + statusMsg + '</small>' : '') + '</div>';
+        }).join('');
+      }
+      renderMcpSteps(-1, false, '');
+
+      document.getElementById('mcpRunBtn').onclick = () => {
+        const key = document.getElementById('mcpScenario').value;
+        const sc = MCP_DATA[key];
+        const log = document.getElementById('mcpLog');
+        if (sc.risk === 'high') {
+          mcpPending = sc;
+          document.getElementById('mcpApproveBtn').hidden = false;
+          document.getElementById('mcpDenyBtn').hidden = false;
+          renderMcpSteps(2, true, 'Yüksek riskli yazma işlemi (' + sc.tool + ') kullanıcı onayı bekliyor!');
+          log.textContent = JSON.stringify({ step: 'tools/call (PENDING_APPROVAL)', tool: sc.tool, risk: 'HIGH', arguments: sc.req }, null, 2);
+        } else {
+          mcpPending = null;
+          document.getElementById('mcpApproveBtn').hidden = true;
+          document.getElementById('mcpDenyBtn').hidden = true;
+          renderMcpSteps(3, false, 'Düşük riskli okuma aracı güvenle çalıştırıldı.');
+          log.textContent = JSON.stringify({ step: 'tools/call (COMPLETED)', tool: sc.tool, risk: 'LOW', arguments: sc.req, result: sc.res }, null, 2);
+        }
+      };
+      document.getElementById('mcpApproveBtn').onclick = () => {
+        if (!mcpPending) return;
+        completeTask('mcp-gate');
+        document.getElementById('mcpApproveBtn').hidden = true;
+        document.getElementById('mcpDenyBtn').hidden = true;
+        renderMcpSteps(3, false, 'Kullanıcı onayı alındı ve araç güvenle yürütüldü (+30 XP).');
+        document.getElementById('mcpLog').textContent = JSON.stringify({ step: 'tools/call (APPROVED_AND_DONE)', tool: mcpPending.tool, result: mcpPending.res }, null, 2);
+        mcpPending = null;
+      };
+      document.getElementById('mcpDenyBtn').onclick = () => {
+        if (!mcpPending) return;
+        document.getElementById('mcpApproveBtn').hidden = true;
+        document.getElementById('mcpDenyBtn').hidden = true;
+        renderMcpSteps(2, false, 'İşlem kullanıcı tarafından iptal edildi — hiçbir veri değişmedi.');
+        document.getElementById('mcpLog').textContent = JSON.stringify({ step: 'tools/call (DENIED_BY_USER)', tool: mcpPending.tool, executed: false }, null, 2);
+        mcpPending = null;
+      };
+
+      /* ==================== 5. PROMPT LABORATUVARI ==================== */
+      const P_PRESETS = {
+        film: {
+          role: 'Deneyimli kısa film yönetmeni ve teknik yapımcı',
+          ctx: 'LittleCode öğrencileri için 20 saniyelik Türkçe bilim kurgu tanıtım filmi hazırlanıyor. Ana karakter mavi ışıklı küçük bir robot.',
+          cons: 'Tam 4 sahne, her sahne 5 saniye, tutarlı 35mm sinematik teal-amber ışık, Türkçe altyazı ve FFmpeg birleştirme komutu ekle.',
+          fmt: 'Geçerli JSON: { baslik, sahneler: [{ no, sure, kamera, veo_prompt, altyazi }], ffmpeg_komutu }'
+        },
+        game: {
+          role: 'Kıdemli HTML5 Canvas oyun geliştiricisi',
+          ctx: 'Lise öğrencileri için tek dosyada çalışan 60 FPS sonsuz koşu (runner) uzay oyunu geliştiriyoruz.',
+          cons: 'Harici kütüphane kullanma, Space/dokunma ile zıplama, AABB çarpışma testi, 3 can ve yıldız toplama (+10 puan) olsun.',
+          fmt: 'Tek çalışır index.html dosyası + JSON denge tablosu'
+        },
+        clear: { role: '', ctx: '', cons: '', fmt: '' }
+      };
+      function evalPrompt() {
+        const r = document.getElementById('pRole').value.trim();
+        const c = document.getElementById('pCtx').value.trim();
+        const k = document.getElementById('pCons').value.trim();
+        const f = document.getElementById('pFmt').value.trim();
+        let score = 0, tips = [];
+        if (r.length >= 10) score += 25; else tips.push('Rol alanını belirginleştir (+25)');
+        if (c.length >= 20) score += 25; else tips.push('Bağlam ve hedef kitleyi açıkla (+25)');
+        if (k.length >= 18) score += 25; else tips.push('Süre/teknoloji/dil kısıtlarını yaz (+25)');
+        if (f.length >= 10) score += 25; else tips.push('Beklenen çıktı biçimini (JSON/Kod) belirt (+25)');
+        document.getElementById('pScoreBadge').textContent = 'Kalite Skoru: ' + score + ' / 100';
+        document.getElementById('pPreview').textContent =
+          'ROL: ' + (r || '—') + '\nBAĞLAM: ' + (c || '—') + '\nKISITLAR: ' + (k || '—') + '\nÇIKTI ŞEMASI: ' + (f || '—');
+        document.getElementById('pTips').textContent = tips.length ? 'Eksikler: ' + tips.join(' • ') : '✓ Mükemmel! Prompt üretime hazır yapısal kaliteye ulaştı.';
+        return score;
+      }
+      ['pRole', 'pCtx', 'pCons', 'pFmt'].forEach(id => document.getElementById(id).oninput = evalPrompt);
+      document.querySelectorAll('[data-p-preset]').forEach(btn => {
+        btn.onclick = () => {
+          const p = P_PRESETS[btn.dataset.pPreset];
+          document.getElementById('pRole').value = p.role;
+          document.getElementById('pCtx').value = p.ctx;
+          document.getElementById('pCons').value = p.cons;
+          document.getElementById('pFmt').value = p.fmt;
+          evalPrompt();
+        };
+      });
+      document.getElementById('copyPromptBtn').onclick = async () => {
+        try { await navigator.clipboard.writeText(document.getElementById('pPreview').textContent); } catch {}
+      };
+      document.getElementById('verifyPromptBtn').onclick = () => {
+        const sc = evalPrompt();
+        const fb = document.getElementById('promptFb');
+        if (sc >= 85) {
+          completeTask('prompt-85');
+          fb.textContent = '✓ Tebrikler! ' + sc + '/100 puanlık yapısal prompt doğrulandı (+30 XP).';
+          fb.className = 'feedback show ok';
+        } else {
+          fb.textContent = 'Mevcut skor: ' + sc + '/100. Görevi geçmek için en az 85 puan (tüm 4 alanı doldur) gerekiyor.';
+          fb.className = 'feedback show bad';
+        }
+      };
+      evalPrompt();
+
+      /* ==================== 6. BİLGİ YARIŞMASI ==================== */
+      const QUIZZES = [
+        { q: 'Claude Opus film üretiminde hangi aşamaları doğrudan üstlenir?', opts: ['Ham MP4 piksel karelerini kameradan çeker', 'Senaryo kırılımı, shot-list JSON, Veo/Runway prompt’ları ve FFmpeg/Blender kurgu kodunu yazar', 'Yalnızca fotoğraf kırpar'], ans: 1, exp: 'Opus bir piksel video motoru değil; senaryo, teknik planlama, video prompt orkestrasyonu ve kurgu/simülasyon kodu uzmanıdır.' },
+        { q: '2026 itibarıyla doğal ses eşlikli fotogerçekçi video klipleri doğrudan üreten araçlara hangisi örnektir?', opts: ['Google Veo 3.1 / Kling / Runway Gen-4', 'SQLite', 'CSS Grid'], ans: 0, exp: 'Veo 3.1, Kling ve Runway Gen-4 video üretimine odaklanan uzman çok modlu modellerdir.' },
+        { q: 'MCP (Model Context Protocol) neden "YZ sistemlerinin USB-C’si" olarak anılır?', opts: ['Sadece telefon şarj ettiği için', 'Farklı YZ modellerinin harici araç ve veritabanlarına tek bir ortak standartla bağlanmasını sağladığı için', 'Yalnızca oyun grafiği çizdiği için'], ans: 1, exp: 'MCP, N×M özel entegrasyon yerine evrensel bir araç bağlantı protokolü sunar.' },
+        { q: 'Claude Opus ile 2B tarayıcı oyunu üretirken çarpışma algılamada hangi yöntem temel alınır?', opts: ['AABB (dikdörtgen sınır kesişimi)', 'DNS CNAME kaydı', 'SQL GROUP BY'], ans: 0, exp: 'AABB iki dikdörtgen kutunun X ve Y eksenlerinde çakışıp çakışmadığını 4 basit karşılaştırmayla bulur.' },
+        { q: 'Yüksek riskli bir MCP aracı (ör. veritabanı silme veya GitHub push) çalıştırılmadan önce ne yapılmalıdır?', opts: ['Sessizce çalıştırılmalıdır', 'Kullanıcıdan açık onay alınmalıdır', 'Parola herkese açık yazılmalıdır'], ans: 1, exp: 'En az yetki ve insan onayı (human-in-the-loop) güvenli ajan tasarımının temelidir.' },
+        { q: 'Bir video modeline tüm filmi tek promptla vermek yerine neden 4–8 saniyelik çekimlere bölmek daha iyidir?', opts: ['Görsel devamlılık, kamera kontrolü ve sahne kalitesi çok daha yüksek olur', 'Dosya adını uzatmak için', 'Sadece siyah-beyaz görünmesi için'], ans: 0, exp: 'Kısa, net shot-list çekimleri sahne tutarlılığını artırır ve FFmpeg ile temiz kurgu sağlar.' }
+      ];
+      const qSolved = new Set();
+      document.getElementById('quizWrap').innerHTML = QUIZZES.map((item, qi) =>
+        '<div class="panel" style="margin-bottom:12px"><h3>' + (qi + 1) + '. ' + item.q + '</h3>' +
+        item.opts.map((o, oi) => '<button type="button" class="quiz-opt" data-qi="' + qi + '" data-oi="' + oi + '">' + o + '</button>').join('') +
+        '<div class="feedback" id="qfb-' + qi + '"></div></div>'
+      ).join('');
+      document.querySelectorAll('.quiz-opt').forEach(btn => {
+        btn.onclick = () => {
+          const qi = Number(btn.dataset.qi), oi = Number(btn.dataset.oi), item = QUIZZES[qi];
+          const wrap = btn.parentElement;
+          wrap.querySelectorAll('.quiz-opt').forEach(x => x.classList.remove('correct', 'wrong'));
+          const fb = document.getElementById('qfb-' + qi);
+          if (oi === item.ans) {
+            btn.classList.add('correct');
+            qSolved.add(qi);
+            fb.textContent = '✓ Doğru! ' + item.exp;
+            fb.className = 'feedback show ok';
+            if (qSolved.size >= 4) completeTask('quiz-4');
+            if (qSolved.size === QUIZZES.length) completeTask('quiz-all');
+          } else {
+            btn.classList.add('wrong');
+            fb.textContent = '✗ Tekrar dene!';
+            fb.className = 'feedback show bad';
+          }
+        };
+      });
+
+      renderProgress();
+    })();
+  </script>
+</body>
+</html>

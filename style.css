@@ -1019,3 +1019,23 @@ html[data-theme="dark"] .pro-callout small,html[data-theme="dark"] .pro-callout-
 .pro-callout.droid:hover{border-color:#34c07a}
 html[data-theme="dark"] .pro-callout.droid{background:#12302a;border-color:#1f6249;color:#d8f5e6}
 html[data-theme="dark"] .pro-callout.droid small,html[data-theme="dark"] .pro-callout.droid .pro-callout-go{color:#6ee7b7}
+
+/* Ana Sayfa Kategori Filtre Çubuğu */
+.home-filters{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin:18px 0 4px;
+}
+.filter-pill{
+  padding:7px 13px;
+  border-radius:999px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  color:var(--muted);
+  font-size:13px;
+  font-weight:700;
+  transition:background .12s ease,border-color .12s ease,color .12s ease;
+}
+.filter-pill:hover{border-color:var(--accent);color:var(--ink)}
+.filter-pill.active{background:var(--accent);border-color:var(--accent);color:#fff}

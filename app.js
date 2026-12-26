@@ -132,6 +132,26 @@ const PRO_PAGES = {
       ['SQLite konsolu ve Java ile veritabanı', 'sqlite', 'sqlite veritabanı database sqliteopenhelper contentvalues cursor rawquery insert update delete crud'],
       ['Not Defterim projesi (ListView, CRUD)', 'project', 'proje not defteri listview recyclerview adapter crud uygulama']
     ]
+  },
+  ai: {
+    url: 'yapay-zeka-atolyesi.html', name: 'Yapay Zekâ Stüdyosu Pro', icon: '🧠', color: '#6d28d9', storeKey: 'aiAtolyesiPro.v1',
+    tasks: ['radar-match', 'film-add', 'film-play', 'film-ffmpeg', 'game-gdd', 'game-score', 'mcp-gate', 'prompt-85', 'quiz-4', 'quiz-all'],
+    meta: '2026 YZ • Opus Film & Oyun • 6 sekme • 10 görev',
+    desc: '2026 üretken YZ araçları radarı (Claude Opus, Veo 3.1, Kling, Runway Gen-4, MCP), Opus ile hikâye tahtası film oynatıcısı, oynanabilir Canvas oyun stüdyosu ve MCP ajan simülatörü.',
+    links: [
+      { re: /ekosistem|araç/i, tab: 'radar', text: '2026 YZ Araçları Radarı ve Görev → Araç eşleştirme laboratuvarı' },
+      { re: /prompt/i, tab: 'prompt', text: 'Canlı skorlu Prompt Mühendisliği & JSON Şema Stüdyosu' },
+      { re: /mcp|ajan/i, tab: 'mcp', text: 'MCP (Model Context Protocol) ve Güvenlik Onay Kapısı simülatörü' },
+      { re: /film|shot-list/i, tab: 'film', text: 'Claude Opus Film Stüdyosu: Canlı Animatic, Veo/Runway prompt ve FFmpeg üreticisi' },
+      { re: /oyun|gdd/i, tab: 'game', text: 'Claude Opus Oyun Stüdyosu: Fizik sürgüleri ve oynanabilir Canvas Runner oyunu' }
+    ],
+    search: [
+      ['Yapay Zekâ Stüdyosu Pro (2026 Araçlar, Opus Film & Oyun)', 'radar', 'yapay zeka ai studio pro claude opus veo kling runway mcp'],
+      ['Claude Opus ile Film Üretimi Stüdyosu (Animatic + FFmpeg)', 'film', 'opus film senaryo storyboard animatic video veo runway kling ffmpeg'],
+      ['Claude Opus ile Oyun Üretimi Stüdyosu (Oynanabilir Canvas)', 'game', 'opus oyun game canvas gdd aabb carpisma fizik runner'],
+      ['MCP (Model Context Protocol) & Ajantik İş Akışı Simülatörü', 'mcp', 'mcp model context protocol ajan agent guvenlik onay'],
+      ['Prompt Mühendisliği & JSON Şema Laboratuvarı', 'prompt', 'prompt muhendisligi json sema kalite skoru']
+    ]
   }
 };
 function proProgress(key) {
@@ -156,6 +176,7 @@ const badgeDefs = [
   { id: 'donanimci', icon: '🔌', name: 'Devre Sihirbazı', desc: 'Arduino ve ESP32 atölyelerini bitir.', test: () => ['arduino', 'esp'].every(id => modById(id) && moduleDone(modById(id))) },
   { id: 'css-pro', icon: '🧪', name: 'CSS Laboratuvarcısı', desc: 'CSS Atölyesi Pro’daki 12 görevin hepsini tamamla.', test: () => proProgress('css').done >= PRO_PAGES.css.tasks.length },
   { id: 'mobil-pro', icon: '🤖', name: 'Android Geliştirici', desc: 'Mobil Atölyesi Pro’daki 18 görevin hepsini tamamla.', test: () => proProgress('mobile').done >= PRO_PAGES.mobile.tasks.length },
+  { id: 'ai-pro', icon: '🧠', name: 'Yapay Zekâ Mimarı', desc: 'Yapay Zekâ Stüdyosu Pro’daki 10 görevin hepsini tamamla.', test: () => proProgress('ai').done >= PRO_PAGES.ai.tasks.length },
   { id: 'test-avcisi', icon: '🎯', name: 'Test Avcısı', desc: '10 test sorusunu doğru yanıtla.', test: s => s.quizCorrect >= 10 },
   { id: 'tam-puan', icon: '💯', name: 'Tam Puan', desc: 'Bir modül testinin bütün sorularını doğru yanıtla.', test: () => modules.some(a => (a.quiz || []).length && a.quiz.every((_, k) => saved.quiz[a.id + '-' + k])) },
   { id: 'seri-3', icon: '🔥', name: '3 Günlük Seri', desc: '3 gün üst üste çalış.', test: () => streak() >= 3 },
@@ -179,7 +200,7 @@ function badgesHtml() {
   return '<section class="panel badges-panel"><div class="panel-title-row"><h2>Rozetlerim</h2><span class="pill">' + got + ' / ' + badgeDefs.length + ' rozet • 🔥 ' + streak() + ' günlük seri</span></div>' +
     '<div class="badge-grid">' + badgeDefs.map(b => {
       const on = Boolean(saved.badges[b.id] || b.test(s));
-      return '<div class="badge-card' + (on ? ' earned' : '') + '" title="' + esc(b.desc) + '"><span class="badge-ico" aria-hidden="true">' + b.icon + '</span><b>' + esc(b.name) + '</b><small>' + esc(on ? (saved.badges[b.id] ? 'Kazanıldı' : 'Kazanıldı') : b.desc) + '</small></div>';
+      return '<div class="badge-card' + (on ? ' earned' : '') + '" title="' + esc(b.desc) + '"><span class="badge-ico" aria-hidden="true">' + b.icon + '</span><b>' + esc(b.name) + '</b><small>' + esc(on ? (typeof saved.badges[b.id] === 'string' ? 'Kazanıldı • ' + saved.badges[b.id] : 'Kazanıldı') : b.desc) + '</small></div>';
     }).join('') + '</div></section>';
 }
 
@@ -320,7 +341,7 @@ function home() {
   let catsHtml = '';
   for (const cat of categories) {
     const list = modules.map((a, i) => ({ a, i })).filter(x => x.a.cat === cat);
-    catsHtml += '<section class="cat-section"><div class="cat-head"><h2>' + esc(cat) + '</h2><small>' + list.length + ' atölye</small></div><div class="track-grid">' +
+    catsHtml += '<section class="cat-section" data-cat-section="' + esc(cat) + '"><div class="cat-head"><h2>' + esc(cat) + '</h2><small>' + list.length + ' atölye</small></div><div class="track-grid">' +
       list.map(({ a, i }) => {
         const done = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
         const exCount = a.lessons.reduce((k, x) => k + x.examples.length, 0);
@@ -357,13 +378,19 @@ function home() {
       '<span class="home-chip static"><span aria-hidden="true">⚡</span><b>' + st.xp + '</b> XP</span>' +
     '</div>';
 
+  const filterBarHtml =
+    '<div class="home-filters" role="group" aria-label="Kategori filtresi">' +
+      '<button type="button" class="filter-pill active" data-cat-filter="all">Tümü (' + modules.length + ')</button>' +
+      categories.map(c => '<button type="button" class="filter-pill" data-cat-filter="' + esc(c) + '">' + esc(c) + '</button>').join('') +
+    '</div>';
+
   $('content').innerHTML =
     '<section class="hero home-hero"><div>' +
       '<div class="eyebrow">littlecode.com.tr • Etkileşimli Kodlama Akademisi</div>' +
       '<h1>LittleCode ile Kod Yazarak Öğren</h1>' +
       '<p>Web geliştirmeden Python’a, Arduino ve ESP32’den SQL, Yapay Zekâ ve 3B tasarıma kadar tüm konular; ayrıntılı anlatımlar, çoklu örnekler, canlı editör ve açıklamalı testlerle tek yerde.</p>' +
       '<div class="hero-badges">' +
-        '<span class="hero-badge">' + modules.length + ' Atölye</span>' +
+        '<span class="hero-badge">' + modules.length + ' Atölye + 3 Pro Stüdyo</span>' +
         '<span class="hero-badge">' + st.totalLessons + ' Eksiksiz Ders</span>' +
         '<span class="hero-badge">' + st.totalExamples + '+ Etkileşimli Örnek</span>' +
         '<span class="hero-badge">' + st.totalQuiz + ' Açıklamalı Test Sorusu</span>' +
@@ -372,7 +399,18 @@ function home() {
     '<div class="progress-wrap"><b>%' + pct + '</b><div class="bar"><span style="width:' + pct + '%"></span></div><small>' + st.doneCount + ' / ' + st.totalLessons + ' ders tamamlandı</small></div></section>' +
     '<div class="home-row">' + continueHtml + chipsHtml + '</div>' +
     annsHtml +
+    filterBarHtml +
     catsHtml;
+
+  document.querySelectorAll('[data-cat-filter]').forEach(btn => {
+    btn.onclick = () => {
+      const f = btn.dataset.catFilter;
+      document.querySelectorAll('[data-cat-filter]').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('[data-cat-section]').forEach(sec => {
+        sec.hidden = f !== 'all' && sec.dataset.catSection !== f;
+      });
+    };
+  });
 
   if ($('continueBtn')) $('continueBtn').onclick = () => {
     mid = lastMod; idx = Math.min(saved.last.i, m().lessons.length - 1); exIdx = 0;
@@ -632,7 +670,8 @@ function jsRun(code) {
 }
 
 // LittleCode Güvenli Python Yorumlayıcısı (eval kullanmaz)
-function py(code) {
+function py(code, opts) {
+  const looseConcat = Boolean(opts && opts.looseConcat);
   const globals = {}, funcs = {};
   let buf = '';
   let steps = 0;
@@ -836,7 +875,10 @@ function py(code) {
         if (op === '+') {
           if (Array.isArray(v) && Array.isArray(r)) v = v.concat(r);
           else if (typeof v === 'string' && typeof r === 'string') v = v + r;
-          else if (typeof v === 'string' || typeof r === 'string') throw Error('TypeError: metin ile sayı + ile birleştirilemez; sayıyı str() ile metne çevir.');
+          else if (typeof v === 'string' || typeof r === 'string') {
+            if (looseConcat) v = pyStr(v) + pyStr(r);
+            else throw Error('TypeError: metin ile sayı + ile birleştirilemez; sayıyı str() ile metne çevir.');
+          }
           else v = v + r;
         } else v = num(v, '-') - num(r, '-');
       }

@@ -292,4 +292,532 @@
   ], [
     { q: 'Bir karar ağacında modelin verdiği son kararlar ağacın neresinde bulunur?', opts: ['Kök düğümde', 'Yapraklarda', 'İlk dalda', 'Ağacın dışında'], ans: 1, exp: 'Kök ilk soruyu sorar, dallar yeni sorularla devam eder; nihai karar en alttaki yapraklarda verilir.' }
   ]);
+
+  /* ===================== HTML: +2 ders ===================== */
+  add('html', [
+    L({
+      title: 'Satır İçi SVG ile Vektör Çizim',
+      theory: 'SVG (Scalable Vector Graphics), piksel yerine matematiksel şekillerle (dikdörtgen, daire, çizgi, metin) çizim yapan vektör biçimidir. HTML içine doğrudan <svg viewBox="0 0 200 100"> yazılarak her ekran çözünürlüğünde bulanıklaşmayan ikonlar, logolar ve grafikler üretilir.',
+      points: [
+        '`viewBox="0 0 200 100"` çizim koordinat sistemini belirler.',
+        '`<rect>`, `<circle>`, `<line>` ve `<text>` en temel SVG elemanlarıdır.',
+        'Erişilebilirlik için `<svg role="img" aria-label="...">` eklemek ekran okuyuculara çizimi anlatır.',
+        'SVG ikonlar harici görsel isteği gerektirmediği için sayfa hızını artırır.'
+      ],
+      tip: 'Logo ve küçük arayüz simgelerinde PNG/JPG yerine SVG kullanmak hem dosya boyutunu küçültür hem de retina ekranlarda cam gibi net görünür.',
+      examples: [
+        {
+          label: 'LittleCode Rozeti',
+          desc: 'Yuvarlak köşeli kare ve ortalanmış metin ile vektör rozet.',
+          code: '<svg viewBox="0 0 120 60" width="120" height="60" role="img" aria-label="LittleCode rozeti">\n  <rect width="120" height="60" rx="12" fill="#087f70"/>\n  <text x="60" y="37" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="18" font-weight="700">&lt;/&gt; LC</text>\n</svg>'
+        },
+        {
+          label: 'Basit Grafik ve Daire',
+          desc: 'Arka plan kutusu, iki daire ve başlık metni.',
+          code: '<svg viewBox="0 0 180 80" width="180" height="80" role="img" aria-label="İki daire">\n  <rect width="180" height="80" rx="10" fill="#eef6f5"/>\n  <circle cx="55" cy="40" r="22" fill="#0d9d86"/>\n  <circle cx="125" cy="40" r="22" fill="#3c71ce"/>\n</svg>'
+        }
+      ],
+      task: 'viewBox özelliği olan bir <svg> içinde en az bir <rect>, bir <circle> ve bir <text> etiketi oluştur.',
+      starter: '<svg viewBox="0 0 160 80" width="160" height="80">\n  <!-- rect, circle ve text ekle -->\n</svg>',
+      solution: '<svg viewBox="0 0 160 80" width="160" height="80" role="img" aria-label="LittleCode şekil">\n  <rect width="160" height="80" rx="10" fill="#142b36"/>\n  <circle cx="36" cy="40" r="18" fill="#0d9d86"/>\n  <text x="102" y="45" text-anchor="middle" fill="#ffffff">LittleCode</text>\n</svg>',
+      hint: '<svg> içine <rect .../>, <circle .../> ve <text ...>...</text> yerleştir.',
+      check: { html: [['svg[viewBox] rect'], ['svg[viewBox] circle'], ['svg[viewBox] text']] }
+    }),
+    L({
+      title: 'Erişilebilirlik (ARIA) ve Klavye Dostu Arayüz',
+      theory: 'Erişilebilir web (a11y), görme engelli, ekran okuyucu kullanan veya yalnızca klavyeyle gezinen herkesin siteyi rahatça kullanabilmesini sağlar. Tıklanabilir işlevlerde <div> yerine gerçek <button> kullanmak, simge düğmelerine aria-label vermek ve dinamik durum kutularına role="status" eklemek temel kurallardır.',
+      points: [
+        'Yalnızca simge içeren düğmelere mutlaka `aria-label="Menüyü aç"` gibi açıklama ekle.',
+        '`<nav aria-label="Ana menü">` birden fazla gezinme bölgesini birbirinden ayırır.',
+        '`role="status"` dinamik bildirimlerin ekran okuyucuda otomatik okunmasını sağlar.',
+        'Gerçek `<button>` ve `<a href>` elemanları `Tab` ve `Enter` tuşlarıyla kendiliğinden çalışır.'
+      ],
+      tip: 'Bir siteyi klavyeden yalnızca `Tab` tuşuna basarak gezebiliyorsan erişilebilirlikte doğru yoldasın.',
+      examples: [
+        {
+          label: 'Erişilebilir Menü ve Bildirim',
+          desc: 'ARIA etiketli gezinme, simge düğmesi ve durum alanı.',
+          code: '<nav aria-label="Hızlı menü">\n  <a href="#dersler">Dersler</a> |\n  <a href="#test">Test</a>\n</nav>\n<button type="button" aria-label="Bildirimleri aç">🔔</button>\n<div role="status">Kayıt başarılı.</div>'
+        },
+        {
+          label: 'Formda Yardımcı Açıklama',
+          desc: 'label ve aria-describedby ile ilişkili giriş kutusu.',
+          code: '<label for="kod">Kullanıcı Kodu</label>\n<input id="kod" type="text" aria-describedby="ipucu">\n<small id="ipucu">En az 4 karakter olmalıdır.</small>'
+        }
+      ],
+      task: 'aria-label taşıyan bir <nav>, aria-label taşıyan bir <button> ve role="status" taşıyan bir durum alanı (<div> veya <p>) oluştur.',
+      starter: '<nav>\n  <a href="#ana">Ana Sayfa</a>\n</nav>\n<button type="button">★</button>\n<div>Hazır</div>',
+      solution: '<nav aria-label="Ana menü">\n  <a href="#ana">Ana Sayfa</a>\n</nav>\n<button type="button" aria-label="Favorilere ekle">★</button>\n<div role="status">Hazır</div>',
+      hint: '<nav aria-label="...">, <button aria-label="..."> ve <div role="status">...</div> kullan.',
+      check: { html: [['nav[aria-label]'], ['button[aria-label]'], ['[role="status"]']] }
+    })
+  ], [
+    { q: 'Yalnızca bir simge (ör. 🔍) içeren düğmenin ekran okuyucuda anlaşılması için hangi özellik eklenir?', opts: ['placeholder', 'aria-label', 'border', 'target'], ans: 1, exp: 'aria-label, görsel metni olmayan simge düğmelerine erişilebilir bir ad verir.' },
+    { q: 'SVG görsellerin PNG/JPG’ye göre temel avantajı nedir?', opts: ['Sadece siyah-beyazdır', 'Büyütüldüğünde bozulmadan net kalır', 'Sadece videoda çalışır', 'İnternetsiz açılmaz'], ans: 1, exp: 'SVG matematiksel vektörlerden oluştuğu için her ölçekte pikselleşmeden keskin görünür.' }
+  ]);
+
+  /* ===================== CSS: +1 ders ===================== */
+  add('css', [
+    L({
+      title: 'Koyu Tema Değişkenleri (data-theme)',
+      cssPreview: 'kart',
+      theory: 'Modern sitelerde açık ve koyu tema arasında geçiş yapmak için renkler tek tek kurallara sabitlenmez; :root içinde açık tema değişkenleri, [data-theme="dark"] veya @media (prefers-color-scheme: dark) içinde ise koyu tema karşılıkları tanımlanır. Böylece tüm arayüz tek bir nitelik değişimiyle koyu moda geçer.',
+      points: [
+        '`:root { --yuzey: #ffffff; --metin: #172539; }` açık tema değerlerini belirler.',
+        '`@media (prefers-color-scheme: dark)` kullanıcının işletim sistemi tercihini otomatik algılar.',
+        'Koyu temada saf siyah (`#000`) yerine koyu lacivert/antrasit (`#0f1c24`) göz yorgunluğunu azaltır.'
+      ],
+      tip: 'LittleCode’un üst çubuğundaki ☾ Koyu Tema düğmesi de tam olarak `data-theme="dark"` ve CSS değişkenleriyle çalışır.',
+      examples: [
+        {
+          label: 'Koyu Kart Teması',
+          desc: 'CSS değişkenleriyle koyu zemin ve yumuşak açık metin.',
+          code: ':root {\n  --yuzey: #142632;\n  --metin: #e5f3f0;\n  --vurgu: #46d9be;\n}\n.kart {\n  background: var(--yuzey);\n  color: var(--metin);\n  border: 2px solid var(--vurgu);\n  border-radius: 12px;\n}'
+        },
+        {
+          label: 'Sistem Tercihine Uyum',
+          desc: 'prefers-color-scheme medya sorgusu ile otomatik koyu tema.',
+          code: ':root { --zemin: #e8f5f2; --yazi: #172539; }\n@media (prefers-color-scheme: dark) {\n  :root { --zemin: #172936; --yazi: #eef7f5; }\n}\n.kart {\n  background: var(--zemin);\n  color: var(--yazi);\n}'
+        }
+      ],
+      task: ':root içinde --yuzey ve --metin değişkenlerini tanımla, @media (prefers-color-scheme: dark) bloğunda bu değişkenleri güncelle ve .kart içinde var(--yuzey) ile var(--metin) kullan.',
+      starter: ':root {\n  --yuzey: #eef7f5;\n  --metin: #172539;\n}\n.kart {\n  background: var(--yuzey);\n  color: var(--metin);\n}',
+      solution: ':root {\n  --yuzey: #eef7f5;\n  --metin: #172539;\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n    --yuzey: #142632;\n    --metin: #e8f4f2;\n  }\n}\n.kart {\n  background: var(--yuzey);\n  color: var(--metin);\n}',
+      hint: '@media (prefers-color-scheme: dark) { :root { --yuzey: #142632; --metin: #e8f4f2; } } ekle.',
+      check: { pattern: ['prefers-color-scheme\\s*:\\s*dark', '--yuzey', '--metin', 'var\\(\\s*--yuzey\\s*\\)', 'var\\(\\s*--metin\\s*\\)'] }
+    })
+  ], [
+    { q: 'Kullanıcının işletim sistemindeki koyu tema tercihini algılayan CSS medya sorgusu hangisidir?', opts: ['@media (dark-mode: true)', '@media (prefers-color-scheme: dark)', '@media (theme: night)', '@media (color: black)'], ans: 1, exp: 'prefers-color-scheme: dark medya sorgusu sistem koyu tema modundaysa ilgili stilleri uygular.' }
+  ]);
+
+  /* ===================== JAVASCRIPT: +2 ders ===================== */
+  add('js', [
+    L({
+      title: 'Set ve Map ile Benzersiz Veri Yönetimi',
+      theory: 'Diziler aynı elemanı birden fazla kez tutabilir. Set ise yalnızca benzersiz (tekrarsız) değerleri saklayan özel bir koleksiyondur; bir dizideki tekrarları [...new Set(dizi)] ile tek satırda temizleyebilirsin. Map ise anahtar-değer eşleşmelerini eklenme sırasıyla ve hızlı arama ile saklar.',
+      points: [
+        '`const tekil = [...new Set([1, 2, 2, 3])];` → `[1, 2, 3]`.',
+        '`set.size` eleman sayısını, `set.has(x)` elemanın varlığını verir.',
+        '`const m = new Map(); m.set("html", 12); m.get("html");` → `12`.'
+      ],
+      tip: 'Büyük listelerde bir elemanın var olup olmadığını ararken `dizi.includes(x)` yerine `set.has(x)` çok daha hızlı çalışır.',
+      examples: [
+        {
+          label: 'Tekrarları Temizleme (Set)',
+          desc: 'Etiket listesindeki tekrar eden alanları teke indirir.',
+          code: 'const etiketler = ["html", "css", "html", "js", "css"];\nconst benzersiz = [...new Set(etiketler)];\nconsole.log(benzersiz.join(", "));\nconsole.log("Sayı:", benzersiz.length);',
+          result: 'html, css, js\nSayı: 3'
+        },
+        {
+          label: 'Map ile Ders Puan Tablosu',
+          desc: 'Anahtar-değer çiftleriyle hızlı okuma.',
+          code: 'const puanlar = new Map();\npuanlar.set("Ada", 95);\npuanlar.set("Mert", 80);\nconsole.log("Ada:", puanlar.get("Ada"), "Toplam kişi:", puanlar.size);',
+          result: 'Ada: 95 Toplam kişi: 2'
+        }
+      ],
+      task: '`const diller = ["py", "js", "py", "sql", "js", "html"];` dizisindeki tekrarları `new Set` ile temizle ve benzersiz eleman sayısını (`size` veya `.length`) yazdır (4).',
+      starter: 'const diller = ["py", "js", "py", "sql", "js", "html"];\n// new Set kullanarak benzersiz sayıyı yazdır\n',
+      solution: 'const diller = ["py", "js", "py", "sql", "js", "html"];\nconst tekil = new Set(diller);\nconsole.log(tekil.size);',
+      hint: 'new Set(diller).size yaz.',
+      check: { output: '4', pattern: ['new\\s+Set\\('] }
+    }),
+    L({
+      title: 'JSON Ayrıştırma ve Güvenli Veri Dönüşümü',
+      theory: 'Web uygulamaları sunucularla ve yapay zekâ API’leriyle neredeyse her zaman JSON (JavaScript Object Notation) biçiminde konuşur. JSON.parse(metin) gelen JSON metnini kullanılabilir JavaScript nesnesine/dizisine çevirir; hatalı metin olasılığına karşı try/catch içinde çalıştırılır.',
+      points: [
+        'JSON’da anahtar adları her zaman çift tırnak (`"ad"`) içinde olmalıdır.',
+        '`JSON.parse(metin)` → nesne; `JSON.stringify(nesne, null, 2)` → girintili okunaklı JSON metni.',
+        'API veya yapay zekâ modelinden gelen yapısal çıktıları doğrulamadan kullanma.'
+      ],
+      tip: 'JSON’da son elemandan sonra fazladan virgül (trailing comma) bırakmak `JSON.parse` hatasına yol açar.',
+      examples: [
+        {
+          label: 'JSON’dan Rapor Üretme',
+          desc: 'JSON metnini ayrıştırıp alanlarını okur.',
+          code: 'const yanit = \'{"kurs":"LittleCode","ders":136,"aktif":true}\';\nconst veri = JSON.parse(yanit);\nconsole.log(`${veri.kurs}: ${veri.ders} ders`);',
+          result: 'LittleCode: 136 ders'
+        },
+        {
+          label: 'Dizi JSON’u ve Toplam',
+          desc: 'Ürün listesini ayrıştırıp toplam tutarı hesaplar.',
+          code: 'const raw = \'[{"ad":"Kalem","fiyat":20},{"ad":"Defter","fiyat":45}]\';\nconst sepet = JSON.parse(raw);\nconst top = sepet.reduce((a, u) => a + u.fiyat, 0);\nconsole.log("Toplam:", top);',
+          result: 'Toplam: 65'
+        }
+      ],
+      task: 'Verilen `jsonMetin` dizisini `JSON.parse` ile ayrıştır ve tüm öğrencilerin `xp` değerlerinin toplamını yazdır (275).',
+      starter: 'const jsonMetin = \'[{"ad":"Ada","xp":125},{"ad":"Deniz","xp":150}]\';\n// JSON.parse ile ayrıştırıp toplam xp yazdır\n',
+      solution: 'const jsonMetin = \'[{"ad":"Ada","xp":125},{"ad":"Deniz","xp":150}]\';\nconst liste = JSON.parse(jsonMetin);\nconst toplam = liste.reduce((t, o) => t + o.xp, 0);\nconsole.log(toplam);',
+      hint: 'JSON.parse(jsonMetin) ile diziye çevir, sonra reduce veya döngü ile xp değerlerini topla.',
+      check: { output: '275', pattern: ['JSON\\.parse\\('] }
+    })
+  ], [
+    { q: 'Bir dizideki tekrarlayan elemanları kaldırmak için hangi JavaScript yapısı en pratiktir?', opts: ['new Date()', 'new Set()', 'Math.random()', 'Number()'], ans: 1, exp: 'Set yalnızca benzersiz değerleri saklar; [...new Set(dizi)] tekrarları tek satırda temizler.' },
+    { q: 'API’den gelen JSON metnini JavaScript nesnesine dönüştüren yöntem hangisidir?', opts: ['JSON.stringify()', 'JSON.parse()', 'Object.keys()', 'String.split()'], ans: 1, exp: 'JSON.parse() metni nesneye çevirir; JSON.stringify() ise tersini yapar.' }
+  ]);
+
+  /* ===================== PYTHON: +2 ders ===================== */
+  add('python', [
+    L({
+      title: 'Sıralama (sorted) ve Negatif İndeks',
+      theory: 'Python’da listelerdeki son elemana ulaşmak için uzunluğu hesaplamaya gerek yoktur: liste[-1] her zaman son elemanı, liste[-2] sondan ikinciyi verir. sorted(liste) ise orijinal listeyi bozmadan küçükten büyüğe sıralı yeni bir liste döndürür.',
+      points: [
+        '`notlar[-1]` son elemanı verir (`notlar[len(notlar) - 1]` ile aynıdır).',
+        '`sirali = sorted(notlar)` orijinal listeyi değiştirmeden sıralı kopya üretir.',
+        'Sıralı listenin `sirali[0]` elemanı en küçük, `sirali[-1]` elemanı en büyük değerdir.'
+      ],
+      tip: 'Sıralı bir listede ortanca (medyan) veya en yüksek değeri almak için negatif indeks çok temiz bir yazım sunar.',
+      examples: [
+        {
+          label: 'En Küçük ve En Büyük',
+          desc: 'sorted() ve negatif indeksle uç değerleri alma.',
+          code: 'puanlar = [72, 95, 60, 88]\nsirali = sorted(puanlar)\nprint("Sıralı:", sirali)\nprint("En düşük:", sirali[0])\nprint("En yüksek:", sirali[-1])',
+          result: 'Sıralı: [60, 72, 88, 95]\nEn düşük: 60\nEn yüksek: 95'
+        },
+        {
+          label: 'Sondan İkinci Değer',
+          desc: 'Gümüş madalya (ikinci en yüksek) skorunu bulma.',
+          code: 'skorlar = [40, 100, 85, 92]\nsirali = sorted(skorlar)\nprint("İkinci en yüksek:", sirali[-2])',
+          result: 'İkinci en yüksek: 92'
+        }
+      ],
+      task: '`notlar = [65, 92, 48, 84, 77]` listesini `sorted()` ile sırala ve sırasıyla en düşük (`[0]`) ile en yüksek (`[-1]`) notu yazdır (48 ve 92).',
+      starter: 'notlar = [65, 92, 48, 84, 77]\n# sorted() ve negatif indeks kullan\n',
+      solution: 'notlar = [65, 92, 48, 84, 77]\nsirali = sorted(notlar)\nprint(sirali[0])\nprint(sirali[-1])',
+      hint: 'sirali = sorted(notlar) yaz; ardından print(sirali[0]) ve print(sirali[-1]) ekle.',
+      check: { output: '48\n92', pattern: ['sorted\\(', '\\[-1\\]'] }
+    }),
+    L({
+      title: 'Metin Bölme (split), Birleştirme (join) ve Biçimleme',
+      theory: 'Veri işlemede metinleri parçalara ayırmak ve tekrar birleştirmek çok yaygındır. metin.split(",") virgülle ayrılmış metni listeye böler; " - ".join(liste) liste elemanlarını araya ayırıcı koyarak tek metne çevirir. f"{deger:.2f}" ise ondalıklı sayıyı tam 2 basamakla biçimler.',
+      points: [
+        '`"a,b,c".split(",")` → `[\'a\', \'b\', \'c\']`.',
+        '`" | ".join(["HTML", "CSS"])` → `"HTML | CSS"`.',
+        '`f"{ortalama:.2f}"` örneğin `83.3333` değerini `"83.33"` olarak yazar.',
+        '`.strip()` metnin başındaki ve sonundaki gereksiz boşlukları temizler.'
+      ],
+      tip: 'CSV dosyalarındaki her satır aslında virgül veya noktalı virgülle ayrılmış metindir; `split(";")` ile kolayca sütunlara ayrılır.',
+      examples: [
+        {
+          label: 'CSV Satırını Parçalama',
+          desc: 'Virgüllü ders listesini bölüp tire ile yeniden birleştirir.',
+          code: 'satir = "HTML,CSS,Python,SQL"\ndersler = satir.split(",")\nprint("Ders sayısı:", len(dersler))\nprint(" - ".join(dersler))',
+          result: 'Ders sayısı: 4\nHTML - CSS - Python - SQL'
+        },
+        {
+          label: 'Ondalık Biçimleme (:.2f)',
+          desc: 'Üç sınavın ortalamasını iki ondalık basamakla yazdırma.',
+          code: 'ort = (80 + 85 + 90) / 3\nprint(f"Ortalama: {ort:.2f}")',
+          result: 'Ortalama: 85.00'
+        }
+      ],
+      task: '`veri = "Python;Arduino;SQL;Yapay Zeka"` metnini `;` ile `split` et, eleman sayısını (`4`) ve `" | ".join(...)` ile birleştirilmiş hâlini yazdır.',
+      starter: 'veri = "Python;Arduino;SQL;Yapay Zeka"\n# split ve join kullanarak yazdır\n',
+      solution: 'veri = "Python;Arduino;SQL;Yapay Zeka"\nparcalar = veri.split(";")\nprint(len(parcalar))\nprint(" | ".join(parcalar))',
+      hint: 'parcalar = veri.split(";") ardından print(len(parcalar)) ve print(" | ".join(parcalar)) yaz.',
+      check: { output: '4\nPython | Arduino | SQL | Yapay Zeka', pattern: ['\\.split\\(', '\\.join\\('] }
+    })
+  ], [
+    { q: 'Python’da `liste[-1]` ifadesi hangi elemanı verir?', opts: ['İlk elemanı', 'Son elemanı', 'Hata verir', 'Liste uzunluğunu'], ans: 1, exp: 'Negatif indeksler sondan sayar: -1 son eleman, -2 sondan ikinci elemandır.' },
+    { q: '`"A,B,C".split(",")` işleminin sonucu nedir?', opts: ['"ABC"', '[\'A\', \'B\', \'C\']', '3', '"A B C"'], ans: 1, exp: 'split(",") metni her virgülden bölerek üç elemanlı bir liste döndürür.' }
+  ]);
+
+  /* ===================== ARDUINO: +1 ders ===================== */
+  add('arduino', [
+    L({
+      title: 'Trafik Lambası Zamanlama Sırası',
+      theory: 'Birden fazla çıkışı sırayla kontrol etmek gömülü sistemlerde zamanlama (sequencing) mantığının temelidir. Bir trafik lambasında Kırmızı (pin 11), Sarı (pin 12) ve Yeşil (pin 13) pinleri setup() içinde OUTPUT yapılır; loop() içinde biri yanarken diğerleri söndürülür ve seri monitöre durum raporu yazılır.',
+      points: [
+        'Her LED kendi pinine ve kendi 220Ω direncine bağlanır.',
+        'Yeni ışığı yakmadan önce önceki ışığı `LOW` yapmak aynı anda iki ışığın yanmasını engeller.',
+        '`Serial.println()` ile gerçek zamanlı faz geçişlerini takip edebilirsin.'
+      ],
+      tip: 'Gerçek projelerde sabit pin numaralarını en üstte `const int YESIL = 13;` şeklinde adlandırmak kablo değişikliklerini kolaylaştırır.',
+      examples: [
+        {
+          label: 'Yeşil Faz Geçişi',
+          desc: 'Kırmızı ve sarı kapalı, yeşil (13) açık ve seri log aktif.',
+          code: 'void setup() {\n  pinMode(11, OUTPUT);\n  pinMode(12, OUTPUT);\n  pinMode(13, OUTPUT);\n  Serial.begin(9600);\n  digitalWrite(11, LOW);\n  digitalWrite(12, LOW);\n  digitalWrite(13, HIGH);\n  Serial.println("YESIL: Gec");\n}\nvoid loop() {}',
+          result: 'YESIL: Gec'
+        }
+      ],
+      task: 'Pin 11, 12 ve 13’ü OUTPUT yap; 11 ve 12’yi LOW, 13’ü HIGH yapıp 9600 baud seri monitöre "TRAFIK: YESIL" yazdır.',
+      starter: 'void setup() {\n  pinMode(13, OUTPUT);\n  Serial.begin(9600);\n  digitalWrite(13, LOW);\n  Serial.println("Bekliyor");\n}\nvoid loop() {}',
+      solution: 'void setup() {\n  pinMode(11, OUTPUT);\n  pinMode(12, OUTPUT);\n  pinMode(13, OUTPUT);\n  Serial.begin(9600);\n  digitalWrite(11, LOW);\n  digitalWrite(12, LOW);\n  digitalWrite(13, HIGH);\n  Serial.println("TRAFIK: YESIL");\n}\nvoid loop() {}',
+      hint: 'pinMode(11, OUTPUT), pinMode(12, OUTPUT), pinMode(13, OUTPUT), digitalWrite(13, HIGH) ve Serial.println("TRAFIK: YESIL") yaz.',
+      check: { pattern: ['pinMode\\(\\s*11\\s*,\\s*OUTPUT\\s*\\)', 'pinMode\\(\\s*12\\s*,\\s*OUTPUT\\s*\\)', 'digitalWrite\\(\\s*13\\s*,\\s*HIGH\\s*\\)', 'Serial\\.println\\(\\s*"TRAFIK: YESIL"\\s*\\)'] }
+    })
+  ], [
+    { q: 'Trafik lambası devresinde yeni LED’i yakarken önceki LED’in sönmesi için ne yapılır?', opts: ['pinMode(pin, INPUT)', 'digitalWrite(oncekiPin, LOW)', 'Serial.end()', 'analogRead(pin)'], ans: 1, exp: 'Önceki pin digitalWrite(..., LOW) ile kapatılarak yalnızca aktif fazın yanması sağlanır.' }
+  ]);
+
+  /* ===================== ESP32: +1 ders ===================== */
+  add('esp', [
+    L({
+      title: 'Akıllı Sera: Wi-Fi + Sensör Mimarisi',
+      theory: 'Gerçek bir IoT cihazında ağ bağlantısı ve sensör okuma birlikte tasarlanır: setup() içinde 115200 baud seri iletişim başlatılır, WiFi.mode(WIFI_STA) ile istasyon modu açılır ve ağa bağlanılır. Bu derste akıllı sera düğümünün ağ yapılandırmasını kuruyoruz.',
+      points: [
+        'IoT düğümlerinde ağ adı (SSID) ve sensör aralığı proje başına sabitlenir.',
+        'Bağlantı koptuğunda otomatik yeniden bağlanma (reconnect) gerçek sahada kritik önem taşır.'
+      ],
+      tip: 'Sensör verilerini her milisaniye değil belirli aralıklarla (ör. 5–60 saniyede bir) göndermek pil ve sunucu kotasından tasarruf sağlar.',
+      examples: [
+        {
+          label: 'Akıllı Sera İstasyon Bağlantısı',
+          desc: '115200 baud log + WIFI_STA bağlantısı.',
+          code: '#include <WiFi.h>\nvoid setup() {\n  Serial.begin(115200);\n  WiFi.mode(WIFI_STA);\n  WiFi.begin("SeraIoT", "demo1234");\n}\nvoid loop() {}',
+          result: 'İstasyon modu • SeraIoT'
+        }
+      ],
+      task: '115200 baud seri iletişimi aç, WiFi.mode(WIFI_STA) ayarla ve "AkilliSera" ağına bağlanma komutunu yaz.',
+      starter: '#include <WiFi.h>\nvoid setup() {\n  Serial.begin(115200);\n  WiFi.mode(WIFI_STA);\n  WiFi.begin("Demo", "demo1234");\n}\nvoid loop() {}',
+      solution: '#include <WiFi.h>\nvoid setup() {\n  Serial.begin(115200);\n  WiFi.mode(WIFI_STA);\n  WiFi.begin("AkilliSera", "demo1234");\n}\nvoid loop() {}',
+      hint: 'WiFi.begin("AkilliSera", "demo1234"); yaz.',
+      check: { output: 'İstasyon modu • AkilliSera', pattern: ['Serial\\.begin\\(\\s*115200\\s*\\)', 'WiFi\\.mode\\(\\s*WIFI_STA\\s*\\)'] }
+    })
+  ], [
+    { q: 'Pille çalışan bir ESP32 IoT sensöründe enerji tasarrufu için veriler nasıl gönderilmelidir?', opts: ['Her 1 milisaniyede bir', 'Belirli periyotlarla ve derin uyku (Deep Sleep) kullanarak', 'LED’i sürekli açık tutarak', 'Seri hızını 300 baud yaparak'], ans: 1, exp: 'Deep Sleep ve periyodik ölçüm ESP32’nin pil ömrünü saatlerden aylara çıkarabilir.' }
+  ]);
+
+  /* ===================== SQL: +1 ders ===================== */
+  add('sql', [
+    L({
+      title: 'BETWEEN, MIN ve MAX ile Aralık Analizi',
+      theory: 'Bir sayısal değerin iki sınır arasında olup olmadığını kontrol ederken >= ve <= yazmak yerine BETWEEN alt AND ust ifadesi kullanılır (her iki sınır da dahildir). MIN() ve MAX() ise filtrelenmiş grubun en düşük ve en yüksek değerlerini tek sorguda özetler.',
+      points: [
+        '`WHERE notu BETWEEN 70 AND 90` ifadesi `notu >= 70 AND notu <= 90` ile eşdeğerdir.',
+        '`SELECT MIN(notu), MAX(notu) FROM ogrenciler;` tablonun en düşük ve en yüksek notunu tek satırda getirir.',
+        'Aralık sorguları not dağılımı, yaş grubu ve fiyat filtresi için idealdir.'
+      ],
+      tip: 'BETWEEN kullanırken her zaman önce küçük değeri, sonra büyük değeri yaz (`BETWEEN 60 AND 85`).',
+      examples: [
+        {
+          label: '70–90 Arası Notlar',
+          desc: 'BETWEEN ile aralıktaki öğrencileri sıralı getirir.',
+          code: 'SELECT ad, notu FROM ogrenciler\nWHERE notu BETWEEN 70 AND 90\nORDER BY notu DESC;',
+          result: 'ad | notu\nAda | 90\nEce | 85\nKerem | 70'
+        },
+        {
+          label: 'En Düşük ve En Yüksek Not',
+          desc: 'İki toplama fonksiyonunu aynı sorguda kullanma.',
+          code: 'SELECT MIN(notu), MAX(notu) FROM ogrenciler;',
+          result: 'MIN(notu) | MAX(notu)\n45 | 95'
+        }
+      ],
+      task: '`BETWEEN` kullanarak notu 65 ile 85 arasında (dahil) olan öğrencilerin `ad` ve `notu` sütunlarını nota göre yüksekten düşüğe (`ORDER BY notu DESC`) getir.',
+      starter: 'SELECT ad, notu FROM ogrenciler;',
+      solution: 'SELECT ad, notu FROM ogrenciler WHERE notu BETWEEN 65 AND 85 ORDER BY notu DESC;',
+      hint: 'WHERE notu BETWEEN 65 AND 85 ORDER BY notu DESC; yaz.',
+      check: { output: 'ad | notu\nEce | 85\nKerem | 70\nZeynep | 65', pattern: ['\\bBETWEEN\\s+65\\s+AND\\s+85\\b', 'ORDER\\s+BY\\s+notu\\s+DESC'] }
+    })
+  ], [
+    { q: 'SQL’de `WHERE notu BETWEEN 70 AND 90` sorgusu 70 ve 90 değerlerini dahil eder mi?', opts: ['İkisini de hariç tutar', 'Sadece 70’i dahil eder', 'Her iki sınırı da dahil eder', 'Sadece 90’ı dahil eder'], ans: 2, exp: 'SQL BETWEEN operatörü başlangıç ve bitiş sınırlarının ikisini de kapsar (>= 70 AND <= 90).' }
+  ]);
+
+  /* ===================== YAPAY ZEKÂ: +5 ders (Yeni Araçlar, MCP, Opus Film & Oyun!) ===================== */
+  add('ai', [
+    L({
+      title: 'Güncel Yapay Zekâ Ekosistemi (2026): Çok Modlu Araçlar',
+      theory: 'Modern yapay zekâ artık yalnızca metin üreten sohbet botlarından ibaret değildir. 2026 itibarıyla iş akışları uzmanlaşmış araçların birlikte çalışmasına dayanır: Claude Opus ve Gemini gibi öncü modeller akıl yürütme, uzun bağlam ve ajantik kodlamada; Google Veo 3.1, Kling ve Runway Gen-4 video üretiminde; ses modelleri (ör. ElevenLabs / yerel sesli video) dublaj ve müzikte; MCP ise tüm bu araçları bağlayan ortak standartta kullanılır. Doğru aracı doğru göreve seçmek en temel yapay zekâ okuryazarlığıdır.',
+      points: [
+        '**Akıl Yürütme & Ajantik Kodlama:** Anthropic **Claude Opus** (yüksek uzamsal muhakeme, uzun kod tabanları, oyun/simülasyon kodu) ve **Claude Code / Cursor / Antigravity**.',
+        '**Video Üretimi:** **Google Veo 3.1** (doğal ses + çoklu referans görsel), **Kling 3.0+** (çoklu çekim storyboard ve diyalog senkronu), **Runway Gen-4** (kamera ve kurgu kontrolü), **Seedance** (uzun planlar).',
+        '**Önemli Not:** Tek bir model her şeyi doğrudan yapmaz; örneğin Claude Opus ham MP4 piksel üretmez, ancak senaryo, video prompt’ları ve kurgu/simülasyon kodunu üstlenir.',
+        '*(Varsayım: Bu tarayıcı editörü gerçek bulut API’sine bağlanmaz; araç seçim mantığını yerel JavaScript ile simüle eder.)*'
+      ],
+      tip: 'Üretken YZ projelerinde “tek promptla her şey” yerine **boruhane (pipeline)** kur: Metin/Kod (LLM) → Görsel/Video Üreteci → Ses/Kurgu.',
+      examples: [
+        {
+          label: 'Göreve Göre YZ Aracı Seçici',
+          desc: 'Farklı üretim adımlarını en uygun uzman araca yönlendirir.',
+          code: 'function aracSec(gorev) {\n  const tablo = {\n    kod: "Claude Opus / Ajantik IDE",\n    video: "Google Veo 3.1 / Runway Gen-4 / Kling",\n    baglanti: "MCP (Model Context Protocol)",\n    oyunKodu: "Claude Opus (HTML5 Canvas / Three.js)"\n  };\n  return tablo[gorev] || "Genel Amaçlı LLM";\n}\nconsole.log("Kod:", aracSec("kod"));\nconsole.log("Video:", aracSec("video"));',
+          result: 'Kod: Claude Opus / Ajantik IDE\nVideo: Google Veo 3.1 / Runway Gen-4 / Kling'
+        },
+        {
+          label: 'Çok Modlu Üretim Hattı Maliyet/Süre Özeti',
+          desc: 'Bir kısa film projesindeki 3 uzman katmanı listeler.',
+          code: 'const hat = [\n  { adim: "Senaryo & Shot-List", arac: "Claude Opus", dk: 15 },\n  { adim: "Video Klip Üretimi", arac: "Veo 3.1 / Kling", dk: 25 },\n  { adim: "Kurgu & Altyazı Kodu", arac: "Opus + FFmpeg", dk: 10 }\n];\nconst toplamDk = hat.reduce((t, a) => t + a.dk, 0);\nconsole.log("Toplam prototip süresi:", toplamDk, "dk");',
+          result: 'Toplam prototip süresi: 50 dk'
+        }
+      ],
+      task: 'Aşağıdaki `aracOner(tur)` fonksiyonunu tamamla: `"video"` için `"Veo 3.1"`, `"kod"` için `"Claude Opus"`, `"protokol"` için `"MCP"` döndürsün; üç çağrının sonucunu alt alta yazdır.',
+      starter: 'function aracOner(tur) {\n  if (tur === "video") return "Veo 3.1";\n  // "kod" ve "protokol" durumlarını ekle\n  return "Diğer";\n}\nconsole.log(aracOner("video"));\nconsole.log(aracOner("kod"));\nconsole.log(aracOner("protokol"));',
+      solution: 'function aracOner(tur) {\n  if (tur === "video") return "Veo 3.1";\n  if (tur === "kod") return "Claude Opus";\n  if (tur === "protokol") return "MCP";\n  return "Diğer";\n}\nconsole.log(aracOner("video"));\nconsole.log(aracOner("kod"));\nconsole.log(aracOner("protokol"));',
+      hint: 'if (tur === "kod") return "Claude Opus"; ve if (tur === "protokol") return "MCP"; satırlarını ekle.',
+      check: { output: 'Veo 3.1\nClaude Opus\nMCP', pattern: ['Claude Opus', 'MCP'] }
+    }),
+    L({
+      title: 'Prompt Mühendisliği ve Yapısal JSON Çıktı',
+      theory: 'Büyük dil modellerinden (LLM) tutarlı ve üretime uygun sonuç almanın anahtarı belirsiz cümleler yerine yapılandırılmış prompt tasarlamaktır. Etkili bir prompt 4 parçadan oluşur: Rol (kim gibi davranacak), Bağlam (hedef kitle/proje), Kısıtlar (süre, ton, yapılmayacaklar) ve Çıktı Şeması (ör. geçerli JSON).',
+      points: [
+        'Belirsiz prompt: `"Bana oyun fikri ver."` → dağınık ve genel yanıt.',
+        'Yapısal prompt: Rol + hedef kitle + teknik kısıt + kesin JSON alanları (`baslik`, `tur`, `mekanik`).',
+        'Model çıktısı yazılımda kullanılacaksa mutlaka şema alanlarını (ör. zorunlu anahtarlar) kodla doğrula.'
+      ],
+      tip: 'İyi bir prompta 1–2 küçük örnek eklemek (Few-Shot Prompting) modelin istediğin biçime uymasını dramatik biçimde artırır.',
+      examples: [
+        {
+          label: 'Prompt Şablonu Oluşturucu',
+          desc: 'Rol, görev, kısıt ve biçimden temiz bir sistem promptu üretir.',
+          code: 'function promptKur(rol, gorev, kisit, bicim) {\n  return `ROL: ${rol}\\nGÖREV: ${gorev}\\nKISIT: ${kisit}\\nÇIKTI: ${bicim}`;\n}\nconsole.log(promptKur("Oyun Tasarımcısı", "2B uzay oyunu GDD yaz", "Tek ekran, 60 FPS", "JSON"));',
+          result: 'ROL: Oyun Tasarımcısı\nGÖREV: 2B uzay oyunu GDD yaz\nKISIT: Tek ekran, 60 FPS\nÇIKTI: JSON'
+        },
+        {
+          label: 'Yapısal JSON Çıktı Doğrulayıcı',
+          desc: 'Modelden gelen JSON yanıtında zorunlu alanları denetler.',
+          code: 'const cikti = { baslik: "Yıldız Kuryesi", sahneSayisi: 4, sureSn: 24 };\nconst zorunlu = ["baslik", "sahneSayisi", "sureSn"];\nconst tam = zorunlu.every(k => k in cikti);\nconsole.log(tam ? "Şema Geçerli" : "Eksik Alan");',
+          result: 'Şema Geçerli'
+        }
+      ],
+      task: 'Verilen `promptPuanla(p)` fonksiyonunu kullanarak `{ rol: true, baglam: true, kisit: true, format: true }` nesnesinin toplam puanını (100) hesapla ve `"Skor: 100"` yazdır.',
+      starter: 'function promptPuanla(p) {\n  return (p.rol ? 25 : 0) + (p.baglam ? 25 : 0) + (p.kisit ? 25 : 0) + (p.format ? 25 : 0);\n}\nconst benimPrompt = { rol: true, baglam: true, kisit: false, format: false };\nconsole.log("Skor:", promptPuanla(benimPrompt));',
+      solution: 'function promptPuanla(p) {\n  return (p.rol ? 25 : 0) + (p.baglam ? 25 : 0) + (p.kisit ? 25 : 0) + (p.format ? 25 : 0);\n}\nconst benimPrompt = { rol: true, baglam: true, kisit: true, format: true };\nconsole.log("Skor:", promptPuanla(benimPrompt));',
+      hint: 'kisit: true ve format: true yap.',
+      check: { output: 'Skor: 100' }
+    }),
+    L({
+      title: 'MCP (Model Context Protocol) ve Araç Kullanan Ajanlar',
+      theory: 'Model Context Protocol (MCP), yapay zekâ modellerinin harici araçlara, veritabanlarına, dosya sistemlerine ve GitHub gibi servislere ortak bir standartla bağlanmasını sağlayan açık protokoldür ("YZ sistemlerinin USB-C’si"). Eskiden her model için ayrı entegrasyon yazılırdı; MCP ile bir kez yazılan sunucu tüm uyumlu ajanlarla çalışır.',
+      points: [
+        'Ajan akışı: **Keşif** (`tools/list`) → **Planlama** → **İzin / Güvenlik Denetimi** → **Araç Çağrısı** (`tools/call`) → **Doğrulama**.',
+        'Güvenlik kuralı: Okuma araçları (ör. `db.read`) düşük risklidir; yazma/silme araçları (`db.delete`, `git.push`) mutlaka kullanıcı onayı gerektirir.',
+        'Bu sayede ajanlar yalnızca metin önermekle kalmaz, kontrollü biçimde gerçek işleri tamamlar.'
+      ],
+      tip: 'MCP araçlarına her zaman "en az yetki" (least privilege) ilkesiyle yalnızca ihtiyaç duydukları izinleri ver.',
+      examples: [
+        {
+          label: 'MCP Araç Güvenlik Kapısı',
+          desc: 'Bir ajan çağrısının otomatik mi çalışacağını yoksa onay mı isteyeceğini belirler.',
+          code: 'const araclar = {\n  "docs.search": { risk: "dusuk" },\n  "db.migrate": { risk: "yuksek" },\n  "github.push": { risk: "yuksek" }\n};\nfunction izinKontrol(ad, kullaniciOnayi) {\n  const a = araclar[ad];\n  if (!a) return "RED: Bilinmeyen araç";\n  if (a.risk === "yuksek" && !kullaniciOnayi) return "ONAY GEREKLİ";\n  return "İZİN VERİLDİ";\n}\nconsole.log(izinKontrol("docs.search", false));\nconsole.log(izinKontrol("github.push", false));\nconsole.log(izinKontrol("github.push", true));',
+          result: 'İZİN VERİLDİ\nONAY GEREKLİ\nİZİN VERİLDİ'
+        }
+      ],
+      task: '`mcpYonlendir(arac, onay)` fonksiyonunda `arac === "db.delete"` ve `!onay` ise `"ENGEL: Onay gerekli"`, aksi halde `"ÇALIŞTIRILDI: " + arac` döndür. Önce `mcpYonlendir("db.delete", false)`, sonra `mcpYonlendir("db.read", false)` çıktısını yazdır.',
+      starter: 'function mcpYonlendir(arac, onay) {\n  // Yüksek riskli db.delete için onay denetimi yaz\n  return "ÇALIŞTIRILDI: " + arac;\n}\nconsole.log(mcpYonlendir("db.delete", false));\nconsole.log(mcpYonlendir("db.read", false));',
+      solution: 'function mcpYonlendir(arac, onay) {\n  if (arac === "db.delete" && !onay) return "ENGEL: Onay gerekli";\n  return "ÇALIŞTIRILDI: " + arac;\n}\nconsole.log(mcpYonlendir("db.delete", false));\nconsole.log(mcpYonlendir("db.read", false));',
+      hint: 'if (arac === "db.delete" && !onay) return "ENGEL: Onay gerekli"; satırını ekle.',
+      check: { output: 'ENGEL: Onay gerekli\nÇALIŞTIRILDI: db.read', pattern: ['\\bif\\s*\\('] }
+    }),
+    L({
+      title: 'Claude Opus ile Film Üretimi: Senaryo, Shot-List ve Video Orkestrasyonu',
+      theory: 'Claude Opus doğrudan ham MP4 piksel üreten bir text-to-video modeli değildir; ancak modern yapay zekâ film üretiminde "yönetmen, senarist ve teknik yapımcı" rolünü üstlenir. Opus ile 3 aşamalı gerçekçi bir film hattı kurulur: (1) Senaryo kırılımı ve tutarlı karakter rehberi, (2) Google Veo 3.1 / Kling / Runway Gen-4 için sahne bazlı kamera-ışık-ses prompt’ları (Shot-List JSON), (3) FFmpeg kurgu/altyazı veya Blender/Canvas prosedürel animasyon betikleri.',
+      points: [
+        '**Doğrulanmış Sınır:** Claude Opus piksel video karelerini doğrudan üretmez; metin, JSON planı, video prompt’u, Blender Python ve FFmpeg kurgu kodu üretir.',
+        '**Devamlılık (Consistency):** Her sahne prompt’unda aynı karakter tarifi, lens (`35mm`) ve renk paletini korumak sahneler arası görsel kopukluğu önler.',
+        '**Otomasyon:** Opus’un ürettiği `shotlist.json` hem video API’sine hem de FFmpeg birleştirme komutuna doğrudan girdi olur.',
+        'Bu konunun canlı Hikâye Tahtası (Animatic) ve FFmpeg üreticisini **Yapay Zekâ Stüdyosu Pro** sayfasında interaktif olarak deneyebilirsin!'
+      ],
+      tip: 'Video modellerine tek bir 60 saniyelik komut vermek yerine Opus’a filmi 4–8 saniyelik net çekimlere (shot) böldür; kalite katlanarak artar.',
+      examples: [
+        {
+          label: 'Opus Shot-List → Veo/Runway Prompt Derleyici',
+          desc: 'Yapısal sahne planından tutarlı video prompt’ları ve toplam süre üretir.',
+          code: 'const stil = "sinematik 35mm, yağmurlu neon İstanbul, yumuşak teal-amber ışık";\nconst sahneler = [\n  { no: 1, sure: 6, kamera: "geniş drone çekimi", eylem: "küçük bir robot ışıklı ara sokakta yürür" },\n  { no: 2, sure: 5, kamera: "yakın plan 50mm", eylem: "robotun merceğinde yağmur damlaları parlar" }\n];\nconst toplam = sahneler.reduce((t, s) => t + s.sure, 0);\nfor (const s of sahneler) {\n  console.log(`Sahne ${s.no} (${s.sure}s): ${s.kamera}, ${s.eylem}, ${stil}`);\n}\nconsole.log("Toplam süre:", toplam + "s");',
+          result: 'Sahne 1 (6s): geniş drone çekimi, küçük bir robot ışıklı ara sokakta yürür, sinematik 35mm, yağmurlu neon İstanbul, yumuşak teal-amber ışık\nSahne 2 (5s): yakın plan 50mm, robotun merceğinde yağmur damlaları parlar, sinematik 35mm, yağmurlu neon İstanbul, yumuşak teal-amber ışık\nToplam süre: 11s'
+        },
+        {
+          label: 'Opus Tarafından Üretilen FFmpeg Kurgu Komutu',
+          desc: 'Klip dosyalarını tek filmde birleştiren gerçek FFmpeg komut taslağı.',
+          code: 'const klipler = ["sahne1.mp4", "sahne2.mp4", "sahne3.mp4"];\nconst liste = klipler.map(k => `file \'${k}\'`).join("\\n");\nconsole.log(liste);\nconsole.log("ffmpeg -f concat -safe 0 -i liste.txt -c copy final_film.mp4");',
+          result: "file 'sahne1.mp4'\nfile 'sahne2.mp4'\nfile 'sahne3.mp4'\nffmpeg -f concat -safe 0 -i liste.txt -c copy final_film.mp4"
+        }
+      ],
+      task: '3 sahneli bir kısa film planında (`sure: 6`, `sure: 8`, `sure: 6`) toplam süreyi hesapla ve `"3 sahne - 20s"` çıktısını yazdır.',
+      starter: 'const sahneler = [\n  { no: 1, sure: 6, kamera: "Geniş" },\n  { no: 2, sure: 5, kamera: "Orta" }\n];\nconst toplam = sahneler.reduce((t, s) => t + s.sure, 0);\nconsole.log(`${sahneler.length} sahne - ${toplam}s`);',
+      solution: 'const sahneler = [\n  { no: 1, sure: 6, kamera: "Geniş" },\n  { no: 2, sure: 8, kamera: "Orta" },\n  { no: 3, sure: 6, kamera: "Yakın" }\n];\nconst toplam = sahneler.reduce((t, s) => t + s.sure, 0);\nconsole.log(`${sahneler.length} sahne - ${toplam}s`);',
+      hint: '2. sahneyi 8s yap ve 6s süreli 3. sahneyi ekle.',
+      check: { output: '3 sahne - 20s' }
+    }),
+    L({
+      title: 'Claude Opus ile Oyun Üretimi: GDD, Fizik Döngüsü ve Denge',
+      theory: 'Claude Opus’un güçlü uzamsal muhakeme ve uzun bağlamlı kodlama yeteneği sayesinde, metin açıklamasından doğrudan oynanabilir HTML5 Canvas veya Three.js oyunları, Godot/Unity betikleri ve JSON seviye haritaları üretilebilir. Başarılı bir yapay zekâ destekli oyun geliştirme akışı 3 adımdan oluşur: (1) Oyun Tasarım Belgesi (GDD) ve kurallar, (2) Çarpışma fiziği ve oyun döngüsü (update → render), (3) Zorluk ve ödül denge simülasyonu.',
+      points: [
+        '**Doğrudan Kod Üretimi:** Opus oynanabilir 2B/3B tarayıcı oyunlarını tek seferde prototipleyebilir ve hata ayıklayabilir.',
+        '**AABB Çarpışma Testi:** İki dikdörtgenin (oyuncu ve engel/yıldız) kesişip kesişmediğini 4 karşılaştırmayla denetler.',
+        '**Dengeleme:** Seviye arttıkça engel hızı ve puan katsayısını matematiksel bir formülle ölçeklemek oyunu adil ve keyifli tutar.',
+        'Canlı oynanabilir Canvas oyununu **Yapay Zekâ Stüdyosu Pro** sayfasındaki **Opus Oyun Stüdyosu** sekmesinde bizzat oynayıp parametrelerini değiştirebilirsin!'
+      ],
+      tip: 'Opus’tan oyun isterken “oyun yap” demek yerine ekran çözünürlüğünü, kontrolleri (`Space`/`Ok tuşları`), kazanma-kaybetme kuralını ve tek dosya kısıtını net yaz.',
+      examples: [
+        {
+          label: 'AABB Çarpışma Algılama (2B Oyun Fiziği)',
+          desc: 'Oyuncu ile yıldız kutusunun çakışıp çakışmadığını kontrol eder.',
+          code: 'function carpisma(a, b) {\n  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;\n}\nconst oyuncu = { x: 40, y: 100, w: 30, h: 30 };\nconst yildiz = { x: 60, y: 110, w: 20, h: 20 };\nconst engel = { x: 200, y: 100, w: 30, h: 30 };\nconsole.log("Yıldız alındı mı?", carpisma(oyuncu, yildiz));\nconsole.log("Engele çarptı mı?", carpisma(oyuncu, engel));',
+          result: 'Yıldız alındı mı? true\nEngele çarptı mı? false'
+        },
+        {
+          label: 'Seviye Zorluk ve Hız Eğrisi',
+          desc: 'Her seviyede oyun hızını ve puan çarpanını dengeli artırır.',
+          code: 'for (let seviye = 1; seviye <= 4; seviye++) {\n  const hiz = 3 + seviye * 0.8;\n  const puan = seviye * 10;\n  console.log(`Seviye ${seviye} -> Hız: ${hiz.toFixed(1)}, Yıldız: +${puan}`);\n}',
+          result: 'Seviye 1 -> Hız: 3.8, Yıldız: +10\nSeviye 2 -> Hız: 4.6, Yıldız: +20\nSeviye 3 -> Hız: 5.4, Yıldız: +30\nSeviye 4 -> Hız: 6.2, Yıldız: +40'
+        }
+      ],
+      task: 'AABB çarpışma fonksiyonunu kullanarak `oyuncu = { x: 50, y: 50, w: 30, h: 30 }` ile `hedef = { x: 70, y: 60, w: 20, h: 20 }` çarpışıyorsa `"Puan +10"`, değilse `"Devam"` yazdır.',
+      starter: 'function carpisma(a, b) {\n  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;\n}\nconst oyuncu = { x: 50, y: 50, w: 30, h: 30 };\nconst hedef = { x: 120, y: 60, w: 20, h: 20 };\nconsole.log(carpisma(oyuncu, hedef) ? "Puan +10" : "Devam");',
+      solution: 'function carpisma(a, b) {\n  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;\n}\nconst oyuncu = { x: 50, y: 50, w: 30, h: 30 };\nconst hedef = { x: 70, y: 60, w: 20, h: 20 };\nconsole.log(carpisma(oyuncu, hedef) ? "Puan +10" : "Devam");',
+      hint: 'hedef.x değerini 70 yap.',
+      check: { output: 'Puan +10', pattern: ['carpisma\\('] }
+    })
+  ], [
+    { q: 'Claude Opus’un film üretimindeki gerçek ve doğru kullanım biçimi hangisidir?', opts: ['Doğrudan kameradan ham film çeker', 'Senaryo kırılımı, shot-list JSON, video üreteci prompt’ları ve FFmpeg/Blender kurgu kodu üretir', 'Yalnızca MP3 ses dosyası sıkıştırır', 'İnternet olmadan uydu yayını yapar'], ans: 1, exp: 'Claude Opus bir video piksel üreticisi değildir; senaryo, sahne planı, Veo/Runway/Kling prompt orkestrasyonu ve kurgu/simülasyon kodu üretiminde öne çıkar.' },
+    { q: 'MCP (Model Context Protocol) ne işe yarar?', opts: ['CSS renklerini sıkıştırır', 'Yapay zekâ ajanlarını araçlara, veritabanlarına ve servislere ortak bir standartla bağlar', 'Sadece 3B yazıcıları çalıştırır', 'Parolaları düz metin saklar'], ans: 1, exp: 'MCP, farklı yapay zekâ modellerinin harici araçları ve veri kaynaklarını tek bir açık protokolle güvenli biçimde kullanmasını sağlar.' },
+    { q: 'Yapay zekâ destekli 2B oyunlarda iki dikdörtgenin çakışmasını kontrol eden temel yöntem hangisidir?', opts: ['SQL JOIN', 'AABB çarpışma testi', 'DNS çözümleme', 'CSS Flexbox'], ans: 1, exp: 'AABB (Axis-Aligned Bounding Box) iki kutunun X ve Y sınırlarının kesişip kesişmediğini hızlıca test eder.' },
+    { q: 'Yapısal prompt tasarımında çıktının yazılımda güvenle kullanılabilmesi için hangi özellik eklenir?', opts: ['Rastgele emojiler', 'Kesin JSON şema alanları ve kısıtlar', 'Sadece tek kelimelik istek', 'Büyük harfle bağırmak'], ans: 1, exp: 'Rol, bağlam, kısıt ve beklenen JSON şemasını açıkça belirtmek tutarlı ve ayrıştırılabilir yanıtlar üretir.' },
+    { q: '2026 itibarıyla doğal ses eşlikli yüksek gerçekçilikte video üretimi ve referans görsel desteği sunan uzman araçlara hangisi örnektir?', opts: ['Google Veo 3.1 / Kling / Runway Gen-4', 'SQLite', 'Notepad', 'DNSSEC'], ans: 0, exp: 'Video karelerini ve hareket fiziğini doğrudan üreten uzman araçlar Google Veo 3.1, Kling ve Runway Gen-4 gibi video modelleridir.' }
+  ]);
+
+  /* ===================== JAVA: +1 ders ===================== */
+  add('java', [
+    L({
+      title: 'Koşullu İndirim ve Sipariş Hesabı',
+      theory: 'Gerçek Java uygulamalarında değişkenler, aritmetik ve if/else koşulları birlikte çalışır. Örneğin sepet tutarı 200 TL ve üzerindeyse 30 TL indirim uygulanır, altındaysa normal tutar ödenir.',
+      points: [
+        'Önce ara değişkenle koşullu değeri hesapla, sonra tek bir `System.out.println` ile yazdır.',
+        'Sınır değerleri (`>= 200`) net belirlemek hatalı indirimleri önler.'
+      ],
+      tip: 'Finansal hesaplarda gerçek Java projelerinde kayan nokta yuvarlama hatasını önlemek için `BigDecimal` sınıfı kullanılır.',
+      examples: [
+        {
+          label: 'Sepet İndirimi',
+          desc: '250 TL sepete 30 TL indirim uygular.',
+          code: 'int sepet = 250;\nif (sepet >= 200) {\n  System.out.println(sepet - 30);\n} else {\n  System.out.println(sepet);\n}',
+          result: '220'
+        }
+      ],
+      task: 'int sepet = 300 için tutar 200 ve üzeriyse 50 TL indirim düşerek ödenecek tutarı (250) yazdır.',
+      starter: 'int sepet = 300;\nif (sepet >= 200) {\n  System.out.println(sepet - 20);\n} else {\n  System.out.println(sepet);\n}',
+      solution: 'int sepet = 300;\nif (sepet >= 200) {\n  System.out.println(sepet - 50);\n} else {\n  System.out.println(sepet);\n}',
+      hint: 'sepet - 50 yap.',
+      check: { output: '250', pattern: ['\\bif\\s*\\('] }
+    })
+  ], [
+    { q: 'Java’da 200 ve üzeri tutarları kapsayan doğru koşul ifadesi hangisidir?', opts: ['sepet > 200', 'sepet >= 200', 'sepet == 200', 'sepet <= 200'], ans: 1, exp: '>= operatörü 200 değerini de koşula dahil eder.' }
+  ]);
+
+  /* ===================== KOTLIN: +1 ders ===================== */
+  add('kotlin', [
+    L({
+      title: 'Aralıklarla Bonus ve Toplam Hesabı',
+      theory: 'Kotlin’de for (i in 1..N) döngüsü, var sayaç değişkeni ve if koşulunu birleştirerek oyun skoru, seri bonusu veya çift sayı toplamı gibi pratik algoritmalar çok az satırla yazılabilir.',
+      points: [
+        '`for (i in 1..6)` 1’den 6’ya kadar tüm sayıları gezer.',
+        'Döngü içinde `if (i % 2 == 0)` ile yalnızca çift sayılar seçilebilir.'
+      ],
+      tip: 'Kotlin’de büyük veri listelerinde döngü yerine `(1..10).filter { it % 2 == 0 }.sum()` gibi fonksiyonel zincirler de sık kullanılır.',
+      examples: [
+        {
+          label: '1..6 Arası Çiftlerin Toplamı',
+          desc: '2 + 4 + 6 = 12 hesabını yapar.',
+          code: 'var top = 0\nfor (i in 1..6) {\n  if (i % 2 == 0) {\n    top = top + i\n  }\n}\nprintln(top)',
+          result: '12'
+        }
+      ],
+      task: '1..10 aralığındaki çift sayıların toplamını hesaplayıp ekrana yazdır (30).',
+      starter: 'var top = 0\nfor (i in 1..6) {\n  if (i % 2 == 0) {\n    top = top + i\n  }\n}\nprintln(top)',
+      solution: 'var top = 0\nfor (i in 1..10) {\n  if (i % 2 == 0) {\n    top = top + i\n  }\n}\nprintln(top)',
+      hint: '1..6 yerine 1..10 yap.',
+      check: { output: '30', pattern: ['1\\.\\.10', '\\bif\\s*\\('] }
+    })
+  ], [
+    { q: 'Kotlin’de 1..10 aralığında kaç tane çift sayı vardır?', opts: ['4', '5', '6', '10'], ans: 1, exp: '2, 4, 6, 8 ve 10 olmak üzere 5 çift sayı vardır ve toplamları 30’dur.' }
+  ]);
 })();
