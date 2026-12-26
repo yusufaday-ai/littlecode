@@ -836,18 +836,31 @@
 
       function renderFilmUI() {
         const total = curFilm.scenes.reduce((t, s) => t + s.dur, 0);
-        document.getElementById('sceneList').innerHTML = curFilm.scenes.map((s, i) =>
-          '<div class="scene-item' + (i === filmIdx ? ' playing' : '') + '"><div><strong>Sahne ' + (i + 1) + ' (' + s.dur + 's) • ' + s.cam + '</strong><br><small class="muted">' + s.act + ' — "' + s.sub + '"</small></div>' +
-          '<button type="button" class="btn sm" data-del-sc="' + i + '">Sil</button></div>'
-        ).join('');
-        document.querySelectorAll('[data-del-sc]').forEach(b => {
-          b.onclick = () => {
+        const listEl = document.getElementById('sceneList');
+        listEl.replaceChildren();
+        curFilm.scenes.forEach((s, i) => {
+          const item = document.createElement('div');
+          item.className = 'scene-item' + (i === filmIdx ? ' playing' : '');
+          const info = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = 'Sahne ' + (i + 1) + ' (' + s.dur + 's) • ' + s.cam;
+          const desc = document.createElement('small');
+          desc.className = 'muted';
+          desc.textContent = s.act + ' — "' + s.sub + '"';
+          info.append(title, document.createElement('br'), desc);
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn sm';
+          delBtn.textContent = 'Sil';
+          delBtn.onclick = () => {
             if (curFilm.scenes.length <= 1) return;
-            curFilm.scenes.splice(Number(b.dataset.delSc), 1);
+            curFilm.scenes.splice(i, 1);
             filmIdx = Math.min(filmIdx, curFilm.scenes.length - 1);
             filmElapsed = 0;
             renderFilmUI();
           };
+          item.append(info, delBtn);
+          listEl.appendChild(item);
         });
 
         const prompts = curFilm.scenes.map((s, i) =>
