@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="LittleCode CircuitLab — Türkçe ESP32 ve Arduino Uno sanal elektronik laboratuvarı"><title>LittleCode CircuitLab | ESP32 &amp; Arduino Uno</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brand-icon">⌁</div><div><strong>LittleCode<span>.</span></strong><small>CircuitLab 2.1</small></div></div>
+  <div class="divider"></div><div class="project"><input id="projectName" aria-label="Proje adı" value="ESP32 — LED Blink"><span id="saveState">● Kaydedildi</span></div>
+  <div class="top-actions"><a class="btn" href="../index.html" style="text-decoration:none">LittleCode derslerine dön</a><button id="newProject" class="btn">＋ Yeni</button><button id="saveProject" class="btn" title="Tarayıcıya kaydet">▣ Kaydet</button><button id="downloadProject" class="btn" title="Proje dosyasını indir">↓ Dışa aktar</button><button id="importProject" class="btn">↑ Aç</button><button id="theme" class="icon-btn" title="Temayı değiştir" aria-label="Tema">☀</button><button id="help" class="icon-btn" title="Yardım" aria-label="Yardım">?</button></div>
+</header>
+<div class="toolbar">
+ <div class="toolgroup"><button id="run" class="run"><span>▶</span> Simülasyonu başlat</button><button id="stop" class="stop" disabled>■ Durdur</button><button id="reset" class="icon-btn" title="Simülasyonu sıfırla">↻</button></div>
+ <span class="barsep"></span><div class="toolgroup"><button id="selectTool" class="tool active" title="Seç ve taşı">↖ <span>Seç</span></button><button id="wireTool" class="tool" title="Pinleri bağla">⌁ <span>Kablo</span></button><label class="color-control" title="Kablo rengi"><input id="wireColor" type="color" value="#20c997"></label><button id="deleteTool" class="tool" title="Seçili parçayı sil">⌫</button><button id="undo" class="tool" title="Geri al">↶</button><button id="redo" class="tool" title="Yinele">↷</button><button id="rotateTool" class="tool" title="Seçili elemanı 90° döndür (R)">⟳</button></div>
+ <span class="barsep"></span><div class="sim-status"><span class="status-dot" id="statusDot"></span><span id="status">Hazır</span><span id="elapsed">00:00.0</span></div>
+ <div class="toolbar-end"><button class="btn" id="exampleBtn">▤ Hazır deneyler</button><button class="btn" id="checkBtn">✓ Devreyi kontrol et</button><button class="btn" id="measureBtn">⌁ Ölçüm</button><button class="btn" id="lessonBtn">▣ Görevler</button></div>
+</div>
+<main class="layout">
+<aside class="library panel">
+  <div class="panel-heading"><div><h2>Bileşenler</h2><span>Devrene ekle veya sürükle</span></div><span class="count" id="libraryCount"></span></div>
+  <div class="search"><span>⌕</span><input id="search" placeholder="Bileşen ara..." aria-label="Bileşen ara"></div>
+  <div class="filters" id="filters"></div>
+  <div id="parts" class="parts"></div>
+  <div class="library-foot"><span class="status-dot blue"></span> Eğitim modu <button id="guideBtn">Kullanım rehberi</button></div>
+</aside>
+<section class="workspace panel">
+  <div class="canvas-head"><div class="canvas-title"><span class="canvas-icon">▧</span> <strong>Devre alanı</strong><span id="circuitCount" class="subtle"></span></div><div><button id="gridBtn" class="icon-btn" title="Izgara göster/gizle">▦</button><button id="fitBtn" class="icon-btn" title="Devreye sığdır">⛶</button><button id="clearBtn" class="icon-btn" title="Devreyi temizle">⌫</button></div></div>
+  <div id="canvasWrap" class="canvas-wrap"><canvas id="circuit" aria-label="Devre çalışma alanı"></canvas><div class="canvas-overlay"><div class="board-pill"><span class="board-dot"></span> <select id="boardSelect" aria-label="Kontrol kartı"><option value="esp">ESP32 DevKit V1</option><option value="uno">Arduino Uno R3</option></select> <span id="boardDetail" class="subtle">· 3.3 V · 12 bit ADC</span></div><div id="canvasHint" class="canvas-hint">Bir parçayı seçin veya pinlere tıklayarak kablo bağlayın.</div></div><div class="zoom"><button id="zoomOut" title="Uzaklaştır">−</button><span id="zoomLabel">100%</span><button id="zoomIn" title="Yakınlaştır">＋</button></div><div id="toast" class="toast"></div></div>
+  <div class="properties" id="properties"></div>
+  <div class="workspace-footer"><span><span class="status-dot blue"></span> DC + GPIO eğitim simülasyonu</span><span>Yakınlaştır: Ctrl + tekerlek · Taşı: sürükle</span></div>
+</section>
+<aside class="code-panel panel">
+  <div class="panel-heading code-heading"><div><h2>Kod editörü</h2><span id="editorBoard">Arduino C++ · ESP32</span></div><button id="codeHelp" class="icon-btn" title="Desteklenen komutlar">ⓘ</button></div>
+  <div class="editor-tabs"><button class="file-tab active"><span class="code-file">C++</span> sketch.ino</button><button id="copyCode" class="icon-btn" title="Kodu kopyala">▣</button><button id="formatCode" class="icon-btn" title="Kodu girintile">≡</button><button id="validateCode" class="icon-btn" title="Kodu derleme öncesi denetle">✓</button></div>
+  <div class="editor-wrap"><div class="numbers" id="numbers"></div><pre class="highlight" id="highlight" aria-hidden="true"></pre><textarea id="code" spellcheck="false" aria-label="Arduino kod editörü"></textarea></div>
+  <div class="editor-footer"><span id="lineStatus">Satır 1, Sütun 1</span><span id="editorDiagnostic">C++ eğitim motoru</span></div>
+  <div class="monitor-title"><div><span class="terminal-icon">▰</span> <strong>Seri monitör</strong><button id="plotBtn" class="icon-btn" title="Seri grafik">∿</button></div><div><select id="baud" aria-label="Baud hızı"><option>115200</option><option>9600</option><option>57600</option></select><button class="icon-btn" id="clearConsole" title="Monitörü temizle">⌫</button></div></div>
+  <div class="console" id="console" aria-live="polite"><div class="console-muted">Simülasyon çıktıları burada görünecek.</div></div>
+  <div class="console-input"><input id="serialInput" placeholder="Seri porta veri gönder..." aria-label="Seri giriş"><button id="serialSend" class="btn">Gönder</button></div>
+</aside>
+</main>
+<dialog id="modal"><div class="modal-head"><h2 id="modalTitle"></h2><button id="closeModal" class="icon-btn" aria-label="Kapat">×</button></div><div id="modalBody"></div></dialog>
+<input type="file" id="fileInput" accept=".json" hidden>
+<script src="engine.js"></script><script src="electrical.js"></script><script src="app.js"></script>
+</body></html>
