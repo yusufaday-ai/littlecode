@@ -1941,3 +1941,304 @@ html[data-theme="dark"] .lesson-sidebar .lesson-tab-quiz{background:#152c36;colo
 .top-search-wrap{max-width:210px}
 @media(max-width:1080px){.kademe-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.kademe-grid{grid-template-columns:1fr}}
+
+
+/* =====================================================================
+   CHATGPT LITTLECODE DESIGN SYSTEM (Inter + Mor/Lavanta Ferah Tema)
+   ===================================================================== */
+@font-face{font-family:Inter;src:url(inter-latin-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Inter;src:url(inter-latin-ext-wght-normal.woff2) format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0100-024F,U+1E00-1EFF}
+
+:root{
+  --bg:#f8f9fd;
+  --surface:#ffffff;
+  --surface-2:#f6f7fc;
+  --ink:#1a203a;
+  --muted:#646d85;
+  --line:#e2e5ef;
+  --accent:#6845e5;
+  --accent-dark:#5737d6;
+  --accent-soft:#f0ecff;
+  --editor:#1d233d;
+  --top-h:72px;
+}
+html[data-theme="dark"]{
+  --bg:#151725;
+  --surface:#22243a;
+  --surface-2:#292c43;
+  --ink:#f0effb;
+  --muted:#b3bad0;
+  --line:#36394e;
+  --accent:#b39dff;
+  --accent-dark:#9378f5;
+  --accent-soft:#30274d;
+  --editor:#171d32;
+}
+
+body{
+  background:var(--bg)!important;
+  color:var(--ink)!important;
+  font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif!important;
+}
+h1,h2,h3{letter-spacing:-.035em}
+
+/* Üst Gezinme Çubuğu — Temiz Beyaz + Mor Marka + Mor Aktif Alt Çizgi */
+.top{
+  background:rgba(255,255,255,.97)!important;
+  border-bottom:1px solid var(--line)!important;
+  box-shadow:none!important;
+}
+html[data-theme="dark"] .top{
+  background:rgba(34,36,58,.96)!important;
+  border-bottom-color:var(--line)!important;
+}
+.top-inner{max-width:1360px!important;padding:0 16px!important;gap:8px!important}
+.brand-svg{width:34px;height:34px;border-radius:10px;display:block;flex-shrink:0}
+.top-brand{gap:9px!important;padding:4px 4px!important;text-decoration:none!important}
+.top-brand-text b{font-size:1.34rem!important;font-weight:800!important;letter-spacing:-1px!important;color:#191b35!important}
+.top-brand-text b span{color:#6845e5!important}
+html[data-theme="dark"] .top-brand-text b{color:#f0effb!important}
+html[data-theme="dark"] .top-brand-text b span{color:#b39dff!important}
+
+.top-nav{height:100%;align-items:stretch!important;gap:2px!important}
+.top-nav-btn{
+  position:relative;border-radius:0!important;background:transparent!important;
+  color:#565d75!important;font-weight:600!important;font-size:.86rem!important;
+  padding:0 7px!important;height:100%;display:inline-flex;align-items:center;
+}
+.top-search-wrap{flex:0 1 168px!important;max-width:168px!important;min-width:120px!important}
+.header-actions{gap:6px!important}
+.header-actions .soft span{display:none!important}
+.top-nav-btn:hover,.top-nav-btn.active{color:var(--accent)!important;background:transparent!important}
+.top-nav-btn.active{font-weight:700!important}
+.top-nav-btn.active::after{
+  content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;
+  border-radius:4px 4px 0 0;background:var(--accent);
+}
+html[data-theme="dark"] .top-nav-btn{color:var(--muted)!important}
+html[data-theme="dark"] .top-nav-btn:hover,html[data-theme="dark"] .top-nav-btn.active{color:var(--accent)!important}
+
+.primary{background:#6845e5!important;color:#fff!important;border-color:#6845e5!important;border-radius:11px!important}
+.primary:hover{background:#5737d6!important;border-color:#5737d6!important}
+html[data-theme="dark"] .primary{background:#7351db!important;border-color:#8c72ee!important;color:#fff!important}
+html[data-theme="dark"] .primary:hover{background:#6444cb!important}
+.secondary,.soft{
+  background:var(--surface)!important;border:1px solid var(--line)!important;
+  color:var(--ink)!important;border-radius:11px!important;
+}
+.secondary:hover,.soft:hover{background:var(--accent-soft)!important;color:var(--accent)!important;border-color:#c9c0ff!important}
+.xp{background:#fff3de!important;color:#99560e!important;border:1px solid #f7dfb4!important;border-radius:11px!important}
+html[data-theme="dark"] .xp{background:#48341f!important;color:#ffd18a!important;border-color:#6b4f2b!important}
+
+body[data-view="home"] #content,
+body[data-view="lesson"] #content,
+body[data-view="quiz"] #content,
+#mContent,
+#kContent{max-width:1240px!important;padding:28px 24px 56px!important}
+
+/* ==================== ANA SAYFA CHATGPT BANNER (3B LAPTOP + LAVANTA) ==================== */
+.cg-banner{
+  border-radius:24px;
+  background:linear-gradient(107deg,#efeefe 0%,#ebe8ff 48%,#e1dcff 100%);
+  border:1px solid #e2dcfb;
+  display:flex;align-items:center;position:relative;isolation:isolate;
+  overflow:hidden;min-height:262px;margin-bottom:28px;
+}
+.cg-banner::before{
+  content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(153,132,238,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(153,132,238,.14) 1px,transparent 1px);
+  background-size:35px 35px;
+  mask-image:linear-gradient(90deg,transparent 28%,#000);
+  -webkit-mask-image:linear-gradient(90deg,transparent 28%,#000);
+  z-index:-2;
+}
+.cg-banner-intro{padding:36px 4%;width:58%;position:relative;z-index:2}
+.cg-banner-intro h1{
+  font-size:clamp(2.15rem,3.2vw,3.05rem);font-weight:800;letter-spacing:-.05em;
+  line-height:1.1;color:#191c3d;margin:0;
+}
+.cg-banner-intro p{
+  font-size:1.05rem;letter-spacing:-.015em;color:#555b79;margin:12px 0 22px;
+}
+.cg-banner-intro strong{font-weight:700;color:#5939c9}
+.cg-banner-search{
+  display:flex;align-items:center;gap:12px;
+  width:min(460px,100%);height:52px;padding:0 14px 0 18px;
+  background:#fff;border:1px solid #dedcf3;border-radius:14px;
+  box-shadow:0 4px 12px rgba(67,51,160,.06);color:#797f98;cursor:text;
+}
+.cg-banner-search:focus-within{border-color:#6845e5;box-shadow:0 0 0 3px rgba(104,69,229,.14)}
+.cg-banner-search input{width:100%;border:0;outline:none;background:transparent;font-size:.96rem;color:#1a203a;min-width:0}
+.cg-banner-search input::placeholder{color:#858aa1}
+.cg-banner-search kbd{
+  font:600 .85rem Inter,sans-serif;border:1px solid #e3e5ed;background:#f9fafd;
+  border-radius:6px;padding:3px 8px;color:#80869d;
+}
+.cg-banner-circuit{
+  display:flex;align-items:center;gap:12px;margin-top:14px;padding:11px 15px;
+  border:1px solid #dedcf3;border-radius:13px;text-decoration:none;
+  background:#fff;color:#1a203a;max-width:420px;
+  box-shadow:0 2px 8px rgba(67,51,160,.04);transition:border-color .15s ease,transform .15s ease;
+}
+.cg-banner-circuit:hover{border-color:#6845e5;transform:translateY(-1px)}
+.cg-circuit-ico{
+  width:34px;height:34px;border-radius:9px;background:#f0ecff;color:#6845e5;
+  display:grid;place-items:center;flex-shrink:0;
+}
+.cg-circuit-ico svg{width:20px;height:20px}
+.cg-banner-circuit span:nth-child(2){flex:1;display:grid;gap:1px}
+.cg-banner-circuit b{font-size:.95rem;color:#1a203a}
+.cg-banner-circuit small{font-size:.82rem;color:#646d85}
+.cg-circuit-go{font-size:20px;color:#858aa1;font-weight:700}
+
+.cg-banner-art{
+  width:47%;position:absolute;right:1.5%;top:0;bottom:0;z-index:1;
+  display:grid;place-items:center;pointer-events:none;
+}
+.cg-banner-art img{
+  width:100%;height:96%;object-fit:contain;
+  filter:drop-shadow(0 12px 16px rgba(80,64,163,.18));
+}
+
+html[data-theme="dark"] .cg-banner{
+  background:linear-gradient(115deg,#2a2344 0%,#30264c 55%,#3c2e5e 100%);
+  border-color:#453969;
+}
+html[data-theme="dark"] .cg-banner-intro h1{color:#f0effb}
+html[data-theme="dark"] .cg-banner-intro p{color:#b9c0d8}
+html[data-theme="dark"] .cg-banner-intro strong{color:#cbbdff}
+html[data-theme="dark"] .cg-banner-search,
+html[data-theme="dark"] .cg-banner-circuit{background:#1c2033;border-color:#3a3e58;color:#f0effb}
+html[data-theme="dark"] .cg-banner-search input{color:#f0effb}
+html[data-theme="dark"] .cg-banner-search kbd{background:#282c44;border-color:#3d415c;color:#b3bad0}
+html[data-theme="dark"] .cg-banner-circuit b{color:#f0effb}
+html[data-theme="dark"] .cg-banner-circuit small{color:#b3bad0}
+html[data-theme="dark"] .cg-circuit-ico{background:#30274d;color:#b39dff}
+
+/* ==================== ÖĞRENME PANOSU (4 METRİK + DEVAM ET ŞERİDİ) ==================== */
+.cg-learning-overview{margin:0 0 26px;display:grid;gap:12px}
+.cg-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.cg-metric{
+  display:flex;align-items:center;gap:12px;padding:16px 15px;text-align:left;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;color:var(--ink);
+  box-shadow:0 2px 8px rgba(33,41,94,.03);transition:border-color .15s ease,transform .14s ease;
+}
+.cg-metric:hover{border-color:#c9c0ff;transform:translateY(-1px)}
+.cg-mico{
+  width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+  font-size:19px;font-weight:800;flex-shrink:0;
+}
+.cg-mico.m-xp{background:#fff1d9;color:#9b5b0b}
+.cg-mico.m-streak{background:#ffe8e2;color:#af4e31}
+.cg-mico.m-badges{background:#eee8ff;color:#6d45d7}
+.cg-mico.m-done{background:#e2f5ec;color:#087556}
+.cg-metric b{display:block;font-size:1.08rem;line-height:1.25;color:var(--ink)}
+.cg-metric small{display:block;color:var(--muted);font-size:.82rem;margin-top:3px}
+.cg-resume{
+  display:flex;align-items:center;gap:14px;padding:13px 16px;
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+}
+.cg-resume-txt{flex:1;min-width:0}
+.cg-resume-txt small{display:block;font-size:.73rem;font-weight:800;letter-spacing:.05em;color:var(--muted)}
+.cg-resume-txt b{display:block;font-size:.98rem;margin-top:2px;color:var(--ink)}
+
+html[data-theme="dark"] .cg-mico.m-xp{background:#48341f;color:#ffd18a}
+html[data-theme="dark"] .cg-mico.m-streak{background:#4c2e32;color:#ffbb9f}
+html[data-theme="dark"] .cg-mico.m-badges{background:#42335c;color:#d4c2ff}
+html[data-theme="dark"] .cg-mico.m-done{background:#21483a;color:#a2efcb}
+
+/* ==================== KARTLAR, FİLTRELER VE DERS EKRANI (CHATGPT STİLİ) ==================== */
+.track-card,.pro-feature-card,.kademe-card,.m-course-card,.panel{
+  border-radius:19px!important;
+  border-color:var(--line)!important;
+  background:var(--surface)!important;
+  box-shadow:0 3px 9px rgba(33,41,94,.035)!important;
+}
+.track-card:hover,.pro-feature-card:hover,.m-course-card:hover{
+  border-color:#c9c0ff!important;
+  box-shadow:0 10px 26px rgba(41,33,90,.08)!important;
+}
+.pro-feature-card::before,.m-course-card::before{height:3px!important;opacity:.85}
+.pro-feature-badge{background:var(--accent-soft)!important;color:var(--accent)!important}
+.pro-feature-go{color:var(--accent)!important}
+.pill,.section-kicker{color:var(--accent)!important}
+.section-head .pill{background:var(--accent-soft)!important;border-color:#ded7fb!important}
+html[data-theme="dark"] .section-head .pill{border-color:#4b3d7a!important}
+
+/* Kategori Filtre Hapları */
+.tracks-toolbar{background:transparent!important;border:0!important;padding:6px 0 14px!important;box-shadow:none!important}
+.filter-pill{
+  border-radius:50px!important;padding:9px 17px!important;
+  background:var(--surface)!important;border:1px solid var(--line)!important;
+  color:#535b74!important;font-weight:600!important;
+}
+.filter-pill:hover{color:var(--accent)!important;border-color:#b6aaec!important}
+.filter-pill.active{
+  background:#6845e5!important;border-color:#6845e5!important;color:#fff!important;
+  box-shadow:0 3px 10px rgba(104,69,229,.22)!important;
+}
+.filter-pill.active .filter-cnt{background:rgba(255,255,255,.22)!important;color:#fff!important}
+html[data-theme="dark"] .filter-pill{color:#d8dcf0!important}
+html[data-theme="dark"] .filter-pill.active{background:#7351db!important;border-color:#8c72ee!important;color:#fff!important}
+
+/* Ders & Mesleki Dersler Hero'su — Açık Lavanta */
+.hero{
+  background:linear-gradient(108deg,#eeebff 0%,#e6e0fb 100%)!important;
+  border:1px solid #dfd7fb!important;border-radius:20px!important;
+  color:var(--ink)!important;
+}
+.hero h1{color:#191c3d!important}
+.hero p{color:#535b77!important}
+.hero .eyebrow{display:inline-flex!important;width:fit-content!important;color:#6845e5!important;background:rgba(255,255,255,.72)!important;border-color:#d8cdfd!important;padding:4px 10px!important;border-radius:999px!important}
+.hero .hero-badge{background:rgba(255,255,255,.78)!important;border-color:#dcd4fb!important;color:#1a203a!important}
+.hero .hero-badge strong{color:#6845e5!important}
+.hero .hero-dash{background:rgba(255,255,255,.85)!important;border-color:#dcd4fb!important;color:#1a203a!important}
+.hero .hero-dash-summary strong,.hero .ring-val{color:#191c3d!important}
+.hero .hero-dash-summary small,.hero .dash-kicker{color:#535b77!important}
+.hero .hero-cta-primary{background:#6845e5!important;color:#fff!important}
+.hero .hero-cta-ghost{background:#fff!important;color:#1a203a!important;border:1px solid #d8cdfd!important}
+.hero .ring-fg{stroke:#6845e5!important}
+.hero .ring-bg{stroke:#dfd8fa!important}
+.step{background:var(--accent-soft)!important;color:var(--accent)!important}
+.bar{background:#e3dff8!important}
+.bar span,.mini-progress span{background:var(--accent)!important}
+
+html[data-theme="dark"] .hero{
+  background:linear-gradient(110deg,#2d2546 0%,#392e57 100%)!important;
+  border-color:#4b3c70!important;
+}
+html[data-theme="dark"] .hero h1{color:#f0effb!important}
+html[data-theme="dark"] .hero p,html[data-theme="dark"] .hero .hero-dash-summary small{color:#b8bfd6!important}
+html[data-theme="dark"] .hero .eyebrow{color:#cbbdff!important;background:rgba(21,23,37,.45)!important;border-color:#51427c!important}
+html[data-theme="dark"] .hero .hero-badge,
+html[data-theme="dark"] .hero .hero-dash{background:rgba(24,27,44,.75)!important;border-color:#4b3d73!important;color:#f0effb!important}
+html[data-theme="dark"] .hero .hero-dash-summary strong,html[data-theme="dark"] .hero .ring-val{color:#f0effb!important}
+html[data-theme="dark"] .hero .hero-cta-ghost{background:#282b40!important;color:#eef0fb!important;border-color:#454967!important}
+
+/* Sol Dikey Ders Akışı — Lavanta Vurgu */
+.lesson-sidebar .lesson-tab.active{
+  background:#eeeaff!important;color:#5436c4!important;border-color:#d8cdfd!important;
+}
+.lesson-sidebar .lesson-tab.active .lesson-number{background:#6845e5!important;color:#fff!important}
+.lesson-sidebar .lesson-tab.active .lesson-state{color:#6845e5!important}
+html[data-theme="dark"] .lesson-sidebar .lesson-tab.active{
+  background:#3b305f!important;color:#e3d9ff!important;border-color:#655494!important;
+}
+html[data-theme="dark"] .lesson-sidebar .lesson-tab.active .lesson-number{background:#b39dff!important;color:#211539!important}
+
+/* Duyarlı Banner ve Metrikler */
+@media(max-width:980px){
+  .cg-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cg-banner-intro{width:64%}
+  .cg-banner-art{width:42%}
+}
+@media(max-width:680px){
+  .cg-banner{min-height:0;border-radius:18px}
+  .cg-banner-intro{width:100%;padding:24px 18px}
+  .cg-banner-intro h1{max-width:68%;font-size:1.75rem}
+  .cg-banner-intro p{width:66%;font-size:.92rem;margin:10px 0 16px}
+  .cg-banner-art{top:8px;right:-6px;bottom:auto;height:135px;width:42%}
+  .cg-banner-search kbd{display:none}
+  .cg-resume{flex-wrap:wrap}
+  .cg-resume .primary{width:100%}
+}

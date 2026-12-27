@@ -620,54 +620,70 @@ function home() {
       '<button type="button" class="soft drawer-trigger-btn" id="openDrawerFromHome">☰ Tüm Menü</button>' +
     '</div>';
 
-  $('content').innerHTML =
-    '<section class="hero home-hero">' +
-      '<div class="home-hero-grid">' +
-        '<div class="hero-main">' +
-          '<div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>littlecode.com.tr • Etkileşimli Kodlama Akademisi</div>' +
-          '<h1>Kod Yazarak Öğren,<br>Gerçek Projeler Üret</h1>' +
-          '<p>Web geliştirmeden Python’a, Arduino ve ESP32’den SQL, Yapay Zekâ ve 3B tasarıma kadar tüm konular; ayrıntılı anlatımlar, çoklu örnekler, canlı editör ve açıklamalı testlerle tek yerde.</p>' +
-          '<div class="hero-actions">' +
-            '<button type="button" class="hero-cta-primary" id="heroStartAction">' + (lastLesson ? 'Kaldığın Yerden Devam Et →' : 'İlk Derse Başla →') + '</button>' +
-            '<button type="button" class="hero-cta-ghost" id="heroExploreBtn">Atölyeleri Keşfet</button>' +
-            '<button type="button" class="hero-cta-ghost" id="heroProBtn">Pro Stüdyolar</button>' +
-          '</div>' +
-          '<div class="hero-badges">' +
-            '<span class="hero-badge"><strong>' + modules.length + '</strong> Atölye + 4 Pro</span>' +
-            '<span class="hero-badge"><strong>' + st.totalLessons + '</strong> Eksiksiz Ders</span>' +
-            '<span class="hero-badge"><strong>' + st.totalExamples + '+</strong> Canlı Örnek</span>' +
-            '<span class="hero-badge"><strong>' + st.totalQuiz + '</strong> Test Sorusu</span>' +
-          '</div>' +
-        '</div>' +
-        '<div class="hero-dash" aria-label="Öğrenme özeti">' +
-          '<div class="hero-dash-top">' +
-            '<div class="ring-wrap" role="img" aria-label="Genel tamamlanma yüzdesi ' + pct + '">' +
-              '<svg viewBox="0 0 72 72" width="72" height="72" aria-hidden="true">' +
-                '<circle class="ring-bg" cx="36" cy="36" r="30"></circle>' +
-                '<circle class="ring-fg" cx="36" cy="36" r="30" stroke-dasharray="' + ringC.toFixed(1) + '" stroke-dashoffset="' + ringOffset.toFixed(1) + '"></circle>' +
-              '</svg>' +
-              '<span class="ring-val">%' + pct + '</span>' +
-            '</div>' +
-            '<div class="hero-dash-summary">' +
-              '<span class="dash-kicker">Öğrenme Panon</span>' +
-              '<strong>' + st.doneCount + ' / ' + st.totalLessons + ' ders</strong>' +
-              '<small>' + st.quizCorrect + ' / ' + st.totalQuiz + ' test sorusu doğru</small>' +
-            '</div>' +
-          '</div>' +
-          '<div class="home-chips hero-dash-chips">' +
-            '<button type="button" class="home-chip" id="chipStreak"><span aria-hidden="true">🔥</span><b>' + streak() + '</b><small>Gün Seri</small></button>' +
-            '<button type="button" class="home-chip" id="chipBadges"><span aria-hidden="true">🏅</span><b>' + earned + '/' + badgeDefs.length + '</b><small>Rozet</small></button>' +
-            '<span class="home-chip static"><span aria-hidden="true">⚡</span><b>' + st.xp + '</b><small>Toplam XP</small></span>' +
-          '</div>' +
-          continueHtml +
-        '</div>' +
+  const continueStripHtml = lastLesson
+    ? '<div class="cg-resume">' +
+        moduleLogo(modules[lastMod]) +
+        '<div class="cg-resume-txt"><small>KALDIĞIN YERDEN DEVAM ET</small><b>' + esc(modules[lastMod].name) + ' · ' + esc(lastLesson.title) + '</b></div>' +
+        '<button type="button" class="primary" id="continueBtn">▶ Devam et</button>' +
+      '</div>'
+    : '<div class="cg-resume">' +
+        moduleLogo(modules[0]) +
+        '<div class="cg-resume-txt"><small>ÖNERİLEN İLK ADIM</small><b>' + esc(modules[0].name) + ' · ' + esc(modules[0].lessons[0].title) + '</b></div>' +
+        '<button type="button" class="primary" id="quickStartBtn">▶ Derse başla</button>' +
+      '</div>';
+
+  const learningOverviewHtml =
+    '<section class="cg-learning-overview" aria-label="Öğrenme panon">' +
+      '<div class="cg-metrics">' +
+        '<button type="button" class="cg-metric" id="mMetricXp"><span class="cg-mico m-xp" aria-hidden="true">⚡</span><span><b>' + st.xp + ' XP</b><small>Toplam puanın</small></span></button>' +
+        '<button type="button" class="cg-metric" id="chipStreak"><span class="cg-mico m-streak" aria-hidden="true">🔥</span><span><b>' + streak() + ' gün</b><small>Öğrenme serisi</small></span></button>' +
+        '<button type="button" class="cg-metric" id="chipBadges"><span class="cg-mico m-badges" aria-hidden="true">🏆</span><span><b>' + earned + ' / ' + badgeDefs.length + '</b><small>Başarı rozeti</small></span></button>' +
+        '<button type="button" class="cg-metric" id="mMetricDone"><span class="cg-mico m-done" aria-hidden="true">✓</span><span><b>' + st.doneCount + ' / ' + st.totalLessons + '</b><small>Tamamlanan ders</small></span></button>' +
       '</div>' +
+      continueStripHtml +
+    '</section>';
+
+  $('content').innerHTML =
+    '<section class="cg-banner">' +
+      '<div class="cg-banner-intro">' +
+        '<h1>Ders kataloğu</h1>' +
+        '<p>' + modules.length + ' farklı alanda <strong>' + st.totalLessons + ' uygulamalı ders</strong> ile öğren, dene ve üret.</p>' +
+        '<label class="cg-banner-search">' +
+          '<span class="cg-search-ico" aria-hidden="true">⌕</span>' +
+          '<input id="homeSearchInput" type="search" placeholder="Ders veya konu ara..." aria-label="Ders veya konu ara" autocomplete="off">' +
+          '<kbd>/</kbd>' +
+        '</label>' +
+        '<a class="cg-banner-circuit" href="circuit-lab/index.html">' +
+          '<span class="cg-circuit-ico" aria-hidden="true">' + VECTOR_ICON.esp + '</span>' +
+          '<span><b>Circuit Lab</b><small>ESP32 ve Arduino UNO · Devre kur, kodu çalıştır</small></span>' +
+          '<span class="cg-circuit-go" aria-hidden="true">›</span>' +
+        '</a>' +
+      '</div>' +
+      '<div class="cg-banner-art" aria-hidden="true"><img src="laptop-hd.webp" alt="" width="1774" height="887" fetchpriority="high"></div>' +
     '</section>' +
     kademeShowcaseHtml() +
-    proShowcaseHtml +
+    learningOverviewHtml +
     annsHtml +
+    proShowcaseHtml +
     filterBarHtml +
     catsHtml;
+
+  const hSearch = $('homeSearchInput');
+  if (hSearch) {
+    hSearch.oninput = () => {
+      const q = hSearch.value.trim().toLocaleLowerCase('tr');
+      document.querySelectorAll('.track-card').forEach(card => {
+        const txt = card.textContent.toLocaleLowerCase('tr');
+        card.hidden = Boolean(q && !txt.includes(q));
+      });
+      document.querySelectorAll('[data-cat-section]').forEach(sec => {
+        const vis = sec.querySelectorAll('.track-card:not([hidden])').length;
+        sec.hidden = vis === 0;
+      });
+    };
+  }
+  if ($('mMetricXp')) $('mMetricXp').onclick = () => overview(false);
+  if ($('mMetricDone')) $('mMetricDone').onclick = () => overview(false);
 
   document.querySelectorAll('[data-cat-filter]').forEach(btn => {
     btn.onclick = () => {
