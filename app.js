@@ -167,6 +167,41 @@ const PRO_PAGES = {
     ]
   }
 };
+const LOGO_FILE = {
+  html: 'html5', css: 'css3', js: 'javascript', python: 'python', arduino: 'arduino',
+  csharp: 'csharp', php: 'php', java: 'java', kotlin: 'kotlin', mobile: 'android',
+  sql: 'mysql', blender: 'blender', photoshop: 'photoshop'
+};
+const LOGO_BG = {
+  html: '#fff0e8', css: '#e6f2ff', js: '#fff5cb', python: '#e9f3ff', arduino: '#def8f6',
+  esp: '#e5f6f0', sql: '#e5f4fe', ai: '#eee8ff', csharp: '#f2eaff', php: '#eeefff',
+  java: '#feefeb', kotlin: '#f3ecff', mobile: '#e8f9ee', drawing: '#ecf3ff',
+  fusion: '#fff1dc', blender: '#fff2df', photoshop: '#e0effe'
+};
+const VECTOR_ICON = {
+  esp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',
+  ai: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/><path d="M9 10h6M9 14h6"/></svg>',
+  drawing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>',
+  fusion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'
+};
+function moduleLogo(a, cls = '') {
+  const id = a.id || '';
+  const bg = LOGO_BG[id] || a.color || '#e9f3ff';
+  const file = LOGO_FILE[id];
+  if (file) {
+    return '<span class="module-icon has-logo' + (cls ? ' ' + cls : '') + '" style="background:' + bg + '" aria-hidden="true"><img src="logos/' + file + '.svg" alt="" loading="lazy"></span>';
+  }
+  if (VECTOR_ICON[id]) {
+    return '<span class="module-icon has-logo has-vec' + (cls ? ' ' + cls : '') + '" style="background:' + bg + ';color:' + (a.color || '#087f70') + '" aria-hidden="true">' + VECTOR_ICON[id] + '</span>';
+  }
+  return '<span class="module-icon' + (cls ? ' ' + cls : '') + '" style="background:' + a.color + '">' + esc(a.icon) + '</span>';
+}
+function proLogo(key, cls = '') {
+  const pp = PRO_PAGES[key];
+  if (LOGO_FILE[key] || VECTOR_ICON[key]) return moduleLogo({ id: key, color: pp.color, icon: pp.icon }, cls);
+  return '<span class="module-icon' + (cls ? ' ' + cls : '') + '" style="background:' + pp.color + '" aria-hidden="true">' + pp.icon + '</span>';
+}
+
 function proProgress(key) {
   const pg = PRO_PAGES[key];
   try {
@@ -372,7 +407,7 @@ function renderTopMenus() {
               const done = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
               const isCur = (view === 'lesson' || view === 'quiz') && i === mid;
               return '<button type="button" class="mega-item' + (isCur ? ' active' : '') + '" data-top-module="' + i + '">' +
-                '<span class="module-icon sm" style="background:' + a.color + '">' + esc(a.icon) + '</span>' +
+                moduleLogo(a, 'sm') +
                 '<span class="mega-item-text"><b>' + esc(a.name) + '</b><small>' + done + '/' + a.lessons.length + ' ders</small></span>' +
               '</button>';
             }).join('') +
@@ -396,7 +431,7 @@ function renderTopMenus() {
           const pctP = cp.total ? Math.round(cp.done / cp.total * 100) : 100;
           const statLbl = cp.total ? (cp.done + '/' + cp.total) : 'Lab';
           return '<a class="pro-menu-item" href="' + pp.url + '" style="--c:' + pp.color + '">' +
-            '<span class="module-icon" style="background:' + pp.color + '" aria-hidden="true">' + pp.icon + '</span>' +
+            proLogo(k) +
             '<span class="pro-menu-body"><b>' + esc(pp.name) + '</b><small>' + esc(pp.meta) + '</small><span class="mini-progress"><span style="width:' + pctP + '%"></span></span></span>' +
             '<span class="pro-menu-stat">' + statLbl + '</span>' +
           '</a>';
@@ -419,12 +454,12 @@ function nav() {
       const active = (view === 'lesson' || view === 'quiz') && i === mid ? ' active' : '';
       const complete = done === a.lessons.length ? ' is-done' : '';
       html += '<button type="button" class="nav-item' + active + complete + '" data-module="' + i + '" style="--c:' + a.color + '">' +
-        '<span class="module-icon" style="background:' + a.color + '">' + esc(a.icon) + '</span>' +
+        moduleLogo(a) +
         '<span class="nav-item-main"><span class="nav-item-name">' + esc(a.name) + '</span><span class="nav-mini-bar" aria-hidden="true"><span style="width:' + pctM + '%"></span></span></span>' +
         '<span class="count">' + (complete ? '✓ ' : '') + done + '/' + a.lessons.length + '</span></button>';
       if (PRO_PAGES[a.id]) {
         const pp = PRO_PAGES[a.id], cp = proProgress(a.id);
-        html += '<a class="nav-item nav-sub" href="' + pp.url + '" style="--c:' + pp.color + '"><span class="module-icon sub-icon" aria-hidden="true" style="background:' + pp.color + '">' + pp.icon + '</span><span class="nav-item-main"><span class="nav-item-name">' + esc(pp.name) + '</span><small class="nav-sub-tag">PRO STÜDYO</small></span><span class="count">' + (cp.total ? (cp.done + '/' + cp.total) : '51 parça') + '</span></a>';
+        html += '<a class="nav-item nav-sub" href="' + pp.url + '" style="--c:' + pp.color + '">' + proLogo(a.id, 'sub-icon') + '<span class="nav-item-main"><span class="nav-item-name">' + esc(pp.name) + '</span><small class="nav-sub-tag">PRO STÜDYO</small></span><span class="count">' + (cp.total ? (cp.done + '/' + cp.total) : '51 parça') + '</span></a>';
       }
     }
   }
@@ -484,7 +519,7 @@ function home() {
         const exCount = a.lessons.reduce((k, x) => k + x.examples.length, 0);
         const pctM = Math.round(done / a.lessons.length * 100);
         return '<article class="track-card' + (done === a.lessons.length ? ' complete' : '') + '" style="--c:' + a.color + '">' +
-          '<div class="track-card-top"><span class="module-icon" style="background:' + a.color + '">' + esc(a.icon) + '</span><div class="track-title"><h3>' + esc(a.name) + '</h3><span class="track-meta">' + a.lessons.length + ' ders • ' + exCount + ' örnek • ' + (a.quiz || []).length + ' soru</span></div>' + (done === a.lessons.length ? '<span class="done-pill">✓ Bitti</span>' : '') + '</div>' +
+          '<div class="track-card-top">' + moduleLogo(a) + '<div class="track-title"><h3>' + esc(a.name) + '</h3><span class="track-meta">' + a.lessons.length + ' ders • ' + exCount + ' örnek • ' + (a.quiz || []).length + ' soru</span></div>' + (done === a.lessons.length ? '<span class="done-pill">✓ Bitti</span>' : '') + '</div>' +
           '<p>' + esc(a.desc) + '</p>' +
           '<div class="track-card-foot"><div class="mini-progress" role="img" aria-label="' + done + ' / ' + a.lessons.length + ' ders tamamlandı"><span style="width:' + pctM + '%"></span></div><small class="pct">%' + pctM + '</small><button type="button" class="primary" data-open="' + i + '">' + (done === a.lessons.length ? 'Tekrar Et' : done ? 'Devam Et' : 'Başla') + '</button></div>' +
           '</article>' + (PRO_PAGES[a.id] ? proCard(a.id) : '');
@@ -503,11 +538,11 @@ function home() {
   const lastLesson = lastMod >= 0 ? modules[lastMod].lessons[saved.last.i] : null;
   const continueHtml = lastLesson
     ? '<button type="button" class="continue-card hero-continue" id="continueBtn" style="--c:' + modules[lastMod].color + '">' +
-        '<span class="module-icon" style="background:' + modules[lastMod].color + '">' + esc(modules[lastMod].icon) + '</span>' +
+        moduleLogo(modules[lastMod]) +
         '<span class="continue-text"><small>Kaldığın yerden devam et</small><b>' + esc(modules[lastMod].name) + ' • ' + esc(lastLesson.title) + '</b></span>' +
         '<span class="continue-go" aria-hidden="true">→</span></button>'
     : '<button type="button" class="continue-card hero-continue starter" id="quickStartBtn" style="--c:' + modules[0].color + '">' +
-        '<span class="module-icon" style="background:' + modules[0].color + '">' + esc(modules[0].icon) + '</span>' +
+        moduleLogo(modules[0]) +
         '<span class="continue-text"><small>Önerilen ilk adım</small><b>' + esc(modules[0].name) + ' • ' + esc(modules[0].lessons[0].title) + '</b></span>' +
         '<span class="continue-go" aria-hidden="true">→</span></button>';
 
@@ -527,7 +562,7 @@ function home() {
           const pctP = cp.total ? Math.round(cp.done / cp.total * 100) : 100;
           const footLbl = cp.total ? (cp.done + '/' + cp.total) : '51 bileşen';
           return '<a class="pro-feature-card" href="' + pp.url + '" style="--c:' + pp.color + '">' +
-            '<div class="pro-feature-top"><span class="pro-feature-ico" aria-hidden="true">' + pp.icon + '</span><span class="pro-feature-badge">PRO STÜDYO</span></div>' +
+            '<div class="pro-feature-top">' + proLogo(k, 'pro-lg') + '<span class="pro-feature-badge">PRO STÜDYO</span></div>' +
             '<h3>' + esc(pp.name) + '</h3>' +
             '<p>' + esc(pp.desc) + '</p>' +
             '<div class="pro-feature-meta">' + esc(pp.meta) + '</div>' +
@@ -633,7 +668,7 @@ function proCard(key) {
   const pctP = cp.total ? Math.round(cp.done / cp.total * 100) : 100;
   const footLbl = cp.total ? (cp.done + '/' + cp.total) : '51 bileşen';
   return '<article class="track-card pro-card" style="--c:' + pp.color + '">' +
-    '<div class="track-card-top"><span class="module-icon" style="background:' + pp.color + '" aria-hidden="true">' + pp.icon + '</span><div class="track-title"><h3>' + esc(pp.name) + '</h3><span class="track-meta">' + esc(pp.meta) + '</span></div><span class="done-pill pro-pill">Uygulamalı</span></div>' +
+    '<div class="track-card-top">' + proLogo(key) + '<div class="track-title"><h3>' + esc(pp.name) + '</h3><span class="track-meta">' + esc(pp.meta) + '</span></div><span class="done-pill pro-pill">Uygulamalı</span></div>' +
     '<p>' + esc(pp.desc) + '</p>' +
     '<div class="track-card-foot"><div class="mini-progress" role="img" aria-label="' + (cp.total ? (cp.done + ' / ' + cp.total + ' görev tamamlandı') : 'Etkileşimli devre laboratuvarı') + '"><span style="width:' + pctP + '%"></span></div><small class="pct">' + footLbl + '</small><a class="primary" href="' + pp.url + '">' + (cp.done ? 'Devam Et' : 'Aç') + '</a></div>' +
   '</article>';
@@ -681,18 +716,45 @@ function render() {
     '<button type="button" class="ex-tab' + (i === exIdx ? ' active' : '') + '" data-ex="' + i + '">Örnek ' + (i + 1) + ': ' + esc(ex.label) + '</button>'
   ).join('');
 
-  $('content').innerHTML =
-    '<section class="hero"><div>' +
-      '<div class="eyebrow">LittleCode • ' + esc(a.cat) + '</div>' +
-      '<h1>' + esc(a.name) + ' Atölyesi</h1>' +
-      '<p>' + esc(a.desc) + '</p>' +
-      (PRO_PAGES[a.id] ? '<a class="primary hero-link" href="' + PRO_PAGES[a.id].url + '">' + PRO_PAGES[a.id].icon + ' ' + esc(PRO_PAGES[a.id].name) + '’yu aç <small>' + (PRO_PAGES[a.id].tasks.length ? (proProgress(a.id).done + '/' + PRO_PAGES[a.id].tasks.length + ' görev') : '51 bileşen') + '</small></a>' : '') +
-    '</div><div class="progress-wrap"><b>' + done + ' / ' + a.lessons.length + '</b><div class="bar"><span style="width:' + (done / a.lessons.length * 100) + '%"></span></div><small>Tamamlanan dersler</small></div></section>' +
+  const flowOpen = !window.matchMedia('(max-width: 820px)').matches;
+  const lessonSidebarHtml =
+    '<aside class="lesson-sidebar" aria-label="Ders akışı">' +
+      '<div class="lesson-sidebar-brand">' +
+        moduleLogo(a, 'lg') +
+        '<div><span class="lesson-sidebar-kicker">DERS AKIŞI</span><h2>' + esc(a.name) + '</h2></div>' +
+      '</div>' +
+      '<div class="progress-wrap"><b>' + done + ' / ' + a.lessons.length + '</b><div class="bar"><span style="width:' + (done / a.lessons.length * 100) + '%"></span></div><small>Tamamlanan dersler</small></div>' +
+      '<details class="lesson-navigation"' + (flowOpen ? ' open' : '') + '>' +
+        '<summary><span>Tüm konular <span class="lesson-count">' + a.lessons.length + '</span></span><span class="lesson-chevron" aria-hidden="true"></span></summary>' +
+        '<nav class="lesson-tabs" aria-label="' + esc(a.name) + ' dersleri">' +
+          a.lessons.map((x, i) => {
+            const isDone = Boolean(saved.done[a.id + '-' + i]);
+            const isCur = i === idx;
+            return '<button type="button" data-lesson="' + i + '" class="lesson-tab' + (isCur ? ' active' : '') + (isDone ? ' done' : '') + '"' + (isCur ? ' aria-current="step"' : '') + '>' +
+              '<span class="lesson-number" aria-hidden="true">' + (i + 1) + '</span>' +
+              '<span class="lesson-label">' + esc(x.title) + '</span>' +
+              '<span class="lesson-state" aria-hidden="true">' + (isDone ? '✓' : isCur ? '●' : '○') + '</span>' +
+            '</button>';
+          }).join('') +
+          '<button type="button" id="quizTabBtn" class="lesson-tab lesson-tab-quiz">' +
+            '<span class="lesson-number" aria-hidden="true">★</span>' +
+            '<span class="lesson-label">Modül Testi (' + a.quiz.length + ' soru)</span>' +
+            '<span class="lesson-state" aria-hidden="true">→</span>' +
+          '</button>' +
+        '</nav>' +
+      '</details>' +
+    '</aside>';
 
-    '<div class="lesson-tabs">' +
-      a.lessons.map((x, i) => '<button type="button" data-lesson="' + i + '" class="lesson-tab ' + (i === idx ? 'active ' : '') + (saved.done[a.id + '-' + i] ? 'done' : '') + '">' + (saved.done[a.id + '-' + i] ? '✓ ' : (i + 1) + '. ') + esc(x.title) + '</button>').join('') +
-      '<button type="button" id="quizTabBtn" class="lesson-tab">★ Modül Testi (' + a.quiz.length + ' soru)</button>' +
-    '</div>' +
+  $('content').innerHTML =
+    '<div class="lesson-layout">' +
+      lessonSidebarHtml +
+      '<div class="lesson-main">' +
+        '<section class="hero"><div>' +
+          '<div class="eyebrow">LittleCode • ' + esc(a.cat) + '</div>' +
+          '<h1>' + esc(a.name) + ' Atölyesi</h1>' +
+          '<p>' + esc(a.desc) + '</p>' +
+          (PRO_PAGES[a.id] ? '<a class="primary hero-link" href="' + PRO_PAGES[a.id].url + '">' + PRO_PAGES[a.id].icon + ' ' + esc(PRO_PAGES[a.id].name) + '’yu aç <small>' + (PRO_PAGES[a.id].tasks.length ? (proProgress(a.id).done + '/' + PRO_PAGES[a.id].tasks.length + ' görev') : '51 bileşen') + '</small></a>' : '') +
+        '</div></section>' +
 
     '<section class="panel">' +
       '<div class="lesson-top"><span class="step">1</span><h2>' + esc(b.title) + '</h2><small>Ders ' + (idx + 1) + ' / ' + a.lessons.length + ' • Konu Anlatımı</small></div>' +
@@ -744,7 +806,14 @@ function render() {
     '<div class="bottom">' +
       '<button type="button" class="secondary" id="prev" ' + (idx === 0 ? 'disabled' : '') + '>← Önceki Ders</button>' +
       '<button type="button" class="primary" id="next">' + (idx === a.lessons.length - 1 ? 'Modül Testine Geç →' : 'Sonraki Ders →') + '</button>' +
-    '</div>';
+    '</div></div></div>';
+
+  const activeLessonTab = document.querySelector('.lesson-sidebar .lesson-tab.active');
+  const lessonTabList = activeLessonTab?.parentElement;
+  if (lessonTabList && lessonTabList.clientHeight > 0) {
+    const topPos = activeLessonTab.getBoundingClientRect().top - lessonTabList.getBoundingClientRect().top + lessonTabList.scrollTop;
+    lessonTabList.scrollTop = Math.max(0, topPos - lessonTabList.clientHeight / 2 + activeLessonTab.offsetHeight / 2);
+  }
 
   $('code').value = saved.drafts[key()] ?? b.starter;
   $('code').oninput = () => {

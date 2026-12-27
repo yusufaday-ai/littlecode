@@ -53,6 +53,40 @@
   };
 
   const COURSES = Array.isArray(window.MESLEKI_COURSES) ? window.MESLEKI_COURSES : [];
+  const M_LOGO_FILE = {
+    'programlama-temelleri': 'python',
+    'nesne-tabanli': 'csharp',
+    'robotik-kodlama': 'arduino',
+    'web-tabanli': 'html5',
+    'mobil-uygulamalar': 'android',
+    'grafik-canlandirma': 'photoshop',
+    'web-programciligi': 'php',
+    'dijital-tasarim': 'blender'
+  };
+  const M_LOGO_BG = {
+    'programlama-temelleri': '#e9f3ff', 'bilisim-temelleri': '#e5f6f0',
+    'bilgisayarli-tasarim': '#fff1dc', 'mesleki-gelisim': '#f2eaff',
+    'nesne-tabanli': '#f2eaff', 'robotik-kodlama': '#def8f6',
+    'web-tabanli': '#fff0e8', 'mobil-uygulamalar': '#e8f9ee',
+    'grafik-canlandirma': '#e0effe', 'web-programciligi': '#eeefff',
+    'nesnelerin-interneti': '#e5f6f0', 'dijital-tasarim': '#fff2df',
+    'sosyal-medya': '#ffeef2'
+  };
+  const M_VEC = {
+    'bilisim-temelleri': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>',
+    'bilgisayarli-tasarim': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
+    'mesleki-gelisim': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
+    'nesnelerin-interneti': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',
+    'sosyal-medya': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>'
+  };
+  function courseLogo(c, cls = 'm-card-ico') {
+    if (!c) return '';
+    const bg = M_LOGO_BG[c.id] || '#e9f3ff';
+    const f = M_LOGO_FILE[c.id];
+    if (f) return '<span class="' + cls + ' has-logo" style="background:' + bg + '" aria-hidden="true"><img src="logos/' + f + '.svg" alt="" loading="lazy"></span>';
+    if (M_VEC[c.id]) return '<span class="' + cls + ' has-logo" style="background:' + bg + ';color:' + (c.color || '#087f70') + '" aria-hidden="true">' + M_VEC[c.id] + '</span>';
+    return '<span class="' + cls + '" style="background:' + c.color + '" aria-hidden="true">' + esc(c.icon) + '</span>';
+  }
   const CODE_MODES = new Set(['python', 'html', 'css', 'js', 'php', 'sql', 'csharp', 'java', 'arduino', 'iot']);
   const MODE_META = {
     python: { label: 'Python Kodu', file: 'main.py', badge: '💻 Python Kod Editörü' },
@@ -841,8 +875,8 @@
               '</div>' +
             '</div>' +
             (lastIt
-              ? '<button type="button" class="continue-card hero-continue" id="mContinueCard" style="--c:' + lastC.color + '"><span class="module-icon" style="background:' + lastC.color + '">' + esc(lastC.icon) + '</span><span class="continue-text"><small>Kaldığın yerden devam et</small><b>' + esc(lastC.title) + ' • Kazanım ' + (store.last.i + 1) + '</b></span><span class="continue-go">→</span></button>'
-              : '<button type="button" class="continue-card hero-continue" id="mQuickFirst" style="--c:' + (COURSES[0]?.color || '#087f70') + '"><span class="module-icon" style="background:' + (COURSES[0]?.color || '#087f70') + '">' + esc(COURSES[0]?.icon || '💻') + '</span><span class="continue-text"><small>Hemen başla</small><b>' + esc(COURSES[0]?.title || 'Programlama Temelleri') + ' • 1. Kazanım</b></span><span class="continue-go">→</span></button>'
+              ? '<button type="button" class="continue-card hero-continue" id="mContinueCard" style="--c:' + lastC.color + '">' + courseLogo(lastC, 'module-icon') + '<span class="continue-text"><small>Kaldığın yerden devam et</small><b>' + esc(lastC.title) + ' • Kazanım ' + (store.last.i + 1) + '</b></span><span class="continue-go">→</span></button>'
+              : '<button type="button" class="continue-card hero-continue" id="mQuickFirst" style="--c:' + (COURSES[0]?.color || '#087f70') + '">' + courseLogo(COURSES[0], 'module-icon') + '<span class="continue-text"><small>Hemen başla</small><b>' + esc(COURSES[0]?.title || 'Programlama Temelleri') + ' • 1. Kazanım</b></span><span class="continue-go">→</span></button>'
             ) +
           '</div>' +
         '</div>' +
@@ -865,7 +899,7 @@
           const mm = MODE_META[c.defaultMode] || MODE_META.case;
           return '<article class="m-course-card" style="--c:' + c.color + '">' +
             '<div class="m-card-top">' +
-              '<span class="m-card-ico" aria-hidden="true">' + esc(c.icon) + '</span>' +
+              courseLogo(c, 'm-card-ico') +
               '<div><h3>' + esc(c.title) + '</h3>' +
                 '<div class="m-card-badges">' +
                   '<span class="m-badge grade">' + esc(c.grade) + '</span>' +
@@ -892,7 +926,7 @@
     $('mSideTree').innerHTML = COURSES.map(c => {
       const st = courseStats(c);
       return '<button type="button" class="nav-item" data-side-course="' + esc(c.id) + '" style="--c:' + c.color + '">' +
-        '<span class="module-icon" style="background:' + c.color + '">' + esc(c.icon) + '</span>' +
+        courseLogo(c, 'module-icon') +
         '<span class="nav-item-main"><span class="nav-item-name">' + esc(c.title) + '</span><span class="nav-mini-bar"><span style="width:' + st.pct + '%"></span></span></span>' +
         '<span class="count">' + st.done + '/' + st.total + '</span></button>';
     }).join('');
