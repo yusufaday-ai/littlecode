@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kademeler — LittleCode Öğrenme Dünyası</title>
+  <meta name="description" content="Okul öncesinden liseye (4–18 yaş) 4 yaş kademesinde 48 etkileşimli bilişim ve kodlama dersi: örüntü, robot labirenti, piksel sanat, mantık kapıları, ikili sayılar, HTML, CSS ve Python.">
+  <meta name="theme-color" content="#087f70">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9d86'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='monospace' font-size='28' font-weight='800' fill='%23ffffff'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E">
+  <script>
+    (function () {
+      var t = null;
+      try { t = (JSON.parse(localStorage.getItem('littlecode-v2') || '{}') || {}).theme; } catch (e) {}
+      if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="kademeler-style.css">
+</head>
+<body data-view="home">
+  <a class="skip-link" href="#kContent">Ana içeriğe geç</a>
+
+  <div id="app">
+    <header class="top" id="topHeader" role="banner">
+      <div class="top-inner">
+        <div class="top-start">
+          <button id="kMenu" type="button" aria-label="Kademe menüsünü aç" aria-controls="kDrawer" aria-expanded="false" title="Tüm kademeler">☰</button>
+          <a class="top-brand" href="index.html" title="LittleCode Ana Sayfa">
+            <span class="logo" aria-hidden="true">&lt;/&gt;</span>
+            <span class="top-brand-text">
+              <b>LittleCode<span>.</span></b>
+              <small>Öğrenme Dünyası</small>
+            </span>
+          </a>
+        </div>
+
+        <nav class="top-nav" aria-label="Ana gezinme">
+          <a class="top-nav-btn" href="index.html">Ana Sayfa</a>
+          <button type="button" class="top-nav-btn active" id="kHubNavBtn" aria-current="page">Kademeler</button>
+          <a class="top-nav-btn" href="mesleki-dersler.html">Mesleki Derslerim</a>
+          <a class="top-nav-btn" href="circuit-lab/index.html">Circuit Lab</a>
+          <a class="top-nav-btn" href="css-atolyesi.html">CSS Pro</a>
+          <a class="top-nav-btn" href="index.html#/ilerleme">İlerlemem</a>
+        </nav>
+
+        <div class="header-actions" style="margin-left:auto">
+          <button id="kThemeBtn" class="soft" type="button" aria-pressed="false" title="Açık / koyu tema">☾ <span>Koyu tema</span></button>
+          <button id="kBoardBtn" class="soft" type="button" title="Akıllı tahta görünümü">▣ <span>Akıllı tahta</span></button>
+          <span class="xp" title="Kademe tamamlanan ders sayısı">⭐ <b id="kDoneTotal">0</b> / 48</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="shell-body">
+      <aside id="kDrawer" aria-label="Yaş kademeleri menüsü">
+        <div class="side-head">
+          <button class="brand" id="kSideHubBtn" type="button">
+            <span class="logo" aria-hidden="true">🧩</span>
+            <div>
+              <b>Kademeler</b>
+              <small>4 Yaş Grubu • 48 Ders</small>
+            </div>
+          </button>
+          <button type="button" class="side-close" id="kSideClose" aria-label="Menüyü kapat">✕</button>
+        </div>
+        <div id="kSideLinks"></div>
+        <div class="side-bottom">
+          <div class="side-label">HIZLI ERİŞİM</div>
+          <a class="nav-item side-util" href="index.html"><span class="util-ico" aria-hidden="true">⌂</span><span>LittleCode Ana Sayfa</span></a>
+          <a class="nav-item side-util" href="mesleki-dersler.html"><span class="util-ico" aria-hidden="true">🎓</span><span>Mesleki Derslerim</span></a>
+          <a class="nav-item side-util" href="circuit-lab/index.html"><span class="util-ico" aria-hidden="true">⚡</span><span>Circuit Lab 2.1</span></a>
+          <a class="nav-item side-util" href="index.html#/ilerleme"><span class="util-ico" aria-hidden="true">◈</span><span>İlerlemem</span></a>
+          <p>Okul öncesinden liseye bilişim öğrenme yolları</p>
+        </div>
+      </aside>
+      <div id="kBackdrop" aria-hidden="true"></div>
+
+      <main>
+        <div id="kContent" tabindex="-1"></div>
+        <footer class="site-footer">
+          <span><strong>LittleCode Öğrenme Dünyası</strong> — Yaş aralıkları öneri niteliğindedir; etkinlikler bağımsız LittleCode öğrenme içeriğidir, resmî müfredat listesi değildir.</span>
+          <span>İlerlemen bu tarayıcıda saklanır. Kişisel bilgi girmen gerekmez.</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script src="kademeler-data.js"></script>
+  <script src="kademeler-engine.js"></script>
+</body>
+</html>

@@ -202,6 +202,41 @@ function proLogo(key, cls = '') {
   return '<span class="module-icon' + (cls ? ' ' + cls : '') + '" style="background:' + pp.color + '" aria-hidden="true">' + pp.icon + '</span>';
 }
 
+const AGE_TIERS = [
+  { id: 'okul-oncesi', title: 'Okul öncesi', age: '4–6 yaş', icon: '🧩', color: '#0b9569', bg: '#e2f8ef', total: 12, desc: 'Oyunla keşfet, sırala ve robotuna yön ver.' },
+  { id: 'ilkokul', title: 'İlkokul', age: '6–10 yaş · 1–4. sınıf', icon: '🚀', color: '#d97706', bg: '#fef2e2', total: 12, desc: 'Komut blokları, mantık oyunları ve dijital beceriler.' },
+  { id: 'ortaokul', title: 'Ortaokul', age: '10–14 yaş · 5–8. sınıf', icon: '💡', color: '#2563eb', bg: '#e7f1ff', total: 12, desc: 'Blok mantığı, veri, Python, web ve güvenli internet.' },
+  { id: 'lise', title: 'Lise', age: '14–18 yaş · 9–12. sınıf', icon: '💻', color: '#6d28d9', bg: '#efeaff', total: 12, desc: 'Gerçek kodlama, elektronik, yapay zekâ ve proje tabanlı öğrenme.' }
+];
+function kademeDoneCount(tierId) {
+  try {
+    const raw = JSON.parse(localStorage.getItem('littlecode-kademeler-v1') || '{}') || {};
+    const done = raw.done || {};
+    return Object.keys(done).filter(k => k.startsWith(tierId + '/') && done[k]).length;
+  } catch { return 0; }
+}
+function kademeShowcaseHtml() {
+  return '<section class="kademe-showcase" aria-label="Yaş kademelerine göre öğrenme yolları">' +
+    '<div class="section-head">' +
+      '<div><span class="section-kicker">4–18 Yaş Öğrenme Dünyası</span><h2>Yaşına uygun öğrenme yolunu seç</h2><small class="section-sub">Oyunla başla, kendi projelerini geliştir.</small></div>' +
+      '<a class="secondary kademe-all-btn" href="kademeler.html">Tüm kademeler →</a>' +
+    '</div>' +
+    '<div class="kademe-grid">' +
+      AGE_TIERS.map(t => {
+        const d = kademeDoneCount(t.id), pct = Math.round((d / t.total) * 100);
+        return '<a class="kademe-card" href="kademeler.html#/' + t.id + '" style="--tc:' + t.color + ';--tbg:' + t.bg + '">' +
+          '<span class="kademe-ico" aria-hidden="true">' + t.icon + '</span>' +
+          '<span class="kademe-age">' + esc(t.age) + '</span>' +
+          '<h3>' + esc(t.title) + '</h3>' +
+          '<p>' + esc(t.desc) + '</p>' +
+          '<div class="kademe-foot"><span>' + d + ' / ' + t.total + ' ders</span><span class="kademe-go">Keşfet →</span></div>' +
+          '<div class="mini-progress"><span style="width:' + pct + '%;background:' + t.color + '"></span></div>' +
+        '</a>';
+      }).join('') +
+    '</div>' +
+  '</section>';
+}
+
 function proProgress(key) {
   const pg = PRO_PAGES[key];
   try {
@@ -628,6 +663,7 @@ function home() {
         '</div>' +
       '</div>' +
     '</section>' +
+    kademeShowcaseHtml() +
     proShowcaseHtml +
     annsHtml +
     filterBarHtml +
@@ -1655,6 +1691,11 @@ function overview(teacher = false) {
     '<p>' + st.doneCount + ' / ' + st.totalLessons + ' ders görevi ve ' + st.quizCorrect + ' / ' + st.totalQuiz + ' test sorusu tamamlandı. ' + ((typeof authState !== 'undefined' && authState.user) ? 'İlerlemen hesabına kaydediliyor ve tüm cihazlarında görünür.' : 'Şu an misafir modundasın: ilerlemen yalnızca bu tarayıcıda saklanır. Giriş yaparsan buluta aktarılır.') + '</p></div>' +
     '<div class="progress-wrap"><b>' + st.xp + ' XP</b><div class="bar"><span style="width:' + (st.totalLessons ? st.doneCount / st.totalLessons * 100 : 0) + '%"></span></div><small>Toplam deneyim puanı</small></div></section>' +
     (teacher ? '' : badgesHtml()) +
+    (teacher ? '' : '<section class="panel" style="margin-top:18px"><div class="section-head" style="margin-bottom:12px"><div><h2 style="margin:0;font-size:19px">Kademe ilerlemem</h2><small style="color:var(--muted)">Bu cihazdaki yaş ve sınıf öğrenme yolların (kademe kayıtları yalnızca bu tarayıcıda tutulur).</small></div><a class="secondary kademe-all-btn" href="kademeler.html">Tüm kademeler</a></div><div class="kademe-grid">' +
+      AGE_TIERS.map(t => {
+        const d = kademeDoneCount(t.id), pct = Math.round((d / t.total) * 100);
+        return '<a class="kademe-card compact" href="kademeler.html#/' + t.id + '" style="--tc:' + t.color + ';--tbg:' + t.bg + '"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span class="kademe-ico sm" aria-hidden="true">' + t.icon + '</span><div><strong style="display:block;font-size:15px">' + esc(t.title) + '</strong><small style="color:var(--muted);font-size:12px">' + esc(t.age) + '</small></div></div><div class="kademe-foot"><span>' + d + ' / ' + t.total + ' ders</span><span class="kademe-go">Devam et →</span></div><div class="mini-progress"><span style="width:' + pct + '%;background:' + t.color + '"></span></div></a>';
+      }).join('') + '</div></section>') +
     '<section class="stats" style="margin-top:18px">' +
       modules.map((a, i) => {
         const n = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
