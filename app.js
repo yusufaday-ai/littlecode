@@ -152,6 +152,19 @@ const PRO_PAGES = {
       ['MCP (Model Context Protocol) & Ajantik İş Akışı Simülatörü', 'mcp', 'mcp model context protocol ajan agent guvenlik onay'],
       ['Prompt Mühendisliği & JSON Şema Laboratuvarı', 'prompt', 'prompt muhendisligi json sema kalite skoru']
     ]
+  },
+  esp: {
+    url: 'circuit-lab/index.html', name: 'Circuit Lab 2.1', icon: '⚡', color: '#0d9488', storeKey: 'littlecode-circuitlab-v1',
+    tasks: [],
+    meta: 'ESP32 · Arduino UNO • 51 bileşen • C++ & Seri Grafik',
+    desc: 'ESP32 DevKit V1 ve Arduino Uno R3 sanal elektronik laboratuvarı: 51 bileşen, pin-to-pin kablo bağlantısı, Arduino C++ kod editörü, seri monitör, seri grafik ve hazır deneyler.',
+    links: [
+      { re: /led|pin|dijital|analog|pwm|sensör|servo|seri|wi-fi|mqtt/i, tab: '', text: 'Circuit Lab 2.1: ESP32 ve Arduino Uno üzerinde kablo bağla, kodu çalıştır ve seri monitörü izle' }
+    ],
+    search: [
+      ['Circuit Lab 2.1 (ESP32 & Arduino Sanal Devre Laboratuvarı)', '', 'circuit lab devre esp32 arduino uno breadboard led direnc sensor pwm seri monitor grafik'],
+      ['ESP32 & Arduino C++ Sanal Devre Simülatörü', '', 'elektronik devre simulasyonu kablo baglama deneyler pin gpio']
+    ]
   }
 };
 function proProgress(key) {
@@ -380,11 +393,12 @@ function renderTopMenus() {
       '<div class="pro-menu-list">' +
         Object.keys(PRO_PAGES).map(k => {
           const pp = PRO_PAGES[k], cp = proProgress(k);
-          const pctP = Math.round(cp.done / cp.total * 100);
+          const pctP = cp.total ? Math.round(cp.done / cp.total * 100) : 100;
+          const statLbl = cp.total ? (cp.done + '/' + cp.total) : 'Lab';
           return '<a class="pro-menu-item" href="' + pp.url + '" style="--c:' + pp.color + '">' +
             '<span class="module-icon" style="background:' + pp.color + '" aria-hidden="true">' + pp.icon + '</span>' +
             '<span class="pro-menu-body"><b>' + esc(pp.name) + '</b><small>' + esc(pp.meta) + '</small><span class="mini-progress"><span style="width:' + pctP + '%"></span></span></span>' +
-            '<span class="pro-menu-stat">' + cp.done + '/' + cp.total + '</span>' +
+            '<span class="pro-menu-stat">' + statLbl + '</span>' +
           '</a>';
         }).join('') +
       '</div>';
@@ -410,7 +424,7 @@ function nav() {
         '<span class="count">' + (complete ? '✓ ' : '') + done + '/' + a.lessons.length + '</span></button>';
       if (PRO_PAGES[a.id]) {
         const pp = PRO_PAGES[a.id], cp = proProgress(a.id);
-        html += '<a class="nav-item nav-sub" href="' + pp.url + '" style="--c:' + pp.color + '"><span class="module-icon sub-icon" aria-hidden="true" style="background:' + pp.color + '">' + pp.icon + '</span><span class="nav-item-main"><span class="nav-item-name">' + esc(pp.name) + '</span><small class="nav-sub-tag">PRO STÜDYO</small></span><span class="count">' + cp.done + '/' + cp.total + '</span></a>';
+        html += '<a class="nav-item nav-sub" href="' + pp.url + '" style="--c:' + pp.color + '"><span class="module-icon sub-icon" aria-hidden="true" style="background:' + pp.color + '">' + pp.icon + '</span><span class="nav-item-main"><span class="nav-item-name">' + esc(pp.name) + '</span><small class="nav-sub-tag">PRO STÜDYO</small></span><span class="count">' + (cp.total ? (cp.done + '/' + cp.total) : '51 parça') + '</span></a>';
       }
     }
   }
@@ -505,18 +519,19 @@ function home() {
     '<section class="pro-showcase" id="proShowcase" aria-label="Öne çıkan Pro Stüdyolar">' +
       '<div class="section-head">' +
         '<div><span class="section-kicker">Etkileşimli Laboratuvarlar</span><h2>Öne Çıkan Pro Stüdyolar</h2></div>' +
-        '<span class="pill">3 tam ekran stüdyo • anında çalışır</span>' +
+        '<span class="pill">4 tam ekran stüdyo • anında çalışır</span>' +
       '</div>' +
       '<div class="pro-showcase-grid">' +
         Object.keys(PRO_PAGES).map(k => {
           const pp = PRO_PAGES[k], cp = proProgress(k);
-          const pctP = Math.round(cp.done / cp.total * 100);
+          const pctP = cp.total ? Math.round(cp.done / cp.total * 100) : 100;
+          const footLbl = cp.total ? (cp.done + '/' + cp.total) : '51 bileşen';
           return '<a class="pro-feature-card" href="' + pp.url + '" style="--c:' + pp.color + '">' +
             '<div class="pro-feature-top"><span class="pro-feature-ico" aria-hidden="true">' + pp.icon + '</span><span class="pro-feature-badge">PRO STÜDYO</span></div>' +
             '<h3>' + esc(pp.name) + '</h3>' +
             '<p>' + esc(pp.desc) + '</p>' +
             '<div class="pro-feature-meta">' + esc(pp.meta) + '</div>' +
-            '<div class="pro-feature-foot"><div class="mini-progress" role="img" aria-label="' + cp.done + ' / ' + cp.total + ' görev tamamlandı"><span style="width:' + pctP + '%"></span></div><small>' + cp.done + '/' + cp.total + '</small><span class="pro-feature-go">Aç →</span></div>' +
+            '<div class="pro-feature-foot"><div class="mini-progress" role="img" aria-label="' + (cp.total ? (cp.done + ' / ' + cp.total + ' görev tamamlandı') : 'Etkileşimli devre laboratuvarı') + '"><span style="width:' + pctP + '%"></span></div><small>' + footLbl + '</small><span class="pro-feature-go">Aç →</span></div>' +
           '</a>';
         }).join('') +
       '</div>' +
@@ -548,7 +563,7 @@ function home() {
             '<button type="button" class="hero-cta-ghost" id="heroProBtn">Pro Stüdyolar</button>' +
           '</div>' +
           '<div class="hero-badges">' +
-            '<span class="hero-badge"><strong>' + modules.length + '</strong> Atölye + 3 Pro</span>' +
+            '<span class="hero-badge"><strong>' + modules.length + '</strong> Atölye + 4 Pro</span>' +
             '<span class="hero-badge"><strong>' + st.totalLessons + '</strong> Eksiksiz Ders</span>' +
             '<span class="hero-badge"><strong>' + st.totalExamples + '+</strong> Canlı Örnek</span>' +
             '<span class="hero-badge"><strong>' + st.totalQuiz + '</strong> Test Sorusu</span>' +
@@ -615,11 +630,12 @@ function home() {
 
 function proCard(key) {
   const pp = PRO_PAGES[key], cp = proProgress(key);
-  const pctP = Math.round(cp.done / cp.total * 100);
+  const pctP = cp.total ? Math.round(cp.done / cp.total * 100) : 100;
+  const footLbl = cp.total ? (cp.done + '/' + cp.total) : '51 bileşen';
   return '<article class="track-card pro-card" style="--c:' + pp.color + '">' +
     '<div class="track-card-top"><span class="module-icon" style="background:' + pp.color + '" aria-hidden="true">' + pp.icon + '</span><div class="track-title"><h3>' + esc(pp.name) + '</h3><span class="track-meta">' + esc(pp.meta) + '</span></div><span class="done-pill pro-pill">Uygulamalı</span></div>' +
     '<p>' + esc(pp.desc) + '</p>' +
-    '<div class="track-card-foot"><div class="mini-progress" role="img" aria-label="' + cp.done + ' / ' + cp.total + ' görev tamamlandı"><span style="width:' + pctP + '%"></span></div><small class="pct">' + cp.done + '/' + cp.total + '</small><a class="primary" href="' + pp.url + '">' + (cp.done ? 'Devam Et' : 'Aç') + '</a></div>' +
+    '<div class="track-card-foot"><div class="mini-progress" role="img" aria-label="' + (cp.total ? (cp.done + ' / ' + cp.total + ' görev tamamlandı') : 'Etkileşimli devre laboratuvarı') + '"><span style="width:' + pctP + '%"></span></div><small class="pct">' + footLbl + '</small><a class="primary" href="' + pp.url + '">' + (cp.done ? 'Devam Et' : 'Aç') + '</a></div>' +
   '</article>';
 }
 
@@ -670,7 +686,7 @@ function render() {
       '<div class="eyebrow">LittleCode • ' + esc(a.cat) + '</div>' +
       '<h1>' + esc(a.name) + ' Atölyesi</h1>' +
       '<p>' + esc(a.desc) + '</p>' +
-      (PRO_PAGES[a.id] ? '<a class="primary hero-link" href="' + PRO_PAGES[a.id].url + '">' + PRO_PAGES[a.id].icon + ' ' + esc(PRO_PAGES[a.id].name) + '’yu aç <small>' + proProgress(a.id).done + '/' + PRO_PAGES[a.id].tasks.length + ' görev</small></a>' : '') +
+      (PRO_PAGES[a.id] ? '<a class="primary hero-link" href="' + PRO_PAGES[a.id].url + '">' + PRO_PAGES[a.id].icon + ' ' + esc(PRO_PAGES[a.id].name) + '’yu aç <small>' + (PRO_PAGES[a.id].tasks.length ? (proProgress(a.id).done + '/' + PRO_PAGES[a.id].tasks.length + ' görev') : '51 bileşen') + '</small></a>' : '') +
     '</div><div class="progress-wrap"><b>' + done + ' / ' + a.lessons.length + '</b><div class="bar"><span style="width:' + (done / a.lessons.length * 100) + '%"></span></div><small>Tamamlanan dersler</small></div></section>' +
 
     '<div class="lesson-tabs">' +
@@ -1578,7 +1594,7 @@ function overview(teacher = false) {
           '<progress value="' + n + '" max="' + a.lessons.length + '"></progress>' +
           '<button type="button" class="secondary" data-start="' + i + '">Atölyeyi Aç</button></div>';
       }).join('') +
-      Object.keys(PRO_PAGES).map(key => { const pp = PRO_PAGES[key], cp = proProgress(key); return '<div class="stat"><h2>' + pp.icon + ' ' + esc(pp.name) + '</h2><p>' + cp.done + ' / ' + cp.total + ' görev • ' + cp.xp + ' atölye XP’si</p><progress value="' + cp.done + '" max="' + cp.total + '"></progress><a class="secondary" href="' + pp.url + '">Atölyeyi Aç</a></div>'; }).join('') +
+      Object.keys(PRO_PAGES).map(key => { const pp = PRO_PAGES[key], cp = proProgress(key); return '<div class="stat"><h2>' + pp.icon + ' ' + esc(pp.name) + '</h2><p>' + (cp.total ? (cp.done + ' / ' + cp.total + ' görev • ' + cp.xp + ' atölye XP’si') : 'ESP32 & Arduino • 51 bileşenli devre simülatörü') + '</p>' + (cp.total ? '<progress value="' + cp.done + '" max="' + cp.total + '"></progress>' : '') + '<a class="secondary" href="' + pp.url + '">Atölyeyi Aç</a></div>'; }).join('') +
     '</section>' +
     (teacher
       ? '<section class="panel" style="margin-top:20px"><h2>Ders Akışı Önerisi</h2><ol>' +

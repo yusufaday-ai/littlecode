@@ -1136,6 +1136,7 @@ body:not([data-view="home"]) #menu{display:none}
   font-size:14px;
   font-weight:700;
   white-space:nowrap;
+  text-decoration:none;
   transition:background .14s ease,color .14s ease;
 }
 .top-nav-btn:hover{background:var(--surface-2);color:var(--ink)}
@@ -1565,7 +1566,7 @@ body[data-view="home"] #content{max-width:1360px;padding:22px 26px 52px}
 .section-head h2{margin:2px 0 0;font-size:22px;letter-spacing:-.4px;color:var(--ink)}
 .pro-showcase-grid{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(4,minmax(0,1fr));
   gap:16px;
 }
 .pro-feature-card{

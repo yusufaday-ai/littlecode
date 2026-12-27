@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mesleki Derslerim — LittleCode Bilişim Teknolojileri Akademisi</title>
+  <meta name="description" content="MEB Bilişim Teknolojileri Alanı 13 meslek dersi, 66 öğrenme birimi ve 414 kazanım için konu anlatımı, etkileşimli kod ve simülasyon laboratuvarları ile kazanım değerlendirme testleri.">
+  <meta name="theme-color" content="#087f70">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d9d86'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='monospace' font-size='28' font-weight='800' fill='%23ffffff'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E">
+  <script>
+    (function () {
+      var t = null;
+      try { t = (JSON.parse(localStorage.getItem('littlecode-v2') || '{}') || {}).theme; } catch (e) {}
+      if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="mesleki-style.css">
+</head>
+<body data-view="home">
+  <a class="skip-link" href="#mContent">Ana içeriğe geç</a>
+
+  <div id="app">
+    <header class="top" id="topHeader" role="banner">
+      <div class="top-inner">
+        <div class="top-start">
+          <button id="mMenu" type="button" aria-label="Ders kazanım menüsünü aç" aria-controls="mSidebar" aria-expanded="false" title="Ders ve kazanım menüsü">☰</button>
+          <a class="top-brand" href="index.html" title="LittleCode Ana Sayfa">
+            <span class="logo" aria-hidden="true">&lt;/&gt;</span>
+            <span class="top-brand-text">
+              <b>LittleCode<span>.</span></b>
+              <small>Mesleki Derslerim</small>
+            </span>
+          </a>
+        </div>
+
+        <nav class="top-nav" aria-label="Ana gezinme">
+          <a class="top-nav-btn" href="index.html">Ana Sayfa</a>
+          <button type="button" class="top-nav-btn active" id="mHubNavBtn" aria-current="page">Mesleki Derslerim</button>
+          <a class="top-nav-btn" href="css-atolyesi.html">CSS Pro</a>
+          <a class="top-nav-btn" href="mobil-atolyesi.html">Mobil Pro</a>
+          <a class="top-nav-btn" href="yapay-zeka-atolyesi.html">YZ Stüdyosu Pro</a>
+          <a class="top-nav-btn" href="circuit-lab/index.html">Circuit Lab</a>
+          <a class="top-nav-btn" href="index.html#/ilerleme">İlerlemem</a>
+        </nav>
+
+        <div class="top-search-wrap" id="mSearchWrap">
+          <div class="search-box">
+            <span class="search-ico" aria-hidden="true">⌕</span>
+            <input id="mSearchInput" type="search" placeholder="Ders, ünite veya kazanım ara..." aria-label="Ders, ünite veya kazanım ara" autocomplete="off">
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
+          <div id="mSearchResults" class="search-results" role="region" aria-label="Arama sonuçları" hidden></div>
+        </div>
+
+        <div class="header-actions">
+          <button id="mSearchToggle" class="soft icon-only-btn" type="button" aria-label="Aramayı aç" aria-expanded="false" aria-controls="mSearchWrap">⌕</button>
+          <button id="mThemeBtn" class="soft" type="button" aria-pressed="false" title="Açık / koyu tema">☾ <span>Koyu tema</span></button>
+          <button id="mBoardBtn" class="soft" type="button" title="Akıllı tahta görünümü">▣ <span>Akıllı tahta</span></button>
+          <span class="xp" title="Mesleki Dersler XP puanı">⚡ <b id="mXp">0</b> XP</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="shell-body">
+      <aside id="mSidebar" aria-label="Ders ve kazanım listesi">
+        <div class="side-head">
+          <button class="brand" id="mSideHubBtn" type="button" title="Tüm Mesleki Dersler">
+            <span class="logo" aria-hidden="true">🎓</span>
+            <div>
+              <b>Mesleki Dersler</b>
+              <small>13 Ders • 414 Kazanım</small>
+            </div>
+          </button>
+          <button type="button" class="side-close" id="mSideClose" aria-label="Menüyü kapat">✕</button>
+        </div>
+        <div id="mSideTree"></div>
+        <div class="side-bottom">
+          <div class="side-label">HIZLI ERİŞİM</div>
+          <button class="nav-item side-util" id="mSideAllBtn" type="button"><span class="util-ico" aria-hidden="true">🎓</span><span>Tüm Mesleki Dersler</span></button>
+          <a class="nav-item side-util" href="index.html"><span class="util-ico" aria-hidden="true">⌂</span><span>LittleCode Ana Sayfa</span></a>
+          <a class="nav-item side-util" href="index.html#/ilerleme"><span class="util-ico" aria-hidden="true">◈</span><span>Genel İlerlemem</span></a>
+          <p>Bilişim Teknolojileri Alanı • Yıllık Plan Uyumlu</p>
+        </div>
+      </aside>
+
+      <div id="mBackdrop" aria-hidden="true"></div>
+
+      <main>
+        <div class="subbar" id="mSubbar">
+          <button type="button" class="subbar-menu-btn" id="mSubbarMenu" aria-controls="mSidebar">☰ Kazanımlar</button>
+          <span id="mCrumb">LittleCode / Mesleki Derslerim</span>
+        </div>
+        <div id="mContent" tabindex="-1"></div>
+        <footer class="site-footer">
+          <span><strong>LittleCode — Mesleki Derslerim</strong> • Bilişim Teknolojileri Alanı 13 Ders ve Tüm Yıllık Plan Kazanımları.</span>
+          <span id="mSaveInfo">İlerleme bu tarayıcıda otomatik saklanır.</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mesleki Dersler Veri Dosyaları (13 Ders / 414 Kazanım) -->
+  <script>window.MESLEKI_COURSES = [];</script>
+  <script src="mesleki-data-9.js"></script>
+  <script src="mesleki-data-10.js"></script>
+  <script src="mesleki-data-11.js"></script>
+  <script src="mesleki-data-secmeli.js"></script>
+  <script src="mesleki-engine.js"></script>
+</body>
+</html>

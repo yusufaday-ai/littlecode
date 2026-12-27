@@ -1,0 +1,168 @@
+/* LittleCode — Mesleki Derslerim Özel Stilleri (style.css üzerine kurulu) */
+a.top-nav-btn,a.brand,a.hero-cta-ghost,a.nav-item{text-decoration:none}
+
+/* Sidebar & Layout Uyumu */
+#mMenu{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:40px;height:40px;border-radius:10px;
+  background:var(--surface-2);border:1px solid var(--line);
+  color:var(--ink);font-size:18px;flex-shrink:0;
+}
+#mMenu:hover{background:var(--accent-soft);color:var(--accent)}
+body:not([data-view="home"]) #mMenu{display:none}
+body[data-view="home"] #mSubbar{display:none}
+body[data-view="home"] #mContent{max-width:1360px;width:100%;margin:0 auto;padding:22px 26px 52px;flex:1}
+#mContent{max-width:1360px;width:100%;margin:0 auto;padding:22px 26px 52px;flex:1}
+
+aside#mSidebar{
+  background:var(--surface);color:var(--ink);border-right:1px solid var(--line);
+  padding:14px 12px 18px;position:sticky;top:var(--top-h);height:calc(100vh - var(--top-h));
+  display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin;z-index:20;
+}
+body[data-view="home"] aside#mSidebar{
+  display:none;position:fixed;left:0;top:0;bottom:0;height:100vh;width:320px;max-width:88vw;z-index:65;
+  box-shadow:0 20px 60px rgba(10,24,34,.32);
+}
+body[data-view="home"] aside#mSidebar.open{display:flex}
+body[data-view="home"] aside#mSidebar .side-head{display:flex}
+#mBackdrop{display:none}
+#mBackdrop.open{display:block;position:fixed;inset:0;background:rgba(10,22,32,.52);backdrop-filter:blur(3px);z-index:60}
+#mSideTree{display:flex;flex-direction:column;gap:4px}
+
+/* Ünite Akordeon ve Kazanım Listesi (Yan Menü) */
+.m-course-switch{
+  width:100%;margin-bottom:10px;padding:9px 11px;border-radius:10px;
+  border:1px solid var(--line);background:var(--surface-2);color:var(--ink);
+  font-size:13.5px;font-weight:700;
+}
+.m-unit-group{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);margin-bottom:8px;overflow:hidden}
+.m-unit-head{
+  width:100%;display:flex;align-items:center;gap:8px;padding:9px 10px;
+  background:transparent;color:var(--ink);text-align:left;font-size:12.5px;font-weight:800;
+}
+.m-unit-head:hover{background:var(--accent-soft);color:var(--accent)}
+.m-unit-head .m-unit-cnt{margin-left:auto;font-size:11px;font-weight:700;color:var(--muted);background:var(--surface);padding:2px 7px;border-radius:999px;border:1px solid var(--line)}
+.m-unit-items{display:flex;flex-direction:column;gap:2px;padding:4px 6px 8px;border-top:1px solid var(--line);background:var(--surface)}
+.m-unit-group.collapsed .m-unit-items{display:none}
+.m-kaz-btn{
+  display:flex;align-items:flex-start;gap:7px;width:100%;padding:7px 8px;border-radius:9px;
+  background:transparent;color:#334a59;text-align:left;font-size:12.8px;line-height:1.35;
+  border:1px solid transparent;transition:background .12s ease;
+}
+.m-kaz-btn:hover{background:var(--surface-2)}
+.m-kaz-btn.active{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent-dark);font-weight:700}
+.m-kaz-btn.done .m-kaz-dot{background:#129c79;color:#fff;border-color:#129c79}
+.m-kaz-dot{
+  width:20px;height:20px;border-radius:6px;flex-shrink:0;display:grid;place-items:center;
+  font-size:10.5px;font-weight:800;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);margin-top:1px;
+}
+
+/* Hub Kartları ve Filtreler */
+.m-course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px;margin-top:14px}
+.m-course-card{
+  position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);
+  border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px;
+  box-shadow:var(--shadow);transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+}
+.m-course-card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--c,var(--accent))}
+.m-course-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover);border-color:color-mix(in srgb,var(--c,#087f70) 45%,var(--line))}
+.m-card-top{display:flex;align-items:flex-start;gap:12px}
+.m-card-ico{
+  width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:20px;color:#fff;flex-shrink:0;
+  background:var(--c,var(--accent));box-shadow:0 6px 14px color-mix(in srgb,var(--c,#087f70) 30%,transparent);
+}
+.m-card-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.m-badge{
+  font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;
+  background:var(--surface-2);color:var(--muted);border:1px solid var(--line);
+}
+.m-badge.grade{background:color-mix(in srgb,var(--c,#087f70) 13%,var(--surface));color:var(--c,var(--accent));border-color:transparent}
+.m-badge.code{background:#e7f6f1;color:#086c5e;border-color:#bce5d9}
+.m-course-card h3{margin:0;font-size:17px;line-height:1.25;color:var(--ink)}
+.m-course-card p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.5;flex:1}
+.m-unit-preview{display:flex;flex-wrap:wrap;gap:5px}
+.m-unit-tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--surface-2);color:#425b6a}
+.m-card-foot{display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid var(--line);margin-top:2px}
+
+/* Kazanım Görünümü */
+.m-kaz-hero{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--c,#087f70) 12%,var(--surface)) 0%,var(--surface) 100%);
+  border:1px solid color-mix(in srgb,var(--c,#087f70) 30%,var(--line));
+  border-radius:18px;padding:22px 24px;margin-bottom:18px;
+}
+.m-kaz-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.m-kaz-hero h1{margin:4px 0 8px;font-size:clamp(21px,2.5vw,28px);line-height:1.28;color:var(--ink)}
+.m-topic-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.m-topic-chip{
+  font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--line);color:#3a5262;
+}
+
+.m-section-nav{
+  display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;
+}
+.m-sec-pill{
+  padding:8px 14px;border-radius:10px;background:var(--surface);border:1px solid var(--line);
+  color:var(--ink);font-size:13.5px;font-weight:700;text-decoration:none;
+}
+.m-sec-pill:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+/* İnteraktif Görsel / Parametre / Senaryo Laboratuvarları */
+.m-sim-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.m-sim-controls{display:grid;gap:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:16px}
+.m-sim-stage{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:16px;min-height:220px;
+  display:flex;flex-direction:column;justify-content:center;gap:10px;
+}
+.m-ctrl-row{display:grid;gap:4px}
+.m-ctrl-row label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--ink)}
+.m-ctrl-row input[type="range"]{width:100%;accent-color:var(--accent)}
+.m-ctrl-row select,.m-ctrl-row input[type="text"],.m-ctrl-row input[type="number"]{
+  padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13.5px;
+}
+.m-case-box{background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:16px}
+.m-case-prompt{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 12px}
+.m-case-opts{display:grid;gap:8px}
+.m-case-opt{
+  text-align:left;padding:11px 14px;border-radius:10px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);font-size:14px;font-weight:600;
+  transition:border-color .13s ease,background .13s ease;
+}
+.m-case-opt:hover{border-color:var(--accent);background:var(--accent-soft)}
+.m-case-opt.ok{background:#e3f6ef;border-color:#2c9e76;color:#0e573e}
+.m-case-opt.bad{background:#fdecec;border-color:#dc6b6b;color:#8e2020}
+
+/* Değerlendirme Bölümü */
+.m-eval-list{display:grid;gap:14px}
+.m-eval-card{background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:16px}
+.m-eval-card h3{margin:0 0 10px;font-size:15.5px;color:var(--ink)}
+
+/* Koyu Tema */
+html[data-theme="dark"] aside#mSidebar{background:#0f1c24;border-color:#203440}
+html[data-theme="dark"] .m-unit-group{background:#152530;border-color:#243a46}
+html[data-theme="dark"] .m-unit-items{background:#101e27;border-color:#213542}
+html[data-theme="dark"] .m-kaz-btn{color:#bfd2d8}
+html[data-theme="dark"] .m-kaz-btn:hover{background:#172a35}
+html[data-theme="dark"] .m-kaz-btn.active{background:#153d38;color:#7ef0da;border-color:#276b62}
+html[data-theme="dark"] .m-unit-tag,html[data-theme="dark"] .m-topic-chip{background:#172833;color:#bdd1d7;border-color:#263c48}
+html[data-theme="dark"] .m-badge.code{background:#143b35;color:#7ef0da;border-color:#246359}
+html[data-theme="dark"] .m-case-opt.ok{background:#123a2c;border-color:#2f8a63;color:#a6efcb}
+html[data-theme="dark"] .m-case-opt.bad{background:#3b1a1c;border-color:#8a3a3e;color:#f5b4b4}
+html[data-theme="dark"] #mMenu{background:#172934;border-color:#2a414d;color:var(--ink)}
+
+/* Duyarlı */
+@media(max-width:1040px){
+  body:not([data-view="home"]) #mMenu{display:inline-flex}
+  aside#mSidebar{
+    display:none;position:fixed;left:0;top:0;bottom:0;height:100vh;width:312px;max-width:88vw;z-index:65;
+    box-shadow:0 20px 60px rgba(10,24,34,.35);
+  }
+  aside#mSidebar.open{display:flex}
+  aside#mSidebar .side-head{display:flex}
+  .m-sim-grid{grid-template-columns:1fr}
+}
+@media(max-width:680px){
+  #mContent,body[data-view="home"] #mContent{padding:14px 12px 36px}
+  #mBoardBtn{display:none}
+  .m-course-grid{grid-template-columns:1fr}
+}
