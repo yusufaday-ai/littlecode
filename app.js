@@ -868,6 +868,7 @@ function render() {
   }
 
   $('code').value = saved.drafts[key()] ?? b.starter;
+  if (window.LCCodeAssist) window.LCCodeAssist.attach($('code'), a.mode, () => a.id === 'esp' ? 'esp' : 'uno');
   $('code').oninput = () => {
     saved.drafts[key()] = $('code').value;
     save();
@@ -1570,6 +1571,7 @@ function valid(code, out, c, lesson) {
 async function run(verify) {
   const token = ++job, code = $('code').value, a = m(), b = l();
   let out = '';
+  if (window.LCCodeAssist) window.LCCodeAssist.report($('code'));
   try {
     if (a.mode === 'html' || a.mode === 'css') frame($('output'), a.mode, code, device, b.cssPreview);
     else if (a.mode === 'board') {
@@ -1613,6 +1615,7 @@ async function run(verify) {
   } catch (e) {
     if (token !== job) return;
     output('Hata: ' + e.message);
+    if (window.LCCodeAssist) window.LCCodeAssist.report($('code'), e.message);
     feedback('Kodunu kontrol et: ' + e.message, 'bad');
   }
 }

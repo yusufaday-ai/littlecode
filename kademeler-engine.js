@@ -798,9 +798,11 @@
       '</div>' +
       '<div class="tools"><button type="button" class="primary run" id="kRunBtn">▶ Çalıştır</button><button type="button" class="primary" id="kChkBtn">✓ Kontrol et</button><button type="button" class="secondary" id="kRstBtn">↺ Yeniden başla</button></div>';
 
+    if (window.LCCodeAssist) window.LCCodeAssist.attach($('kCode'), isHtml ? 'html' : 'python');
     const run = verify => {
       const code = $('kCode').value;
       clearFb();
+      if (window.LCCodeAssist) window.LCCodeAssist.report($('kCode'));
       if (isHtml) {
         renderHtmlSandbox($('kCodeOut'), code);
         if (verify) {
@@ -822,6 +824,7 @@
           }
         } catch (err) {
           $('kCodeOut').innerHTML = '<pre class="terminal">Hata: ' + esc(err.message) + '</pre>';
+          if (window.LCCodeAssist) window.LCCodeAssist.report($('kCode'), err.message);
           if (verify) showBad('Kod hatası: ' + err.message);
         }
       }

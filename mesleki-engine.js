@@ -1097,6 +1097,7 @@
       const ed = $('mCode');
       ed.value = store.drafts[kk] ?? item.starter ?? exCode;
       ed.oninput = () => { store.drafts[kk] = ed.value; save(); };
+      if (window.LCCodeAssist) window.LCCodeAssist.attach(ed, (mode === 'iot' || mode === 'arduino') ? 'board' : mode, () => mode === 'iot' ? 'esp' : 'uno');
       ed.onkeydown = e => {
         if (e.key === 'Tab') { e.preventDefault(); ed.setRangeText('  ', ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
         else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runCode(false); }
@@ -1107,6 +1108,7 @@
         const code = ed.value;
         const outEl = $('mOut');
         let out = '';
+        if (window.LCCodeAssist) window.LCCodeAssist.report(ed);
         try {
           if (mode === 'html' || mode === 'css') { renderSandboxedFrame(outEl, mode, code); out = code; }
           else if (mode === 'js') { outEl.innerHTML = '<pre class="terminal">Çalıştırılıyor...</pre>'; out = await runJsWorker(code); if (tok !== runJob) return; outEl.innerHTML = '<pre class="terminal">' + esc(out || 'Çıktı yok.') + '</pre>'; }
@@ -1134,6 +1136,7 @@
         } catch (err) {
           if (tok !== runJob) return;
           outEl.innerHTML = '<pre class="terminal">Hata: ' + esc(err.message) + '</pre>';
+          if (window.LCCodeAssist) window.LCCodeAssist.report(ed, err.message);
           if (verify) {
             $('mLabFb').textContent = 'Kod hatası: ' + err.message;
             $('mLabFb').className = 'feedback show bad';
