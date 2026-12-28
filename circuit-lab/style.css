@@ -6,3 +6,5 @@
 .board-pill{display:flex;align-items:center;flex-wrap:wrap;gap:7px;max-width:100%}.board-pill #boardDetail{white-space:nowrap;font-size:11px;text-transform:none;letter-spacing:0}.example-search #experimentBoard{min-width:122px}
 
 .part-card{min-width:0;white-space:normal;overflow:hidden}.part-card strong,.part-card small,.part-card span{max-width:100%;white-space:normal;overflow-wrap:anywhere}.part-card canvas{max-width:100%;height:auto}
+
+#circuit{touch-action:none}
