@@ -2226,6 +2226,279 @@ html[data-theme="dark"] .lesson-sidebar .lesson-tab.active{
 }
 html[data-theme="dark"] .lesson-sidebar .lesson-tab.active .lesson-number{background:#b39dff!important;color:#211539!important}
 
+/* =====================================================================
+   LITTLECODE v2.2 — REFERANS 2 SATIRLI ÜST MENÜ, 2x4 MOBİL MENÜ,
+   4 SÜTUNLU KARTLAR, FAVORİLER, LİSTE GÖRÜNÜMÜ VE PROJELER
+   ===================================================================== */
+:root{--top-h:106px}
+html,body{overflow-x:clip;max-width:100%}
+
+/* Global Tek Sütun Shell (Yan menü yalnızca çekmece olarak açılır) */
+#app{display:block!important;min-height:100vh}
+.shell-body{display:block!important}
+aside#sidebar{
+  display:none!important;position:fixed!important;left:0;top:0;bottom:0;
+  height:100vh!important;width:312px;max-width:88vw;z-index:85!important;
+  box-shadow:0 20px 60px rgba(10,24,34,.32);
+}
+aside#sidebar.open{display:flex!important}
+aside#sidebar .side-head{display:flex!important}
+body[data-view="projects"] #menu,
+body[data-view="project"] #menu,
+body[data-view="studios"] #menu,
+body[data-view="overview"] #menu,
+body[data-view="teacher"] #menu{display:inline-flex!important}
+
+/* 2 Satırlı Temiz Beyaz Üst Başlık (Referans Tasarım) */
+.top{
+  height:auto!important;
+  padding:0!important;
+  display:block!important;
+  background:rgba(255,255,255,.98)!important;
+  border-bottom:1px solid var(--line)!important;
+  position:sticky;top:0;z-index:40;
+}
+html[data-theme="dark"] .top{background:rgba(28,30,48,.97)!important}
+
+.top-row-main{
+  max-width:1240px;width:100%;margin:0 auto;
+  padding:10px 20px 6px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.top-start{display:flex;align-items:center;gap:10px;min-width:0}
+.header-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.header-xp{
+  display:inline-flex;align-items:center;gap:5px;text-decoration:none;
+  padding:7px 12px;font-size:13.5px;font-weight:700;white-space:nowrap;
+}
+.header-ico-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:40px;height:40px;padding:0 11px!important;font-size:16px!important;
+}
+.header-ico-btn span{display:none!important}
+.auth-top-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  height:40px;padding:0 15px!important;font-size:13.5px!important;font-weight:700!important;
+  text-decoration:none!important;white-space:nowrap;
+}
+
+.top-row-nav{
+  border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);
+}
+.top-nav{
+  max-width:1240px;width:100%;margin:0 auto;padding:0 20px;
+  display:flex!important;align-items:stretch!important;justify-content:space-between;
+  gap:4px!important;height:46px!important;
+}
+.top-nav-btn{
+  position:relative;display:inline-flex!important;align-items:center!important;justify-content:center;
+  gap:7px!important;padding:0 10px!important;height:100%!important;
+  border-radius:0!important;background:transparent!important;border:0!important;
+  color:#4c546d!important;font-size:.88rem!important;font-weight:600!important;
+  white-space:nowrap;text-decoration:none!important;cursor:pointer;
+  transition:color .14s ease,background .14s ease;
+}
+.top-nav-btn .nav-ico{width:18px;height:18px;flex-shrink:0;stroke-width:1.9}
+.top-nav-btn:hover{color:var(--accent)!important}
+.top-nav-btn.active{color:var(--accent)!important;font-weight:750!important}
+.top-nav-btn.active::after{
+  content:"";position:absolute;left:4px;right:4px;bottom:0;height:2.5px;
+  border-radius:3px 3px 0 0;background:var(--accent);
+}
+html[data-theme="dark"] .top-nav-btn{color:#b6bdd4!important}
+html[data-theme="dark"] .top-nav-btn:hover,
+html[data-theme="dark"] .top-nav-btn.active{color:var(--accent)!important}
+
+/* İçerik Konteyneri (Tüm Görünümler) */
+#content,#mContent,#kContent{
+  max-width:1240px!important;width:100%!important;margin:0 auto!important;
+  padding:24px 20px 56px!important;
+}
+body[data-view="home"] .subbar{display:none!important}
+.subbar{max-width:1240px!important;padding:10px 20px 0!important}
+
+/* Ana Sayfa Arama Açılır Listesi */
+.home-search-wrap{position:relative;width:min(460px,100%);z-index:15}
+.home-search-results{
+  position:absolute;top:calc(100% + 8px);left:0;right:0;margin:0!important;
+  background:var(--surface)!important;border:1px solid var(--line)!important;
+  border-radius:14px!important;padding:6px!important;max-height:320px;overflow:auto;
+  box-shadow:0 16px 40px rgba(20,25,60,.16);z-index:30;
+}
+.home-search-results .search-hit{
+  display:block;width:100%;text-align:left;padding:9px 11px;border-radius:9px;
+  color:var(--ink)!important;text-decoration:none;font-size:13.5px;font-weight:600;
+}
+.home-search-results .search-hit:hover{background:var(--accent-soft)!important;color:var(--accent)!important}
+.home-search-results .search-hit small{display:block;color:var(--muted)!important;font-size:11.5px;font-weight:500}
+
+/* Kategori Araç Çubuğu: Filtreler + Favoriler + Kart/Liste Geçişi */
+.tracks-toolbar{
+  display:flex!important;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;margin:6px 0 8px;
+}
+.home-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fav-filter-btn{
+  padding:8px 13px!important;font-size:13px!important;font-weight:700!important;
+  border-radius:999px!important;
+}
+.fav-filter-btn.active{
+  background:#fff4d6!important;border-color:#e9b949!important;color:#8a5600!important;
+}
+html[data-theme="dark"] .fav-filter-btn.active{
+  background:#48361a!important;border-color:#b88628!important;color:#ffd578!important;
+}
+.view-toggle{
+  display:inline-flex;padding:3px;border-radius:12px;
+  background:var(--surface);border:1px solid var(--line);gap:2px;
+}
+.view-btn{
+  padding:6px 11px;border-radius:9px;background:transparent;color:var(--muted);
+  font-size:12.5px;font-weight:700;transition:background .12s ease,color .12s ease;
+}
+.view-btn.active{background:var(--accent-soft);color:var(--accent)}
+.empty-fav-msg{text-align:center;padding:28px 20px;color:var(--muted);margin-top:12px}
+
+/* 4 Sütunlu Ders Kartları + Favori Yıldızı + Liste Görünümü */
+.track-grid{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:18px!important;
+}
+.track-card{
+  position:relative;padding:20px 18px 16px!important;gap:11px!important;
+  min-width:0;
+}
+.track-card-top{align-items:flex-start!important;gap:11px!important}
+.track-title{min-width:0;flex:1}
+.track-title h3{font-size:1.12rem!important;font-weight:750!important;line-height:1.25;margin:0 0 3px!important}
+.track-card-top .track-meta{display:block;margin-left:0!important;font-size:11.8px!important;color:var(--muted)}
+.fav-btn{
+  width:34px;height:34px;border-radius:10px;flex-shrink:0;
+  display:grid;place-items:center;font-size:18px;line-height:1;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--muted);
+  transition:transform .12s ease,color .12s ease,border-color .12s ease,background .12s ease;
+}
+.fav-btn:hover{border-color:#e9b949;color:#d69412;transform:scale(1.06)}
+.fav-btn.saved{background:#fff6dc;border-color:#f0c451;color:#d68f06}
+html[data-theme="dark"] .fav-btn.saved{background:#473518;border-color:#a57822;color:#ffd36c}
+.track-card-foot{padding-top:10px;border-top:1px solid var(--line);gap:8px!important}
+.track-card-foot .primary{padding:7px 13px!important;font-size:13px!important;white-space:nowrap}
+
+/* Liste Görünümü */
+.track-grid.list-view{grid-template-columns:1fr!important;gap:10px!important}
+.track-grid.list-view .track-card{
+  display:grid!important;grid-template-columns:minmax(220px,1.2fr) minmax(200px,1.8fr) auto!important;
+  align-items:center!important;gap:16px!important;padding:14px 18px!important;
+}
+.track-grid.list-view .track-card p{margin:0!important}
+.track-grid.list-view .track-card-foot{
+  border-top:0!important;padding-top:0!important;margin-top:0!important;
+  min-width:210px;justify-content:flex-end;
+}
+
+/* Pro Stüdyolar Vitrin Izgarası (4 Sütun) */
+.pro-showcase{margin-top:34px!important}
+.pro-showcase-grid{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:18px!important;
+}
+
+/* Örnek Projeler Bölümü (4 Kart) */
+.projects-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:22px;
+}
+.project-card{min-height:245px;justify-content:space-between}
+.proj-cat-badge{
+  font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent);
+}
+.jump-lab-btn{margin-left:auto;font-size:13px!important;padding:6px 12px!important;white-space:nowrap}
+.lcd{
+  background:#173c28;border:6px solid #2b3842;border-radius:12px;padding:16px 18px;
+  box-shadow:inset 0 2px 12px rgba(0,0,0,.45);
+}
+.lcd pre{
+  margin:0;color:#d6ff89;font:700 18px/1.45 ui-monospace,Consolas,monospace;
+  letter-spacing:1px;white-space:pre;overflow-x:auto;
+}
+
+/* Tablet & Orta Ekran Kırılımları (1024px / 768px) */
+@media(max-width:1140px){
+  .top-nav{padding:0 12px}
+  .top-nav-btn{padding:0 6px!important;font-size:.8rem!important;gap:5px!important}
+  .top-nav-btn .nav-ico{width:16px;height:16px}
+  .track-grid,.pro-showcase-grid,.projects-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:920px){
+  .top-nav-btn{font-size:.76rem!important;padding:0 4px!important;gap:4px!important}
+  .top-nav-btn .nav-ico{width:15px;height:15px}
+  .track-grid,.pro-showcase-grid,.projects-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .track-grid.list-view .track-card{grid-template-columns:1fr!important;gap:10px!important}
+  .track-grid.list-view .track-card-foot{border-top:1px solid var(--line)!important;padding-top:10px!important;min-width:0;justify-content:space-between}
+}
+
+/* Tablet & Mobil 2 Satır × 4 Sütun Menü (880px ve altı — 768, 390, 360, 320px sıfır taşma!) */
+@media(max-width:880px){
+  :root{--top-h:174px}
+  .top{position:sticky;top:0}
+  .top-row-main{padding:8px 12px 6px;gap:6px}
+  .top-brand-text b{font-size:1.18rem!important}
+  .brand-svg{width:30px;height:30px}
+  .header-xp{padding:5px 8px;font-size:12px}
+  .header-ico-btn{min-width:34px;height:34px;padding:0 8px!important;font-size:15px!important}
+  .auth-top-btn{height:34px;padding:0 10px!important;font-size:12px!important}
+  .top-row-nav{border-top:1px solid var(--line)}
+  .top-nav{
+    display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    gap:5px!important;
+    height:auto!important;
+    padding:7px 8px 9px!important;
+    overflow:visible!important;
+  }
+  .top-nav-btn{
+    flex-direction:column!important;
+    justify-content:center!important;
+    align-items:center!important;
+    text-align:center!important;
+    gap:3px!important;
+    padding:6px 3px!important;
+    min-height:52px!important;
+    height:auto!important;
+    border:1px solid var(--line)!important;
+    border-radius:11px!important;
+    background:var(--surface)!important;
+    font-size:10.8px!important;
+    line-height:1.15!important;
+    white-space:normal!important;
+    word-break:break-word;
+  }
+  .top-nav-btn .nav-ico{width:17px;height:17px}
+  .top-nav-btn.active{
+    background:var(--accent-soft)!important;
+    border-color:color-mix(in srgb,var(--accent) 55%,var(--line))!important;
+    color:var(--accent)!important;
+  }
+  .top-nav-btn.active::after{display:none!important}
+  #content,#mContent,#kContent{padding:16px 12px 44px!important}
+  .kademe-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  .kademe-card{padding:14px!important}
+  .jump-lab-btn{margin-left:0;width:100%}
+  .lesson-top{flex-wrap:wrap}
+}
+@media(max-width:520px){
+  .track-grid,.pro-showcase-grid,.projects-grid{grid-template-columns:1fr!important;gap:12px!important}
+  .cg-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  .cg-metric{padding:11px 10px!important;gap:8px!important}
+  .cg-mico{width:34px!important;height:34px!important;font-size:16px!important}
+  .cg-metric b{font-size:.96rem!important}
+  .header-xp{display:none!important}
+  .top-nav-btn{font-size:10px!important;padding:5px 2px!important;min-height:48px!important}
+  .kademe-grid{grid-template-columns:1fr!important}
+}
 /* Duyarlı Banner ve Metrikler */
 @media(max-width:980px){
   .cg-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -2234,11 +2507,21 @@ html[data-theme="dark"] .lesson-sidebar .lesson-tab.active .lesson-number{backgr
 }
 @media(max-width:680px){
   .cg-banner{min-height:0;border-radius:18px}
-  .cg-banner-intro{width:100%;padding:24px 18px}
-  .cg-banner-intro h1{max-width:68%;font-size:1.75rem}
-  .cg-banner-intro p{width:66%;font-size:.92rem;margin:10px 0 16px}
-  .cg-banner-art{top:8px;right:-6px;bottom:auto;height:135px;width:42%}
+  .cg-banner-intro{width:100%;padding:22px 16px}
+  .cg-banner-intro h1{max-width:68%;font-size:1.68rem}
+  .cg-banner-intro p{width:66%;font-size:.9rem;margin:10px 0 14px}
+  .cg-banner-art{top:8px;right:-6px;bottom:auto;height:128px;width:40%}
   .cg-banner-search kbd{display:none}
   .cg-resume{flex-wrap:wrap}
   .cg-resume .primary{width:100%}
 }
+@media(max-width:350px){
+  .top-row-main{padding:7px 8px 5px}
+  .top-nav{padding:6px 6px 8px!important;gap:4px!important}
+  .top-nav-btn{font-size:9.3px!important;min-height:46px!important}
+  .auth-top-btn{padding:0 8px!important;font-size:11.5px!important}
+  .cg-banner-intro h1{max-width:100%;font-size:1.5rem}
+  .cg-banner-intro p{width:100%}
+  .cg-banner-art{display:none}
+}
+

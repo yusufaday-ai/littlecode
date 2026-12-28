@@ -851,15 +851,23 @@
             '<div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Bilişim Teknolojileri Alanı • MEB Yıllık Plan Uyumlu</div>' +
             '<h1>Mesleki Derslerim</h1>' +
             '<p>9, 10, 11. sınıf ve seçmeli meslek derslerinizin yıllık planlarındaki <strong>bütün kazanımlar</strong>; ayrıntılı konu anlatımı, etkileşimli kod/simülasyon laboratuvarı ve kazanım değerlendirme sorularıyla tek yerde.</p>' +
+            '<div class="home-search-wrap" style="margin:14px 0">' +
+              '<label class="cg-banner-search">' +
+                '<span class="cg-search-ico" aria-hidden="true">⌕</span>' +
+                '<input id="mSearchInput" type="search" placeholder="Ders, ünite veya 414 kazanım içinde ara..." aria-label="Ders, ünite veya kazanım ara" autocomplete="off">' +
+                '<kbd>/</kbd>' +
+              '</label>' +
+              '<div id="mSearchResults" class="search-results home-search-results" role="region" aria-label="Arama sonuçları" hidden></div>' +
+            '</div>' +
             '<div class="hero-actions">' +
               '<button type="button" class="hero-cta-primary" id="mResumeHeroBtn">' + (lastIt ? 'Kaldığın Kazanımla Devam Et →' : 'İlk Dersle Başla →') + '</button>' +
-              '<a class="hero-cta-ghost" href="index.html">← LittleCode Atölyelerine Dön</a>' +
+              '<a class="hero-cta-ghost" href="index.html">← LittleCode Derslerine Dön</a>' +
             '</div>' +
             '<div class="hero-badges">' +
               '<span class="hero-badge"><strong>' + gs.courses + '</strong> Meslek Dersi</span>' +
               '<span class="hero-badge"><strong>' + gs.units + '</strong> Öğrenme Birimi</span>' +
               '<span class="hero-badge"><strong>' + gs.total + '</strong> Eksiksiz Kazanım</span>' +
-              '<span class="hero-badge"><strong>Canlı Kod</strong> &amp; Değerlendirme</span>' +
+              '<span class="hero-badge"><strong>' + gs.total + '/' + gs.total + '</strong> Canlı Görsel &amp; Animasyon</span>' +
             '</div>' +
           '</div>' +
           '<div class="hero-dash">' +
@@ -938,6 +946,205 @@
     if ($('mResumeHeroBtn')) $('mResumeHeroBtn').onclick = goLast;
     if ($('mContinueCard')) $('mContinueCard').onclick = goLast;
     if ($('mQuickFirst')) $('mQuickFirst').onclick = goLast;
+    wireHubSearch();
+  }
+
+  let vpTimer = null, vdTimer = null;
+  function stopVocAnims() {
+    if (vpTimer) { clearInterval(vpTimer); vpTimer = null; }
+    if (vdTimer) { clearInterval(vdTimer); vdTimer = null; }
+  }
+
+  function detectVisualKind(c, item) {
+    const txt = (c.id + ' ' + c.title + ' ' + item.unit + ' ' + item.kazanim).toLocaleLowerCase('tr');
+    if (/ağ|ip|tcp|http|sunucu|modem|router|switch|iletişim/.test(txt)) return 'network';
+    if (/teknik resim|çizim|cad|tasarım uygulama|üretim|3b|projeksiyon|ölçü/.test(txt)) return 'cad';
+    if (/donanım|işlemci|bellek|ram|anakart|işletim sistemi|kurulum|depolama/.test(txt)) return 'hardware';
+    if (/robot|arduino|esp|iot|sensör|mikrodenetleyici|devre|nesnelerin/.test(txt)) return 'iot';
+    if (/grafik|canlandırma|animasyon|maske|efekt|dijital tasarım|sosyal medya|e-ticaret/.test(txt)) return 'design';
+    return 'code';
+  }
+
+  function renderVocPlateSvg(kind, pct, title) {
+    const t = Math.max(0, Math.min(100, pct)) / 100;
+    const grid = '<defs><pattern id="vp-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#dbe5f4" stroke-width="1"/></pattern></defs><rect width="760" height="250" fill="#f4f8ff"/><rect width="760" height="250" fill="url(#vp-grid)"/>';
+    if (kind === 'network') {
+      const px = 135 + t * 490;
+      const stage = t < 0.35 ? 'İstemci → Anahtar (Çerçeve iletimi)' : t < 0.7 ? 'Anahtar → Ağ Geçidi (Yönlendirme)' : 'Ağ Geçidi → Sunucu (Hedef teslim)';
+      return {
+        caption: 'Ağda veri paketi akışı: ' + stage,
+        svg: grid +
+          '<line x1="135" y1="125" x2="625" y2="125" stroke="#16a37f" stroke-width="4" stroke-dasharray="8 6"/>' +
+          '<g><rect x="55" y="85" width="120" height="80" rx="14" fill="#ffffff" stroke="#6845e5" stroke-width="2.5"/><text x="115" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#1a203a">İstemci</text><text x="115" y="142" text-anchor="middle" font-size="11" fill="#646d85">192.168.1.10</text></g>' +
+          '<g><rect x="255" y="85" width="120" height="80" rx="14" fill="#ffffff" stroke="#087f70" stroke-width="2.5"/><text x="315" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#1a203a">Anahtar</text><text x="315" y="142" text-anchor="middle" font-size="11" fill="#646d85">Katman 2 Switch</text></g>' +
+          '<g><rect x="445" y="85" width="120" height="80" rx="14" fill="#ffffff" stroke="#2563eb" stroke-width="2.5"/><text x="505" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#1a203a">Ağ Geçidi</text><text x="505" y="142" text-anchor="middle" font-size="11" fill="#646d85">Router / NAT</text></g>' +
+          '<g><rect x="610" y="85" width="105" height="80" rx="14" fill="#eef2ff" stroke="#6845e5" stroke-width="2.5"/><text x="662" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#1a203a">Sunucu</text><text x="662" y="142" text-anchor="middle" font-size="11" fill="#646d85">HTTPS :443</text></g>' +
+          '<g transform="translate(' + px.toFixed(1) + ',90)"><rect x="-36" y="-24" width="72" height="26" rx="8" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><text x="0" y="-7" text-anchor="middle" font-size="11" font-weight="800" fill="#451a03">Veri Paketi</text><circle cx="0" cy="35" r="8" fill="#f59e0b" stroke="#fff" stroke-width="2.5"/></g>'
+      };
+    }
+    if (kind === 'cad') {
+      const dimW = Math.round(40 + t * 40);
+      const rw = 140 + t * 110;
+      const rx = 210 - rw / 2;
+      return {
+        caption: 'Ortografik teknik çizim önizlemesi — Ölçü genişliği: ' + dimW + ' mm (sürekli kenar, kesik gizli çizgi, eksen çizgisi)',
+        svg: grid +
+          '<rect x="' + rx.toFixed(1) + '" y="68" width="' + rw.toFixed(1) + '" height="114" fill="#ffffff" stroke="#1a203a" stroke-width="3"/>' +
+          '<line x1="' + (rx + 28).toFixed(1) + '" y1="68" x2="' + (rx + 28).toFixed(1) + '" y2="182" stroke="#2563eb" stroke-width="2" stroke-dasharray="7 5"/>' +
+          '<line x1="' + (rx + rw - 28).toFixed(1) + '" y1="68" x2="' + (rx + rw - 28).toFixed(1) + '" y2="182" stroke="#2563eb" stroke-width="2" stroke-dasharray="7 5"/>' +
+          '<circle cx="210" cy="125" r="24" fill="#eef6ff" stroke="#1a203a" stroke-width="2.5"/>' +
+          '<line x1="170" y1="125" x2="250" y2="125" stroke="#16a37f" stroke-width="1.8" stroke-dasharray="14 4 3 4"/>' +
+          '<line x1="210" y1="54" x2="210" y2="196" stroke="#16a37f" stroke-width="1.8" stroke-dasharray="14 4 3 4"/>' +
+          '<line x1="' + rx.toFixed(1) + '" y1="205" x2="' + (rx + rw).toFixed(1) + '" y2="205" stroke="#6845e5" stroke-width="2"/>' +
+          '<text x="210" y="224" text-anchor="middle" font-size="13" font-weight="700" fill="#6845e5">' + dimW + ' mm</text>' +
+          '<rect x="445" y="46" width="275" height="158" rx="14" fill="#ffffff" stroke="#dbe5f4" stroke-width="2"/>' +
+          '<text x="465" y="74" font-size="13" font-weight="800" fill="#1a203a">Çizgi Türleri Açıklaması</text>' +
+          '<line x1="465" y1="102" x2="525" y2="102" stroke="#1a203a" stroke-width="3"/><text x="536" y="106" font-size="12" fill="#334155">Görünür kenar (sürekli)</text>' +
+          '<line x1="465" y1="134" x2="525" y2="134" stroke="#2563eb" stroke-width="2" stroke-dasharray="7 5"/><text x="536" y="138" font-size="12" fill="#334155">Gizli kenar (kesik)</text>' +
+          '<line x1="465" y1="166" x2="525" y2="166" stroke="#16a37f" stroke-width="2" stroke-dasharray="14 4 3 4"/><text x="536" y="170" font-size="12" fill="#334155">Eksen çizgisi (uzun-kısa)</text>'
+      };
+    }
+    if (kind === 'iot') {
+      const pwm = Math.round(t * 255);
+      const glow = (0.2 + t * 0.8).toFixed(2);
+      const sigX = 165 + t * 395;
+      return {
+        caption: 'Sensör → Mikrodenetleyici → Aktüatör sinyal akışı (PWM görev oranı: ' + pwm + '/255)',
+        svg: grid +
+          '<line x1="165" y1="125" x2="585" y2="125" stroke="#0891b2" stroke-width="4" stroke-dasharray="7 5"/>' +
+          '<rect x="55" y="80" width="135" height="90" rx="14" fill="#ffffff" stroke="#0891b2" stroke-width="2.5"/><text x="122" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#1a203a">Sensör</text><text x="122" y="140" text-anchor="middle" font-size="12" fill="#0891b2">Girdi: %' + Math.round(pct) + '</text>' +
+          '<rect x="295" y="72" width="165" height="106" rx="16" fill="#1d233d" stroke="#6845e5" stroke-width="3"/><text x="377" y="116" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">ESP32 / Arduino</text><text x="377" y="138" text-anchor="middle" font-size="11.5" fill="#c4b5fd">PWM Çıkış: ' + pwm + '</text>' +
+          '<rect x="565" y="80" width="135" height="90" rx="14" fill="#ffffff" stroke="#16a37f" stroke-width="2.5"/><circle cx="632" cy="112" r="18" fill="#ef4444" opacity="' + glow + '" stroke="#b91c1c" stroke-width="2"/><text x="632" y="152" text-anchor="middle" font-size="12" font-weight="700" fill="#1a203a">LED / Aktüatör</text>' +
+          '<circle cx="' + sigX.toFixed(1) + '" cy="125" r="9" fill="#6845e5" stroke="#fff" stroke-width="2.5"/>'
+      };
+    }
+    if (kind === 'hardware') {
+      const busX = 155 + t * 440;
+      return {
+        caption: 'Sistem veri yolu (Bus) akışı: Depolama → RAM → İşlemci (CPU) → Çıkış birimi (%' + Math.round(pct) + ')',
+        svg: grid +
+          '<line x1="150" y1="125" x2="610" y2="125" stroke="#6845e5" stroke-width="5"/>' +
+          '<rect x="48" y="82" width="122" height="86" rx="14" fill="#fff" stroke="#475569" stroke-width="2.5"/><text x="109" y="120" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1a203a">SSD / Disk</text><text x="109" y="140" text-anchor="middle" font-size="11" fill="#646d85">Kalıcı Bellek</text>' +
+          '<rect x="232" y="82" width="122" height="86" rx="14" fill="#fff" stroke="#087f70" stroke-width="2.5"/><text x="293" y="120" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1a203a">RAM</text><text x="293" y="140" text-anchor="middle" font-size="11" fill="#646d85">Geçici Bellek</text>' +
+          '<rect x="416" y="76" width="130" height="98" rx="14" fill="#eef2ff" stroke="#6845e5" stroke-width="3"/><text x="481" y="120" text-anchor="middle" font-size="14" font-weight="800" fill="#4c1d95">CPU (İşlemci)</text><text x="481" y="140" text-anchor="middle" font-size="11" fill="#6845e5">ALU + Kontrol</text>' +
+          '<rect x="598" y="82" width="114" height="86" rx="14" fill="#fff" stroke="#2563eb" stroke-width="2.5"/><text x="655" y="120" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1a203a">G/Ç Birimi</text><text x="655" y="140" text-anchor="middle" font-size="11" fill="#646d85">Ekran / Ses</text>' +
+          '<rect x="' + (busX - 24).toFixed(1) + '" y="109" width="48" height="32" rx="8" fill="#6845e5"/><text x="' + busX.toFixed(1) + '" y="129" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">DATA</text>'
+      };
+    }
+    const cx = 130 + t * 500;
+    const labels = kind === 'design'
+      ? [['Planlama', 'Hedef & Konsept'], ['Katman / Tasarım', 'Görsel Düzen'], ['Efekt & Hareket', 'Animasyon'], ['Yayınlama', 'Dışa Aktarım']]
+      : [['Girdi (Input)', 'Veri & Parametre'], ['İşlem (Process)', 'Algoritma / Mantık'], ['Doğrulama', 'Test & Kontrol'], ['Çıktı (Output)', 'Sonuç & Arayüz']];
+    return {
+      caption: String(title || 'Süreç') + ' — etkileşimli akış gösterimi (%' + Math.round(pct) + ')',
+      svg: grid +
+        '<line x1="120" y1="125" x2="640" y2="125" stroke="#6845e5" stroke-width="3.5" stroke-dasharray="8 6"/>' +
+        labels.map((lb, idx) => {
+          const x = 52 + idx * 172;
+          const active = Math.abs(t - idx / 3) < 0.22;
+          return '<g><rect x="' + x + '" y="82" width="144" height="86" rx="14" fill="' + (active ? '#f0ecff' : '#ffffff') + '" stroke="' + (active ? '#6845e5' : '#cbd5e1') + '" stroke-width="' + (active ? '3' : '2') + '"/>' +
+            '<text x="' + (x + 72) + '" y="119" text-anchor="middle" font-size="13" font-weight="800" fill="#1a203a">' + lb[0] + '</text>' +
+            '<text x="' + (x + 72) + '" y="139" text-anchor="middle" font-size="11" fill="#646d85">' + lb[1] + '</text></g>';
+        }).join('') +
+        '<circle cx="' + cx.toFixed(1) + '" cy="125" r="9" fill="#6845e5" stroke="#fff" stroke-width="2.5"/>'
+    };
+  }
+
+  function buildVisualStagesHtml(c, item) {
+    const kind = detectVisualKind(c, item);
+    const topics = (item.topics && item.topics.length ? item.topics : (item.points || [])).slice(0, 4);
+    const stepLabels = [
+      topics[0] || item.unit || 'Kavramı Tanı',
+      topics[1] || 'Yapıyı ve Kuralları İncele',
+      topics[2] || 'Örneği Uygulayarak Dene',
+      topics[3] || 'Sonucu Doğrula ve Değerlendir'
+    ];
+    const plate0 = renderVocPlateSvg(kind, 45, item.unit || c.title);
+    return '<div class="voc-visuals-stack">' +
+      '<figure class="voc-plate" aria-label="Temsili canlı çizim">' +
+        '<div class="vp-header"><div><span class="vp-kicker">TEMSİLİ CANLI ÇİZİM</span><strong>' + esc(item.unit) + '</strong></div><span class="vp-badge">Etkileşimli</span></div>' +
+        '<div class="vp-stage"><svg class="vp-svg" id="vpSvg" viewBox="0 0 760 250" role="img" aria-label="' + esc(item.unit) + ' canlı gösterimi">' + plate0.svg + '</svg></div>' +
+        '<figcaption class="vp-controls">' +
+          '<span id="vpCaption" class="vp-caption">' + esc(plate0.caption) + '</span>' +
+          '<div class="vp-ctrl-bar">' +
+            '<label class="vp-slider-lbl">Görsel durumu <input id="vpRange" type="range" min="0" max="100" value="45"><strong id="vpOut">%45</strong></label>' +
+            '<button type="button" class="secondary sm" id="vpPlayBtn">▶ Gösterimi oynat</button>' +
+          '</div>' +
+        '</figcaption>' +
+      '</figure>' +
+      '<figure class="vd-wrap" aria-label="4 adımlı görsel anlatım ve animasyon">' +
+        '<div class="vd-head"><div><span class="vp-kicker">GÖRSEL ANLATIM · İŞLEYİŞ ŞEMASI</span><strong>' + esc(c.title) + ' — Adım Adım Akış</strong></div><span class="vp-badge">4 adım</span></div>' +
+        '<div class="vd-nodes" id="vdNodes">' +
+          stepLabels.map((lbl, i) =>
+            '<button type="button" class="vd-node' + (i === 0 ? ' is-active' : '') + '" data-vd-step="' + i + '">' +
+              '<span class="vd-step-num">' + (i + 1) + '</span>' +
+              '<b>Adım ' + (i + 1) + '</b>' +
+              '<small>' + esc(String(lbl).replace(/\*\*/g, '').slice(0, 74)) + '</small>' +
+            '</button>'
+          ).join('') +
+        '</div>' +
+        '<div class="vd-bar">' +
+          '<span class="vd-indicator" id="vdIndicator">1 / 4 · ' + esc(String(stepLabels[0]).replace(/\*\*/g, '').slice(0, 60)) + '</span>' +
+          '<div class="vd-btns">' +
+            '<button type="button" class="secondary sm" id="vdPlayBtn">▶ Animasyonu oynat</button>' +
+            '<button type="button" class="secondary sm" id="vdPrevBtn">← Önceki</button>' +
+            '<button type="button" class="secondary sm" id="vdNextBtn">Sonraki →</button>' +
+            '<button type="button" class="secondary sm" id="vdResetBtn">↺ Başa dön</button>' +
+          '</div>' +
+        '</div>' +
+      '</figure>' +
+    '</div>';
+  }
+
+  function wireVisualStages(c, item) {
+    stopVocAnims();
+    const kind = detectVisualKind(c, item);
+    const range = $('vpRange'), svg = $('vpSvg'), cap = $('vpCaption'), out = $('vpOut'), play = $('vpPlayBtn');
+    const paintPlate = v => {
+      const p = renderVocPlateSvg(kind, v, item.unit || c.title);
+      if (svg) svg.innerHTML = p.svg;
+      if (cap) cap.textContent = p.caption;
+      if (out) out.textContent = '%' + Math.round(v);
+    };
+    if (range) range.oninput = () => paintPlate(Number(range.value));
+    if (play && range) {
+      play.onclick = () => {
+        if (vpTimer) { clearInterval(vpTimer); vpTimer = null; play.textContent = '▶ Gösterimi oynat'; return; }
+        play.textContent = '⏸ Duraklat';
+        vpTimer = setInterval(() => {
+          if (!document.body.contains(range)) { stopVocAnims(); return; }
+          const next = (Number(range.value) + 4) % 101;
+          range.value = String(next);
+          paintPlate(next);
+        }, 120);
+      };
+    }
+
+    const nodes = [...document.querySelectorAll('#vdNodes .vd-node')];
+    const ind = $('vdIndicator');
+    let curStep = 0;
+    const setStep = s => {
+      curStep = (s + nodes.length) % nodes.length;
+      nodes.forEach((n, i) => n.classList.toggle('is-active', i === curStep));
+      if (ind && nodes[curStep]) {
+        const sm = nodes[curStep].querySelector('small')?.textContent || '';
+        ind.textContent = (curStep + 1) + ' / ' + nodes.length + ' · ' + sm;
+      }
+    };
+    nodes.forEach((n, i) => { n.onclick = () => setStep(i); });
+    if ($('vdPrevBtn')) $('vdPrevBtn').onclick = () => setStep(curStep - 1);
+    if ($('vdNextBtn')) $('vdNextBtn').onclick = () => setStep(curStep + 1);
+    if ($('vdResetBtn')) $('vdResetBtn').onclick = () => { if (vdTimer) { clearInterval(vdTimer); vdTimer = null; if ($('vdPlayBtn')) $('vdPlayBtn').textContent = '▶ Animasyonu oynat'; } setStep(0); };
+    if ($('vdPlayBtn')) {
+      $('vdPlayBtn').onclick = () => {
+        if (vdTimer) { clearInterval(vdTimer); vdTimer = null; $('vdPlayBtn').textContent = '▶ Animasyonu oynat'; return; }
+        $('vdPlayBtn').textContent = '⏸ Duraklat';
+        vdTimer = setInterval(() => {
+          if (!document.body.contains($('vdNodes'))) { stopVocAnims(); return; }
+          setStep(curStep + 1);
+        }, 1500);
+      };
+    }
   }
 
   // ==================== DERS & KAZANIM ÇALIŞMA EKRANI ====================
@@ -988,7 +1195,7 @@
     save();
 
     document.body.dataset.view = 'course';
-    if ($('mHubNavBtn')) { $('mHubNavBtn').classList.remove('active'); $('mHubNavBtn').removeAttribute('aria-current'); }
+    if ($('mHubNavBtn')) { $('mHubNavBtn').classList.add('active'); $('mHubNavBtn').setAttribute('aria-current', 'page'); }
     const item = c.items[curKIdx];
     const kk = kazKey(c.id, curKIdx);
     const mode = item.mode || c.defaultMode || 'case';
@@ -1057,14 +1264,15 @@
       '</section>' +
 
       '<div class="m-section-nav">' +
-        '<a class="m-sec-pill" href="#sec-anlatim">1. Konu Anlatımı</a>' +
+        '<a class="m-sec-pill" href="#sec-anlatim">1. Konu Anlatımı &amp; Canlı Görsel</a>' +
         '<a class="m-sec-pill" href="#sec-uygulama">2. İnteraktif Örnek &amp; Uygulama</a>' +
         '<a class="m-sec-pill" href="#sec-degerlendirme">3. Değerlendirme (' + qs.length + ' Soru)</a>' +
       '</div>' +
 
       '<section class="panel" id="sec-anlatim">' +
-        '<div class="lesson-top"><span class="step">1</span><h2>Konu Anlatımı</h2><small>' + esc(item.unit) + '</small></div>' +
+        '<div class="lesson-top"><span class="step">1</span><h2>Konu Anlatımı ve Görsel Gösterim</h2><small>' + esc(item.unit) + '</small><a class="secondary sm jump-lab-btn" href="#sec-uygulama" style="text-decoration:none">⚡ Uygulama alanına geç ↓</a></div>' +
         '<p class="theory">' + fmt(item.theory) + '</p>' +
+        buildVisualStagesHtml(c, item) +
         '<div class="theory-grid">' +
           '<div class="concept-box"><h3>Temel Kavramlar ve Kurallar</h3><ul>' + (item.points || []).map(p => '<li>' + fmt(p) + '</li>').join('') + '</ul></div>' +
           (item.tip ? '<div class="tip-box"><h3>Atölye &amp; Sınav İpucu</h3><p>' + fmt(item.tip) + '</p></div>' : '') +
@@ -1087,6 +1295,7 @@
         '<button type="button" class="primary" id="mNextBtn">' + (curKIdx === c.items.length - 1 ? 'Ders Listesine Dön →' : 'Sonraki Kazanım →') + '</button>' +
       '</div>';
 
+    wireVisualStages(c, item);
     // Kod laboratuvarını bağla
     if (isCode) {
       const exCode = item.example || item.solution || '';
@@ -1188,56 +1397,57 @@
     };
   }
 
-  // ==================== CANLI ARAMA ====================
-  $('mSearchInput').oninput = e => {
-    const q = e.target.value.trim().toLocaleLowerCase('tr');
+  // ==================== CANLI ARAMA (Tek Arama Kutusu — Hub İçinde) ====================
+  function wireHubSearch() {
+    const inp = $('mSearchInput');
     const box = $('mSearchResults');
-    if (!q) { box.hidden = true; box.innerHTML = ''; return; }
-    const hits = [];
-    for (const c of COURSES) {
-      if (c.title.toLocaleLowerCase('tr').includes(q) || c.grade.toLocaleLowerCase('tr').includes(q)) {
-        hits.push({ cid: c.id, idx: 0, title: c.title + ' (Ders)', sub: c.grade + ' • ' + c.items.length + ' kazanım' });
-      }
-      c.items.forEach((it, idx) => {
-        if (hits.length < 18 && (it.kazanim.toLocaleLowerCase('tr').includes(q) || it.unit.toLocaleLowerCase('tr').includes(q) || (it.topics || []).some(t => t.toLocaleLowerCase('tr').includes(q)))) {
-          hits.push({ cid: c.id, idx, title: it.kazanim, sub: c.title + ' • ' + it.unit });
+    if (!inp || !box) return;
+    inp.oninput = e => {
+      const q = e.target.value.trim().toLocaleLowerCase('tr');
+      if (!q) { box.hidden = true; box.innerHTML = ''; return; }
+      const hits = [];
+      for (const c of COURSES) {
+        if (c.title.toLocaleLowerCase('tr').includes(q) || c.grade.toLocaleLowerCase('tr').includes(q)) {
+          hits.push({ cid: c.id, idx: 0, title: c.title + ' (Ders)', sub: c.grade + ' • ' + c.items.length + ' kazanım' });
         }
+        c.items.forEach((it, idx) => {
+          if (hits.length < 18 && (it.kazanim.toLocaleLowerCase('tr').includes(q) || it.unit.toLocaleLowerCase('tr').includes(q) || (it.topics || []).some(t => t.toLocaleLowerCase('tr').includes(q)))) {
+            hits.push({ cid: c.id, idx, title: it.kazanim, sub: c.title + ' • ' + it.unit });
+          }
+        });
+      }
+      box.hidden = false;
+      box.innerHTML = hits.length
+        ? hits.slice(0, 12).map(h => '<button type="button" class="search-hit" data-sh-c="' + esc(h.cid) + '" data-sh-i="' + h.idx + '">' + esc(h.title) + '<small>' + esc(h.sub) + '</small></button>').join('')
+        : '<div class="search-hit"><small>Eşleşen ders veya kazanım bulunamadı.</small></div>';
+      box.querySelectorAll('[data-sh-c]').forEach(b => {
+        b.onclick = () => {
+          inp.value = '';
+          box.hidden = true;
+          openCourse(b.dataset.shC, Number(b.dataset.shI));
+        };
       });
-    }
-    box.hidden = false;
-    box.innerHTML = hits.length
-      ? hits.slice(0, 12).map(h => '<button type="button" class="search-hit" data-sh-c="' + esc(h.cid) + '" data-sh-i="' + h.idx + '">' + esc(h.title) + '<small>' + esc(h.sub) + '</small></button>').join('')
-      : '<div class="search-hit"><small>Eşleşen ders veya kazanım bulunamadı.</small></div>';
-    box.querySelectorAll('[data-sh-c]').forEach(b => {
-      b.onclick = () => {
-        $('mSearchInput').value = '';
-        box.hidden = true;
-        $('topHeader').classList.remove('search-open');
-        openCourse(b.dataset.shC, Number(b.dataset.shI));
-      };
-    });
-  };
-  $('mSearchInput').onkeydown = e => {
-    if (e.key === 'Escape') { e.target.value = ''; e.target.dispatchEvent(new Event('input')); $('topHeader').classList.remove('search-open'); e.target.blur(); }
-    else if (e.key === 'Enter') { const first = $('mSearchResults').querySelector('[data-sh-c]'); if (first) first.click(); }
-  };
+    };
+    inp.onkeydown = e => {
+      if (e.key === 'Escape') { e.target.value = ''; e.target.dispatchEvent(new Event('input')); e.target.blur(); }
+      else if (e.key === 'Enter') { const first = box.querySelector('[data-sh-c]'); if (first) first.click(); }
+    };
+  }
   document.addEventListener('click', e => {
-    if ($('mSearchWrap') && !$('mSearchWrap').contains(e.target) && e.target !== $('mSearchToggle')) $('mSearchResults').hidden = true;
+    if ($('mSearchResults') && !e.target.closest('.home-search-wrap')) $('mSearchResults').hidden = true;
   });
   document.addEventListener('keydown', e => {
     if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const tag = document.activeElement?.tagName || '';
-      if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) { e.preventDefault(); $('mSearchInput')?.focus(); }
+      if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) {
+        e.preventDefault();
+        if (!$('mSearchInput')) renderHub();
+        setTimeout(() => $('mSearchInput')?.focus(), 30);
+      }
     } else if (e.key === 'Escape') {
       if ($('mSidebar').classList.contains('open')) closeDrawer(true);
     }
   });
-
-  if ($('mSearchToggle')) $('mSearchToggle').onclick = () => {
-    const on = $('topHeader').classList.toggle('search-open');
-    $('mSearchToggle').setAttribute('aria-expanded', String(on));
-    if (on) setTimeout(() => $('mSearchInput')?.focus(), 20);
-  };
   $('mMenu').onclick = () => $('mSidebar').classList.contains('open') ? closeDrawer(true) : openDrawer();
   $('mSubbarMenu').onclick = openDrawer;
   $('mSideClose').onclick = () => closeDrawer(true);

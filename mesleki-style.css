@@ -168,3 +168,67 @@ html[data-theme="dark"] #mMenu{background:#172934;border-color:#2a414d;color:var
   #mBoardBtn{display:none}
   .m-course-grid{grid-template-columns:1fr}
 }
+
+/* ==================== MESLEKİ DERSLERİM CANLI GÖRSEL & 4 ADIMLI ANİMASYON ==================== */
+.voc-visuals-stack{display:grid;gap:16px;margin:16px 0}
+.voc-plate,.vd-wrap{
+  margin:0;padding:16px;border-radius:16px;
+  background:var(--surface-2);border:1px solid var(--line);
+}
+.vp-header,.vd-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-bottom:12px;flex-wrap:wrap;
+}
+.vp-kicker{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+.vp-header strong,.vd-head strong{display:block;font-size:15px;color:var(--ink);margin-top:2px}
+.vp-badge{
+  font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent);
+}
+.vp-stage{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#f4f8ff}
+.vp-svg{display:block;width:100%;height:auto;max-height:250px}
+.vp-controls{margin-top:10px;display:grid;gap:10px}
+.vp-caption{font-size:13px;color:var(--muted);line-height:1.45}
+.vp-ctrl-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vp-slider-lbl{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--ink);flex:1;min-width:200px}
+.vp-slider-lbl input[type="range"]{flex:1;accent-color:var(--accent)}
+
+.vd-nodes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vd-node{
+  display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;
+  padding:13px 12px;border-radius:13px;background:var(--surface);
+  border:1.5px solid var(--line);color:var(--ink);cursor:pointer;
+  transition:border-color .15s ease,transform .15s ease,background .15s ease,box-shadow .15s ease;
+}
+.vd-node:hover{border-color:var(--accent);transform:translateY(-1px)}
+.vd-node.is-active{
+  border-color:var(--accent);background:var(--accent-soft);
+  box-shadow:0 6px 18px rgba(104,69,229,.14);
+}
+.vd-step-num{
+  width:24px;height:24px;border-radius:8px;display:grid;place-items:center;
+  font-size:12px;font-weight:800;background:var(--surface-2);color:var(--muted);
+}
+.vd-node.is-active .vd-step-num{background:var(--accent);color:#fff}
+.vd-node b{font-size:13.5px;color:var(--ink)}
+.vd-node small{font-size:12px;line-height:1.35;color:var(--muted)}
+.vd-bar{
+  margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.vd-indicator{font-size:13px;font-weight:700;color:var(--ink)}
+.vd-btns{display:flex;gap:6px;flex-wrap:wrap}
+
+/* Mesleki Derslerim 2-sütun ders görünümünü v2.2 tek sütun shell ile uyumlu tut */
+body[data-view="course"] .shell-body{display:grid!important;grid-template-columns:286px minmax(0,1fr)!important}
+@media(max-width:960px){
+  body[data-view="course"] .shell-body{display:block!important}
+  body[data-view="course"] aside#mSidebar{display:none;position:fixed;left:0;top:0;bottom:0;height:100vh;width:310px;max-width:88vw;z-index:85;box-shadow:0 20px 60px rgba(10,24,34,.32)}
+  body[data-view="course"] aside#mSidebar.open{display:flex}
+  body[data-view="course"] #mMenu{display:inline-flex!important}
+  .vd-nodes{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .vd-nodes{grid-template-columns:1fr}
+  .m-course-grid{grid-template-columns:1fr!important}
+  .m-sim-grid{grid-template-columns:1fr!important}
+}

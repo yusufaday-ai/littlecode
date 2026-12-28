@@ -18,6 +18,8 @@ function save() {
 }
 if (!saved.badges || typeof saved.badges !== 'object') saved.badges = {};
 if (!Array.isArray(saved.days)) saved.days = [];
+if (!Array.isArray(saved.favorites)) saved.favorites = [];
+if (saved.viewMode !== 'grid' && saved.viewMode !== 'list') saved.viewMode = 'grid';
 
 // ---------- Tema (açık / koyu) ----------
 function currentTheme() {
@@ -294,6 +296,9 @@ function badgesHtml() {
 function currentPath() {
   if (view === 'lesson') return '#/ders/' + modules[mid].id + '/' + (idx + 1);
   if (view === 'quiz') return '#/test/' + modules[mid].id;
+  if (view === 'projects') return '#/projeler';
+  if (view === 'project' && curProject) return '#/proje/' + curProject.id;
+  if (view === 'studios') return '#/studyolar';
   if (view === 'overview') return '#/ilerleme';
   if (view === 'teacher') return '#/ogretmen';
   if (view === 'account') return '#/hesap';
@@ -304,38 +309,154 @@ let routing = false;
 function syncHash() {
   if (routing) return;
   const h = location.hash;
-  if (h && !h.startsWith('#/')) return;
+  if (h && !h.startsWith('#/') && !['#dersler', '#projeler', '#studyolar', '#ilerleme', '#ogretmen'].includes(h) && !h.startsWith('#ders/')) return;
   const p = currentPath();
   if (h === p || (!h && p === '#/')) return;
   try { history.pushState(null, '', p); } catch {}
 }
 function openFromHash() {
   const h = decodeURIComponent(location.hash || '');
-  if (!h.startsWith('#/')) return false;
-  const parts = h.slice(2).split('/').filter(Boolean);
+  if (!h || h === '#' || h === '#/' || h === '#dersler' || h === '#/dersler') return false;
+  if (/access_token=|refresh_token=|error_description=|type=recovery/i.test(h)) return false;
+  const clean = h.startsWith('#/') ? h.slice(2) : h.slice(1);
+  const parts = clean.split('/').filter(Boolean);
   routing = true;
   try {
-    const mi = parts[1] ? modules.findIndex(x => x.id === parts[1]) : -1;
-    if (parts[0] === 'ders' && mi >= 0) {
-      mid = mi;
-      idx = Math.min(Math.max((parseInt(parts[2], 10) || 1) - 1, 0), modules[mi].lessons.length - 1);
-      exIdx = 0;
-      device = m().id === 'mobile' ? '320px' : '100%';
-      render();
-    } else if (parts[0] === 'test' && mi >= 0) quiz(mi);
-    else if (parts[0] === 'ilerleme') overview(false);
-    else if (parts[0] === 'ogretmen') overview(true);
-    else if (parts[0] === 'hesap' && typeof accountView === 'function' && typeof authState !== 'undefined' && authState.user) accountView();
-    else home();
+    // Referans site proje/ders kısayolları: #ders/p-fair vb.
+    if (parts[0] === 'projeler') { projectsView(); }
+    else if (parts[0] === 'proje' && parts[1]) {
+      const pr = PROJECTS.find(x => x.id === parts[1]);
+      if (pr) projectView(pr.id); else projectsView();
+    } else if (parts[0] === 'ders' && parts[1] && PROJECTS.some(x => x.id === parts[1])) {
+      projectView(parts[1]);
+    } else if (parts[0] === 'studyolar') { studiosView(); }
+    else if (parts[0] === 'ilerleme') { overview(false); }
+    else if (parts[0] === 'ogretmen') { overview(true); }
+    else if (parts[0] === 'hesap') {
+      if (typeof accountView === 'function' && typeof authState !== 'undefined' && authState.user) accountView();
+      else { home(); if (typeof openAuthModal === 'function') setTimeout(() => openAuthModal('login'), 60); }
+    } else if (parts[0] === 'ders' && parts[1]) {
+      let modKey = parts[1], lesNum = parseInt(parts[2], 10) || 1;
+      if (!parts[2] && parts[1].includes('-')) {
+        const dash = parts[1].lastIndexOf('-');
+        modKey = parts[1].slice(0, dash);
+        lesNum = (parseInt(parts[1].slice(dash + 1), 10) || 0) + 1;
+      }
+      const mi = modules.findIndex(x => x.id === modKey);
+      if (mi >= 0) {
+        mid = mi;
+        idx = Math.min(Math.max(lesNum - 1, 0), modules[mi].lessons.length - 1);
+        exIdx = 0;
+        device = m().id === 'mobile' ? '320px' : '100%';
+        render();
+      } else home();
+    } else if (parts[0] === 'test' && parts[1]) {
+      const mi = modules.findIndex(x => x.id === parts[1]);
+      if (mi >= 0) quiz(mi); else home();
+    } else {
+      // Eski #/html/1 formatı uyumluluğu
+      const miDirect = modules.findIndex(x => x.id === parts[0]);
+      if (miDirect >= 0) {
+        mid = miDirect;
+        idx = Math.min(Math.max((parseInt(parts[1], 10) || 1) - 1, 0), modules[miDirect].lessons.length - 1);
+        exIdx = 0;
+        device = m().id === 'mobile' ? '320px' : '100%';
+        render();
+      } else home();
+    }
   } finally {
     routing = false;
   }
   window.scrollTo(0, 0);
   return true;
 }
-window.addEventListener('popstate', () => { if (!location.hash || location.hash.startsWith('#/')) openFromHash() || home(); });
+window.addEventListener('popstate', () => { if (!location.hash || !/access_token=|type=recovery/i.test(location.hash)) { if (!openFromHash()) home(); } });
+window.addEventListener('hashchange', () => { if (!routing && !/access_token=|type=recovery/i.test(location.hash)) { if (!openFromHash()) home(); } });
 
-let view = 'home'; // 'home' | 'lesson' | 'quiz' | 'overview' | 'teacher'
+// ---------- Örnek Projeler (Referans Site 4 Uygulamalı Proje) ----------
+const PROJECTS = [
+  {
+    id: 'p-fair',
+    title: 'Bilim şenliği sayfası',
+    cat: 'HTML',
+    modId: 'html',
+    mode: 'html',
+    color: '#e34f26',
+    desc: 'Başlığı “Bilim Şenliği” olan bir sayfa tasarla. Bir paragraf ve en az üç etkinlikten oluşan numarasız liste ekle.',
+    theory: 'Etkinlik sayfasında başlık, açıklama ve program sıralı bir yapı oluşturur. Ziyaretçinin önce etkinliğin adını, sonra açıklamayı ve etkinlik listesini görmesini sağla.',
+    example: '<h1>Kod Günü</h1>\n<p>Okul bahçesinde buluşalım.</p>\n<ul>\n  <li>Tanışma</li>\n</ul>',
+    starter: '<h1></h1>\n<p></p>\n<ul>\n</ul>',
+    solution: '<h1>Bilim Şenliği</h1>\n<p>Okulumuzun yıllık bilim, robotik ve yazılım şenliğine hoş geldiniz.</p>\n<ul>\n  <li>Robotik Yarışması</li>\n  <li>3B Yazıcı Atölyesi</li>\n  <li>Kodlama Maratonu</li>\n</ul>',
+    hint: 'Her etkinliği <ul> içinde ayrı bir <li> etiketiyle yaz. <h1> içine "Bilim Şenliği" yazmayı unutma.',
+    check(code) {
+      const doc = new DOMParser().parseFromString(code, 'text/html');
+      const h1 = doc.querySelector('h1')?.textContent.trim().toLocaleLowerCase('tr') || '';
+      const p = doc.querySelector('p')?.textContent.trim() || '';
+      const lis = [...doc.querySelectorAll('ul li')].filter(li => li.textContent.trim().length > 0);
+      return h1.includes('bilim şenliği') && p.length >= 3 && lis.length >= 3;
+    }
+  },
+  {
+    id: 'p-budget',
+    title: 'Gezi bütçesi',
+    cat: 'Python',
+    modId: 'python',
+    mode: 'python',
+    color: '#3776ab',
+    desc: '5400 TL otobüs ücretini 30 kişiye eşit böl ve kişi başı 75 TL yemek giderini ekle. Sonucu yazdır.',
+    theory: 'Sabit giderleri kişi sayısına bölüp kişi başına değişen giderle toplayarak geziye katılım ücretini hesaplayabilirsin.',
+    example: 'arac = 3000\nkisi = 20\nprint(arac / kisi)',
+    exampleResult: '150',
+    starter: 'arac = 5400\nkisi = 30\nyemek = 75\nprint(arac)',
+    solution: 'arac = 5400\nkisi = 30\nyemek = 75\nprint(arac / kisi + yemek)',
+    hint: 'Önce araç ücretini kişi sayısına böl (arac / kisi), sonra yemek ücretini (+ yemek) ekle.',
+    check(code, out) {
+      const val = parseFloat(String(out || '').trim().split('\n').pop());
+      return Number.isFinite(val) && Math.abs(val - 255) < 0.001 && /\//.test(code) && /\+/.test(code);
+    }
+  },
+  {
+    id: 'p-lcd',
+    title: 'LCD sınıf panosu',
+    cat: 'Arduino',
+    modId: 'arduino',
+    mode: 'board',
+    color: '#00979d',
+    desc: 'İlk satıra LittleCode, ikinci satıra Ders 2 yaz. Her iki satırı da soldan başlat.',
+    theory: '16×2 LCD ekranın iki satırı vardır. setCursor(sutun, satir) komutunda sütun ve satır numaraları sıfırdan başlar.',
+    example: 'lcd.begin(16, 2);\nlcd.print("Robotik");\nlcd.setCursor(0, 1);\nlcd.print("Ders 1");',
+    exampleResult: 'Robotik\nDers 1',
+    starter: 'lcd.begin(16, 2);\nlcd.print("Okul");',
+    solution: 'lcd.begin(16, 2);\nlcd.print("LittleCode");\nlcd.setCursor(0, 1);\nlcd.print("Ders 2");',
+    hint: 'İkinci metinden önce lcd.setCursor(0, 1); yaz ve ardından lcd.print("Ders 2"); komutunu ekle.',
+    check(code, out) {
+      const lines = String(out || '').split('\n').map(s => s.trimEnd());
+      return /lcd\.setCursor\(\s*0\s*,\s*1\s*\)/.test(code) && lines[0] === 'LittleCode' && lines[1] === 'Ders 2';
+    }
+  },
+  {
+    id: 'p-box',
+    title: 'Sensör kutusu',
+    cat: 'Fusion 360',
+    modId: 'fusion',
+    mode: 'fusion',
+    color: '#ff6b00',
+    desc: 'Genişliği 60, derinliği 40 ve yüksekliği 25 mm olan kutuyu modelle. Hacmini önizlemede incele.',
+    theory: 'Bir sensörün kapladığı alanı modellemek için kutunun üç dış ölçüsünü kullan. Önizlemedeki hacim dış ölçülerden (genişlik × derinlik × yükseklik) hesaplanır.',
+    example: 'genislik=40\nderinlik=30\nyukseklik=20',
+    starter: 'genislik=30\nderinlik=30\nyukseklik=10',
+    solution: 'genislik=60\nderinlik=40\nyukseklik=25',
+    hint: 'Ölçüleri birim eklemeden yaz: genislik=60, derinlik=40 ve yukseklik=25.',
+    check(code, out) {
+      return String(out || '').trim() === '60×40×25';
+    }
+  }
+];
+let curProject = null;
+let homeOnlyFavs = false;
+let homeCatFilter = 'all';
+
+let view = 'home'; // 'home' | 'lesson' | 'quiz' | 'projects' | 'project' | 'studios' | 'overview' | 'teacher' | 'account' | 'admin'
 let mid = 0, idx = 0, exIdx = 0, job = 0, device = '100%', sensor = 2048, blink = null;
 const m = () => modules[mid];
 const l = () => m().lessons[idx];
@@ -362,8 +483,9 @@ function totalStats() {
   const totalExamples = modules.reduce((n, a) => n + a.lessons.reduce((k, x) => k + (x.examples ? x.examples.length : 1), 0), 0);
   const totalQuiz = modules.reduce((n, a) => n + (a.quiz ? a.quiz.length : 0), 0);
   const doneCount = modules.reduce((n, a) => n + a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length, 0);
+  const projDone = PROJECTS.filter(p => saved.done['proj-' + p.id]).length;
   const quizCorrect = Object.values(saved.quiz).filter(Boolean).length;
-  return { totalLessons, totalExamples, totalQuiz, doneCount, quizCorrect, xp: doneCount * 25 + quizCorrect * 10 };
+  return { totalLessons, totalExamples, totalQuiz, doneCount, projDone, quizCorrect, xp: (doneCount + projDone) * 25 + quizCorrect * 10 };
 }
 
 function openMenu() {
@@ -510,14 +632,15 @@ function nav() {
   $('xp').textContent = totalStats().xp;
 
   document.querySelectorAll('[data-top-nav]').forEach(btn => {
-    const isActive = btn.dataset.topNav === view;
+    const keyNav = btn.dataset.topNav;
+    const isActive =
+      (keyNav === 'home' && (view === 'home' || view === 'lesson' || view === 'quiz')) ||
+      (keyNav === 'projects' && (view === 'projects' || view === 'project')) ||
+      keyNav === view;
     btn.classList.toggle('active', isActive);
     if (isActive) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
   });
-  if ($('topTracksBtn')) {
-    $('topTracksBtn').classList.toggle('active', view === 'lesson' || view === 'quiz');
-  }
 
   document.querySelectorAll('#sidebar .nav-item').forEach(b => {
     if (b.classList.contains('active')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -537,27 +660,36 @@ function home() {
   nav();
   closeMenu();
   const st = totalStats();
-  const pct = st.totalLessons ? Math.round((st.doneCount / st.totalLessons) * 100) : 0;
-  $('crumb').textContent = 'LittleCode / Ana Sayfa';
+  $('crumb').textContent = 'LittleCode / Dersler';
   document.title = 'LittleCode — Etkileşimli Kodlama ve Bilişim Akademisi';
 
+  const isList = saved.viewMode === 'list';
   let catsHtml = '';
   for (const cat of categories) {
-    const cm = categoryMeta[cat] || { icon: '📘', color: '#087f70' };
+    const cm = categoryMeta[cat] || { icon: '📘', color: '#6845e5' };
     const list = modules.map((a, i) => ({ a, i })).filter(x => x.a.cat === cat);
     const catLessons = list.reduce((sum, x) => sum + x.a.lessons.length, 0);
     catsHtml += '<section class="cat-section" data-cat-section="' + esc(cat) + '">' +
       '<div class="cat-head"><div class="cat-head-title"><span class="cat-ico" style="--c:' + cm.color + '" aria-hidden="true">' + cm.icon + '</span><div><h2>' + esc(cat) + '</h2><small>' + list.length + ' atölye • ' + catLessons + ' ders</small></div></div></div>' +
-      '<div class="track-grid">' +
+      '<div class="track-grid' + (isList ? ' list-view' : '') + '">' +
       list.map(({ a, i }) => {
         const done = a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length;
         const exCount = a.lessons.reduce((k, x) => k + x.examples.length, 0);
         const pctM = Math.round(done / a.lessons.length * 100);
-        return '<article class="track-card' + (done === a.lessons.length ? ' complete' : '') + '" style="--c:' + a.color + '">' +
-          '<div class="track-card-top">' + moduleLogo(a) + '<div class="track-title"><h3>' + esc(a.name) + '</h3><span class="track-meta">' + a.lessons.length + ' ders • ' + exCount + ' örnek • ' + (a.quiz || []).length + ' soru</span></div>' + (done === a.lessons.length ? '<span class="done-pill">✓ Bitti</span>' : '') + '</div>' +
+        const isFav = saved.favorites.includes(a.id);
+        return '<article class="track-card' + (done === a.lessons.length ? ' complete' : '') + '" data-mod-id="' + esc(a.id) + '" data-fav="' + (isFav ? '1' : '0') + '" style="--c:' + a.color + '">' +
+          '<div class="track-card-top">' +
+            moduleLogo(a) +
+            '<div class="track-title"><h3>' + esc(a.name) + '</h3><span class="track-meta">' + a.lessons.length + ' ders • ' + exCount + ' örnek • ' + (a.quiz || []).length + ' soru</span></div>' +
+            '<button type="button" class="fav-btn' + (isFav ? ' saved' : '') + '" data-fav-toggle="' + esc(a.id) + '" aria-pressed="' + String(isFav) + '" aria-label="' + esc(a.name) + (isFav ? ' favorilerden çıkar' : ' favorilere ekle') + '" title="' + (isFav ? 'Favorilerden çıkar' : 'Favorilere kaydet') + '">' + (isFav ? '★' : '☆') + '</button>' +
+          '</div>' +
           '<p>' + esc(a.desc) + '</p>' +
-          '<div class="track-card-foot"><div class="mini-progress" role="img" aria-label="' + done + ' / ' + a.lessons.length + ' ders tamamlandı"><span style="width:' + pctM + '%"></span></div><small class="pct">%' + pctM + '</small><button type="button" class="primary" data-open="' + i + '">' + (done === a.lessons.length ? 'Tekrar Et' : done ? 'Devam Et' : 'Başla') + '</button></div>' +
-          '</article>' + (PRO_PAGES[a.id] ? proCard(a.id) : '');
+          '<div class="track-card-foot">' +
+            '<div class="mini-progress" role="img" aria-label="' + done + ' / ' + a.lessons.length + ' ders tamamlandı"><span style="width:' + pctM + '%"></span></div>' +
+            '<small class="pct">%' + pctM + '</small>' +
+            '<button type="button" class="primary" data-open="' + i + '">' + (done === a.lessons.length ? 'Tekrar Et' : done ? 'Devam Et' : 'Başla') + '</button>' +
+          '</div>' +
+        '</article>';
       }).join('') +
       '</div></section>';
   }
@@ -571,25 +703,13 @@ function home() {
 
   const lastMod = saved.last ? modules.findIndex(x => x.id === saved.last.m) : -1;
   const lastLesson = lastMod >= 0 ? modules[lastMod].lessons[saved.last.i] : null;
-  const continueHtml = lastLesson
-    ? '<button type="button" class="continue-card hero-continue" id="continueBtn" style="--c:' + modules[lastMod].color + '">' +
-        moduleLogo(modules[lastMod]) +
-        '<span class="continue-text"><small>Kaldığın yerden devam et</small><b>' + esc(modules[lastMod].name) + ' • ' + esc(lastLesson.title) + '</b></span>' +
-        '<span class="continue-go" aria-hidden="true">→</span></button>'
-    : '<button type="button" class="continue-card hero-continue starter" id="quickStartBtn" style="--c:' + modules[0].color + '">' +
-        moduleLogo(modules[0]) +
-        '<span class="continue-text"><small>Önerilen ilk adım</small><b>' + esc(modules[0].name) + ' • ' + esc(modules[0].lessons[0].title) + '</b></span>' +
-        '<span class="continue-go" aria-hidden="true">→</span></button>';
-
   const earned = badgeDefs.filter(b => saved.badges[b.id]).length;
-  const ringC = 2 * Math.PI * 30;
-  const ringOffset = ringC * (1 - pct / 100);
 
   const proShowcaseHtml =
     '<section class="pro-showcase" id="proShowcase" aria-label="Öne çıkan Pro Stüdyolar">' +
       '<div class="section-head">' +
-        '<div><span class="section-kicker">Etkileşimli Laboratuvarlar</span><h2>Öne Çıkan Pro Stüdyolar</h2></div>' +
-        '<span class="pill">4 tam ekran stüdyo • anında çalışır</span>' +
+        '<div><span class="section-kicker">Etkileşimli Laboratuvarlar</span><h2>Pro Stüdyolar</h2></div>' +
+        '<button type="button" class="secondary sm" id="allStudiosBtn">Tüm Pro Stüdyolar →</button>' +
       '</div>' +
       '<div class="pro-showcase-grid">' +
         Object.keys(PRO_PAGES).map(k => {
@@ -610,14 +730,21 @@ function home() {
   const filterBarHtml =
     '<div class="tracks-toolbar" id="tracksSection">' +
       '<div class="home-filters" role="group" aria-label="Kategori filtresi">' +
-        '<button type="button" class="filter-pill active" data-cat-filter="all" aria-pressed="true"><span aria-hidden="true">✦</span> Tümü <span class="filter-cnt">' + modules.length + '</span></button>' +
+        '<button type="button" class="filter-pill' + (homeCatFilter === 'all' ? ' active' : '') + '" data-cat-filter="all" aria-pressed="' + String(homeCatFilter === 'all') + '"><span aria-hidden="true">✦</span> Tümü <span class="filter-cnt">' + modules.length + '</span></button>' +
         categories.map(c => {
           const cm = categoryMeta[c] || { icon: '📘' };
           const cnt = modules.filter(x => x.cat === c).length;
-          return '<button type="button" class="filter-pill" data-cat-filter="' + esc(c) + '" aria-pressed="false"><span aria-hidden="true">' + cm.icon + '</span> ' + esc(c) + ' <span class="filter-cnt">' + cnt + '</span></button>';
+          const on = homeCatFilter === c;
+          return '<button type="button" class="filter-pill' + (on ? ' active' : '') + '" data-cat-filter="' + esc(c) + '" aria-pressed="' + String(on) + '"><span aria-hidden="true">' + cm.icon + '</span> ' + esc(c) + ' <span class="filter-cnt">' + cnt + '</span></button>';
         }).join('') +
       '</div>' +
-      '<button type="button" class="soft drawer-trigger-btn" id="openDrawerFromHome">☰ Tüm Menü</button>' +
+      '<div class="toolbar-controls">' +
+        '<button type="button" class="soft fav-filter-btn' + (homeOnlyFavs ? ' active' : '') + '" id="favFilterBtn" aria-pressed="' + String(homeOnlyFavs) + '" title="Yalnızca favori dersleri göster">★ Favoriler (<span id="favCount">' + saved.favorites.length + '</span>)</button>' +
+        '<div class="view-toggle" role="group" aria-label="Görünüm biçimi">' +
+          '<button type="button" class="view-btn' + (!isList ? ' active' : '') + '" data-view-mode="grid" aria-pressed="' + String(!isList) + '" title="Kart görünümü">▦ Kart</button>' +
+          '<button type="button" class="view-btn' + (isList ? ' active' : '') + '" data-view-mode="list" aria-pressed="' + String(isList) + '" title="Liste görünümü">☰ Liste</button>' +
+        '</div>' +
+      '</div>' +
     '</div>';
 
   const continueStripHtml = lastLesson
@@ -648,14 +775,17 @@ function home() {
       '<div class="cg-banner-intro">' +
         '<h1>Ders kataloğu</h1>' +
         '<p>' + modules.length + ' farklı alanda <strong>' + st.totalLessons + ' uygulamalı ders</strong> ile öğren, dene ve üret.</p>' +
-        '<label class="cg-banner-search">' +
-          '<span class="cg-search-ico" aria-hidden="true">⌕</span>' +
-          '<input id="homeSearchInput" type="search" placeholder="Ders veya konu ara..." aria-label="Ders veya konu ara" autocomplete="off">' +
-          '<kbd>/</kbd>' +
-        '</label>' +
+        '<div class="home-search-wrap">' +
+          '<label class="cg-banner-search">' +
+            '<span class="cg-search-ico" aria-hidden="true">⌕</span>' +
+            '<input id="homeSearchInput" type="search" placeholder="Ders, konu, proje veya Pro Stüdyo ara..." aria-label="Ders, konu veya proje ara" autocomplete="off">' +
+            '<kbd>/</kbd>' +
+          '</label>' +
+          '<div id="homeSearchResults" class="search-results home-search-results" role="region" aria-label="Arama sonuçları" hidden></div>' +
+        '</div>' +
         '<a class="cg-banner-circuit" href="circuit-lab/index.html">' +
           '<span class="cg-circuit-ico" aria-hidden="true">' + VECTOR_ICON.esp + '</span>' +
-          '<span><b>Circuit Lab</b><small>ESP32 ve Arduino UNO · Devre kur, kodu çalıştır</small></span>' +
+          '<span><b>Circuit Lab 2.1</b><small>ESP32 ve Arduino UNO · 51 bileşenle devre kur, kodu çalıştır</small></span>' +
           '<span class="cg-circuit-go" aria-hidden="true">›</span>' +
         '</a>' +
       '</div>' +
@@ -664,38 +794,120 @@ function home() {
     kademeShowcaseHtml() +
     learningOverviewHtml +
     annsHtml +
-    proShowcaseHtml +
     filterBarHtml +
-    catsHtml;
+    '<div id="tracksCatalog">' + catsHtml + '<div id="favEmptyMsg" class="panel empty-fav-msg" hidden><p>Henüz favori ders kaydetmedin. Ders kartlarının sağ üstündeki <strong>☆</strong> yıldızına tıklayarak favorilerine ekleyebilirsin.</p></div></div>' +
+    proShowcaseHtml;
+
+  function applyHomeFilters() {
+    const q = ($('homeSearchInput')?.value || '').trim().toLocaleLowerCase('tr');
+    let visibleCount = 0;
+    document.querySelectorAll('#tracksCatalog [data-cat-section]').forEach(sec => {
+      const catMatch = homeCatFilter === 'all' || sec.dataset.catSection === homeCatFilter;
+      let secVis = 0;
+      sec.querySelectorAll('.track-card').forEach(card => {
+        const txt = card.textContent.toLocaleLowerCase('tr');
+        const favOk = !homeOnlyFavs || card.dataset.fav === '1';
+        const qOk = !q || txt.includes(q);
+        const show = catMatch && favOk && qOk;
+        card.hidden = !show;
+        if (show) { secVis++; visibleCount++; }
+      });
+      sec.hidden = secVis === 0;
+    });
+    if ($('favEmptyMsg')) $('favEmptyMsg').hidden = !(homeOnlyFavs && visibleCount === 0);
+  }
 
   const hSearch = $('homeSearchInput');
-  if (hSearch) {
+  const hResults = $('homeSearchResults');
+  if (hSearch && hResults) {
     hSearch.oninput = () => {
+      applyHomeFilters();
       const q = hSearch.value.trim().toLocaleLowerCase('tr');
-      document.querySelectorAll('.track-card').forEach(card => {
-        const txt = card.textContent.toLocaleLowerCase('tr');
-        card.hidden = Boolean(q && !txt.includes(q));
+      if (!q) { hResults.hidden = true; hResults.innerHTML = ''; return; }
+      const hits = [];
+      modules.forEach((a, mi) => {
+        a.lessons.forEach((les, li) => {
+          if (a.name.toLocaleLowerCase('tr').includes(q) || les.title.toLocaleLowerCase('tr').includes(q) || les.theory.toLocaleLowerCase('tr').includes(q)) {
+            hits.push({ mi, li, mod: a.name, title: les.title });
+          }
+        });
       });
-      document.querySelectorAll('[data-cat-section]').forEach(sec => {
-        const vis = sec.querySelectorAll('.track-card:not([hidden])').length;
-        sec.hidden = vis === 0;
+      const projHits = PROJECTS.filter(p => (p.title + ' ' + p.cat + ' ' + p.desc).toLocaleLowerCase('tr').includes(q));
+      const proHits = Object.keys(PRO_PAGES).flatMap(k => PRO_PAGES[k].search.filter(([t, , words]) => (t + ' ' + words).toLocaleLowerCase('tr').includes(q)).map(([t, tab]) => ({ t, tab, pp: PRO_PAGES[k] })));
+      hResults.hidden = false;
+      hResults.innerHTML = (hits.length || projHits.length || proHits.length)
+        ? projHits.map(p => '<button type="button" class="search-hit" data-hit-proj="' + esc(p.id) + '">📁 ' + esc(p.title) + '<small>Proje • ' + esc(p.cat) + '</small></button>').join('') +
+          hits.slice(0, 8).map(h => '<button type="button" class="search-hit" data-hit-m="' + h.mi + '" data-hit-l="' + h.li + '">' + esc(h.title) + '<small>' + esc(h.mod) + '</small></button>').join('') +
+          proHits.slice(0, 4).map(h => '<a class="search-hit" href="' + h.pp.url + '#' + h.tab + '">' + h.pp.icon + ' ' + esc(h.t) + '<small>' + esc(h.pp.name) + '</small></a>').join('')
+        : '<div class="search-hit"><small>Sonuç bulunamadı.</small></div>';
+      hResults.querySelectorAll('[data-hit-m]').forEach(btn => {
+        btn.onclick = () => { hResults.hidden = true; openTrackLesson(+btn.dataset.hitM, +btn.dataset.hitL); };
+      });
+      hResults.querySelectorAll('[data-hit-proj]').forEach(btn => {
+        btn.onclick = () => { hResults.hidden = true; projectView(btn.dataset.hitProj); };
       });
     };
+    hSearch.onkeydown = e => {
+      if (e.key === 'Escape') { hSearch.value = ''; hSearch.dispatchEvent(new Event('input')); hSearch.blur(); }
+      else if (e.key === 'Enter') { const first = hResults.querySelector('[data-hit-m],[data-hit-proj],a.search-hit'); if (first) first.click(); }
+    };
+    hSearch.onfocus = () => { if (hSearch.value.trim()) hResults.hidden = false; };
   }
+
   if ($('mMetricXp')) $('mMetricXp').onclick = () => overview(false);
   if ($('mMetricDone')) $('mMetricDone').onclick = () => overview(false);
+  if ($('allStudiosBtn')) $('allStudiosBtn').onclick = () => studiosView();
 
   document.querySelectorAll('[data-cat-filter]').forEach(btn => {
     btn.onclick = () => {
-      const f = btn.dataset.catFilter;
+      homeCatFilter = btn.dataset.catFilter;
       document.querySelectorAll('[data-cat-filter]').forEach(b => {
         const on = b === btn;
         b.classList.toggle('active', on);
         b.setAttribute('aria-pressed', String(on));
       });
-      document.querySelectorAll('[data-cat-section]').forEach(sec => {
-        sec.hidden = f !== 'all' && sec.dataset.catSection !== f;
+      applyHomeFilters();
+    };
+  });
+
+  if ($('favFilterBtn')) {
+    $('favFilterBtn').onclick = () => {
+      homeOnlyFavs = !homeOnlyFavs;
+      $('favFilterBtn').classList.toggle('active', homeOnlyFavs);
+      $('favFilterBtn').setAttribute('aria-pressed', String(homeOnlyFavs));
+      applyHomeFilters();
+    };
+  }
+
+  document.querySelectorAll('[data-view-mode]').forEach(btn => {
+    btn.onclick = () => {
+      saved.viewMode = btn.dataset.viewMode;
+      save();
+      const listOn = saved.viewMode === 'list';
+      document.querySelectorAll('[data-view-mode]').forEach(b => {
+        const on = b.dataset.viewMode === saved.viewMode;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', String(on));
       });
+      document.querySelectorAll('#tracksCatalog .track-grid').forEach(g => g.classList.toggle('list-view', listOn));
+    };
+  });
+
+  document.querySelectorAll('[data-fav-toggle]').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      const id = btn.dataset.favToggle;
+      const i = saved.favorites.indexOf(id);
+      const nowFav = i < 0;
+      if (nowFav) saved.favorites.push(id); else saved.favorites.splice(i, 1);
+      save();
+      btn.classList.toggle('saved', nowFav);
+      btn.setAttribute('aria-pressed', String(nowFav));
+      btn.textContent = nowFav ? '★' : '☆';
+      const card = btn.closest('.track-card');
+      if (card) card.dataset.fav = nowFav ? '1' : '0';
+      if ($('favCount')) $('favCount').textContent = saved.favorites.length;
+      if (homeOnlyFavs) applyHomeFilters();
     };
   });
 
@@ -703,16 +915,231 @@ function home() {
     if (lastLesson) openTrackLesson(lastMod, saved.last.i);
     else openTrackLesson(0, 0);
   };
-  if ($('heroStartAction')) $('heroStartAction').onclick = resumeOrStart;
   if ($('continueBtn')) $('continueBtn').onclick = resumeOrStart;
   if ($('quickStartBtn')) $('quickStartBtn').onclick = () => openTrackLesson(0, 0);
-  if ($('heroExploreBtn')) $('heroExploreBtn').onclick = () => $('tracksSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if ($('heroProBtn')) $('heroProBtn').onclick = () => $('proShowcase')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if ($('openDrawerFromHome')) $('openDrawerFromHome').onclick = () => openMenu();
-  $('chipStreak').onclick = $('chipBadges').onclick = () => { overview(false); window.scrollTo(0, 0); };
+  if ($('chipStreak')) $('chipStreak').onclick = () => { overview(false); window.scrollTo(0, 0); };
+  if ($('chipBadges')) $('chipBadges').onclick = () => { overview(false); window.scrollTo(0, 0); };
   document.querySelectorAll('[data-open]').forEach(btn => {
     btn.onclick = () => openTrackLesson(Number(btn.dataset.open), 0);
   });
+  applyHomeFilters();
+}
+
+function projectsView() {
+  job++;
+  clearInterval(blink);
+  view = 'projects';
+  curProject = null;
+  nav();
+  closeMenu();
+  const doneCnt = PROJECTS.filter(p => saved.done['proj-' + p.id]).length;
+  $('crumb').textContent = 'LittleCode / Projeler';
+  document.title = 'Örnek Projeler — LittleCode';
+
+  $('content').innerHTML =
+    '<section class="hero">' +
+      '<div>' +
+        '<div class="eyebrow">Uygulamalı Görevler</div>' +
+        '<h1>Örnek projeler</h1>' +
+        '<p>Bir proje seç, çözümünü yaz, canlı önizlemede sonucu incele ve görevi tamamlayarak +25 XP kazan.</p>' +
+      '</div>' +
+      '<div class="progress-wrap"><b>' + doneCnt + ' / ' + PROJECTS.length + '</b><div class="bar"><span style="width:' + Math.round(doneCnt / PROJECTS.length * 100) + '%"></span></div><small>Tamamlanan proje</small></div>' +
+    '</section>' +
+    '<div class="projects-grid">' +
+      PROJECTS.map(p => {
+        const mod = modById(p.modId) || { id: p.modId, color: p.color, icon: p.cat.slice(0, 2) };
+        const isDone = Boolean(saved.done['proj-' + p.id]);
+        return '<article class="track-card project-card' + (isDone ? ' complete' : '') + '" style="--c:' + p.color + '">' +
+          '<div class="track-card-top">' +
+            moduleLogo(mod, 'lg') +
+            '<div class="track-title"><h3>' + esc(p.title) + '</h3><span class="track-meta">' + esc(p.cat) + ' projesi</span></div>' +
+            (isDone ? '<span class="done-pill">✓ Tamamlandı</span>' : '') +
+          '</div>' +
+          '<p>' + esc(p.desc) + '</p>' +
+          '<div class="track-card-foot">' +
+            '<span class="proj-cat-badge">' + esc(p.cat) + '</span>' +
+            '<button type="button" class="primary" data-open-project="' + esc(p.id) + '">▶ ' + (isDone ? 'Tekrar aç' : 'Projeyi aç') + '</button>' +
+          '</div>' +
+        '</article>';
+      }).join('') +
+    '</div>';
+
+  document.querySelectorAll('[data-open-project]').forEach(btn => {
+    btn.onclick = () => projectView(btn.dataset.openProject);
+  });
+}
+
+function projectView(pid) {
+  const p = PROJECTS.find(x => x.id === pid);
+  if (!p) return projectsView();
+  job++;
+  clearInterval(blink);
+  view = 'project';
+  curProject = p;
+  nav();
+  closeMenu();
+  const isDone = Boolean(saved.done['proj-' + p.id]);
+  const draftKey = 'proj-' + p.id;
+  $('crumb').textContent = 'LittleCode / Projeler / ' + p.title;
+  document.title = p.title + ' • Projeler — LittleCode';
+
+  const outLabel = p.mode === 'html' ? 'TARAYICI ÖNİZLEMESİ' : p.mode === 'board' ? 'DEVRE SİMÜLASYONU' : p.mode === 'fusion' ? 'CANLI ÖNİZLEME' : 'ÇIKTI KONSOLU';
+
+  $('content').innerHTML =
+    '<section class="hero">' +
+      '<div>' +
+        '<div class="eyebrow"><a href="#/projeler" id="projBackCrumb" style="color:inherit;text-decoration:none">Projeler</a> / ' + esc(p.cat) + '</div>' +
+        '<h1>' + esc(p.title) + '</h1>' +
+        '<p>' + esc(p.cat) + ' projesi • Görevi çöz, çalıştır ve doğrula.</p>' +
+      '</div>' +
+      '<div class="progress-wrap"><b id="projStatVal">' + (isDone ? '1 / 1' : '0 / 1') + '</b><div class="bar"><span id="projStatBar" style="width:' + (isDone ? '100%' : '0%') + '"></span></div><small>Tamamlanan görev</small></div>' +
+    '</section>' +
+
+    '<section class="panel" style="margin-top:18px">' +
+      '<div class="lesson-top"><span class="step">1</span><h2>Konu anlatımı ve örnek</h2><button type="button" class="secondary sm jump-lab-btn" id="projJumpLab">⚡ Deneme alanına geç ↓</button></div>' +
+      '<p class="theory">' + fmtInline(p.theory) + '</p>' +
+      '<div class="example">' +
+        '<div class="example-container"><div class="example-head">ÖRNEK KOD <span>' + esc(fileName(p.mode)) + '</span></div><pre>' + esc(p.example) + '</pre></div>' +
+        '<div class="example-container"><div class="example-head">ÖRNEK SONUÇ</div><div class="example-result" id="projExampleResult"></div></div>' +
+      '</div>' +
+    '</section>' +
+
+    '<section class="panel" id="projPractice" style="margin-top:18px">' +
+      '<div class="lesson-top"><span class="step">2</span><h2>Öğrenci deneme alanı</h2><small>+25 XP / görev</small></div>' +
+      '<div class="task"><span class="task-icon">◎</span><div><b>Görevin</b><p>' + fmtInline(p.desc) + '</p></div></div>' +
+      '<div class="lab">' +
+        '<div class="editor"><div class="lab-head"><span><span class="dots">●●●</span> ' + esc(fileName(p.mode)) + '</span><span>✎ Düzenlenebilir (Ctrl+Enter: Çalıştır)</span></div><textarea id="code" aria-label="Proje kod editörü" spellcheck="false"></textarea></div>' +
+        '<div class="output"><div class="lab-head"><span>' + outLabel + '</span>' +
+          (p.mode === 'html' ? '<span><button type="button" class="device active" data-p-dev="100%" title="Masaüstü">▣</button><button type="button" class="device" data-p-dev="320px" title="Telefon">▯</button></span>' : '') +
+        '</div><div class="output-body" id="output"></div></div>' +
+      '</div>' +
+      '<div class="tools">' +
+        '<button type="button" class="primary run" id="projRun">▶ Çalıştır</button>' +
+        '<button type="button" class="primary" id="projVerify">✓ Görevi kontrol et</button>' +
+        '<button type="button" class="secondary" id="projHint">💡 İpucu</button>' +
+        '<button type="button" class="secondary" id="projShowSol">👁 Çözümü göster</button>' +
+        '<button type="button" class="secondary" id="projReset">↺ Başlangıç kodu</button>' +
+        '<button type="button" class="secondary" id="projCopy">📋 Kopyala</button>' +
+      '</div>' +
+      '<div id="feedback" class="feedback" role="status"></div>' +
+      '<div id="projSolBox" class="solution-box"><div class="solution-head"><span>Örnek Çözüm</span><button type="button" class="secondary" id="projApplySol">Editöre uygula</button></div><pre>' + esc(p.solution) + '</pre></div>' +
+    '</section>' +
+
+    '<div class="bottom">' +
+      '<button type="button" class="secondary" id="projBackBtn">← Tüm projelere dön</button>' +
+      '<button type="button" class="primary" id="projNextBtn">Sonraki proje →</button>' +
+    '</div>';
+
+  // Örnek sonucu çiz
+  const exRes = $('projExampleResult');
+  if (p.mode === 'html') frame(exRes, 'html', p.example, '100%');
+  else if (p.mode === 'fusion') extraRun('fusion', p.example, exRes);
+  else if (p.mode === 'board') extraBoard(p.example, exRes);
+  else exRes.innerHTML = '<pre class="terminal">' + esc(p.exampleResult || '') + '</pre>';
+
+  let pDev = '100%';
+  const ed = $('code');
+  ed.value = saved.drafts[draftKey] ?? p.starter;
+  if (window.LCCodeAssist) window.LCCodeAssist.attach(ed, p.mode, () => 'uno');
+  ed.oninput = () => { saved.drafts[draftKey] = ed.value; save(); };
+  ed.onkeydown = e => {
+    if (e.key === 'Tab') { e.preventDefault(); ed.setRangeText('  ', ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
+    else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runProj(false); }
+  };
+
+  function runProj(verify) {
+    const code = ed.value;
+    let out = '';
+    if (window.LCCodeAssist) window.LCCodeAssist.report(ed);
+    try {
+      if (p.mode === 'html') { frame($('output'), 'html', code, pDev); out = code; }
+      else if (p.mode === 'python') { out = py(code); output(out); }
+      else if (p.mode === 'board') { out = extraBoard(code, $('output')) ?? board(code); }
+      else if (p.mode === 'fusion') { out = extraRun('fusion', code, $('output')); }
+      if (verify) {
+        if (p.check(code, out)) {
+          const was = saved.done[draftKey];
+          saved.done[draftKey] = true;
+          markActiveToday();
+          save();
+          $('xp').textContent = totalStats().xp;
+          if ($('projStatVal')) $('projStatVal').textContent = '1 / 1';
+          if ($('projStatBar')) $('projStatBar').style.width = '100%';
+          feedback(was ? 'Bu projeyi zaten tamamladın! Harika gidiyorsun.' : 'Tebrikler! Proje başarıyla tamamlandı. +25 XP', 'good');
+        } else {
+          feedback('Henüz hedefe ulaşmadın. Görev yönergesini, ipucunu ve çıktını kontrol et.', 'bad');
+        }
+      } else if ($('feedback')) {
+        $('feedback').className = 'feedback';
+      }
+    } catch (e) {
+      output('Hata: ' + e.message);
+      if (window.LCCodeAssist) window.LCCodeAssist.report(ed, e.message);
+      feedback('Kodunu kontrol et: ' + e.message, 'bad');
+    }
+  }
+
+  document.querySelectorAll('[data-p-dev]').forEach(d => {
+    d.onclick = () => {
+      pDev = d.dataset.pDev;
+      document.querySelectorAll('[data-p-dev]').forEach(x => x.classList.toggle('active', x === d));
+      runProj(false);
+    };
+  });
+  $('projRun').onclick = () => runProj(false);
+  $('projVerify').onclick = () => runProj(true);
+  $('projHint').onclick = () => feedback('İpucu: ' + p.hint, 'info');
+  $('projShowSol').onclick = () => $('projSolBox').classList.toggle('show');
+  $('projApplySol').onclick = () => { ed.value = p.solution; ed.dispatchEvent(new Event('input')); runProj(false); };
+  $('projReset').onclick = () => { ed.value = p.starter; ed.dispatchEvent(new Event('input')); runProj(false); feedback('Başlangıç kodu geri yüklendi.', 'info'); };
+  $('projCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(ed.value); feedback('Kod panoya kopyalandı.', 'good'); }
+    catch { feedback('Kodu seçip kopyalayabilirsin.', 'info'); }
+  };
+  if ($('projJumpLab')) $('projJumpLab').onclick = () => { $('projPractice')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => ed.focus(), 250); };
+  if ($('projBackCrumb')) $('projBackCrumb').onclick = e => { e.preventDefault(); projectsView(); };
+  $('projBackBtn').onclick = () => projectsView();
+  const curIdx = PROJECTS.findIndex(x => x.id === p.id);
+  const nextP = PROJECTS[(curIdx + 1) % PROJECTS.length];
+  $('projNextBtn').textContent = 'Sonraki: ' + nextP.title + ' →';
+  $('projNextBtn').onclick = () => projectView(nextP.id);
+
+  runProj(false);
+  window.scrollTo(0, 0);
+}
+
+function studiosView() {
+  job++;
+  clearInterval(blink);
+  view = 'studios';
+  nav();
+  closeMenu();
+  $('crumb').textContent = 'LittleCode / Pro Stüdyolar';
+  document.title = 'Pro Stüdyolar — LittleCode';
+
+  $('content').innerHTML =
+    '<section class="hero">' +
+      '<div>' +
+        '<div class="eyebrow">Tam Ekran Etkileşimli Laboratuvarlar</div>' +
+        '<h1>Pro Stüdyolar</h1>' +
+        '<p>CSS, Android Mobil, Yapay Zekâ ve Circuit Lab 2.1 stüdyoları kurulum gerektirmeden doğrudan tarayıcında çalışır.</p>' +
+      '</div>' +
+      '<div class="progress-wrap"><b>4 Stüdyo</b><div class="bar"><span style="width:100%"></span></div><small>Anında erişilebilir</small></div>' +
+    '</section>' +
+    '<div class="pro-showcase-grid" style="margin-top:20px">' +
+      Object.keys(PRO_PAGES).map(k => {
+        const pp = PRO_PAGES[k], cp = proProgress(k);
+        const pctP = cp.total ? Math.round(cp.done / cp.total * 100) : 100;
+        const footLbl = cp.total ? (cp.done + '/' + cp.total + ' görev') : '51 bileşen';
+        return '<a class="pro-feature-card" href="' + pp.url + '" style="--c:' + pp.color + '">' +
+          '<div class="pro-feature-top">' + proLogo(k, 'pro-lg') + '<span class="pro-feature-badge">PRO STÜDYO</span></div>' +
+          '<h3>' + esc(pp.name) + '</h3>' +
+          '<p>' + esc(pp.desc) + '</p>' +
+          '<div class="pro-feature-meta">' + esc(pp.meta) + '</div>' +
+          '<div class="pro-feature-foot"><div class="mini-progress" role="img" aria-label="' + footLbl + '"><span style="width:' + pctP + '%"></span></div><small>' + footLbl + '</small><span class="pro-feature-go">Stüdyoyu aç →</span></div>' +
+        '</a>';
+      }).join('') +
+    '</div>';
 }
 
 function proCard(key) {
@@ -785,7 +1212,7 @@ function render() {
             return '<button type="button" data-lesson="' + i + '" class="lesson-tab' + (isCur ? ' active' : '') + (isDone ? ' done' : '') + '"' + (isCur ? ' aria-current="step"' : '') + '>' +
               '<span class="lesson-number" aria-hidden="true">' + (i + 1) + '</span>' +
               '<span class="lesson-label">' + esc(x.title) + '</span>' +
-              '<span class="lesson-state" aria-hidden="true">' + (isDone ? '✓' : isCur ? '●' : '○') + '</span>' +
+              '<span class="lesson-state" aria-hidden="true">' + (isDone ? '✓' : isCur ? '▶' : '○') + '</span>' +
             '</button>';
           }).join('') +
           '<button type="button" id="quizTabBtn" class="lesson-tab lesson-tab-quiz">' +
@@ -809,7 +1236,7 @@ function render() {
         '</div></section>' +
 
     '<section class="panel">' +
-      '<div class="lesson-top"><span class="step">1</span><h2>' + esc(b.title) + '</h2><small>Ders ' + (idx + 1) + ' / ' + a.lessons.length + ' • Konu Anlatımı</small></div>' +
+      '<div class="lesson-top"><span class="step">1</span><h2>' + esc(b.title) + '</h2><small>Ders ' + (idx + 1) + ' / ' + a.lessons.length + ' • Konu Anlatımı</small><button type="button" class="secondary sm jump-lab-btn" id="jumpToLabBtn">⚡ Öğrenci deneme alanına geç ↓</button></div>' +
       '<p class="theory">' + fmtInline(b.theory) + '</p>' +
       theoryExtras +
       (PRO_PAGES[a.id] ? (() => {
@@ -825,7 +1252,7 @@ function render() {
       '</div>' +
     '</section>' +
 
-    '<section class="panel">' +
+    '<section class="panel" id="lessonPractice">' +
       '<div class="lesson-top"><span class="step">2</span><h2>Uygulama ve Kod Editörü</h2><small>+25 XP / görev</small></div>' +
       '<div class="task"><span class="task-icon">◎</span><div><b>Görevin</b><p>' + fmtInline(b.task) + '</p></div></div>' +
       '<div class="lab">' +
@@ -901,6 +1328,10 @@ function render() {
     feedback('Örnek kod editöre aktarıldı; değiştirip deneyebilirsin.', 'info');
   };
 
+  if ($('jumpToLabBtn')) $('jumpToLabBtn').onclick = () => {
+    $('lessonPractice')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => $('code')?.focus(), 260);
+  };
   $('run').onclick = () => run(false);
   $('verify').onclick = () => run(true);
   $('hint').onclick = () => feedback('İpucu: ' + b.hint, 'info');
@@ -1752,58 +2183,10 @@ function overview(teacher = false) {
   }
 }
 
-// Canlı Arama (tüm alanlar ve dersler)
-$('searchInput').oninput = e => {
-  const q = e.target.value.trim().toLocaleLowerCase('tr');
-  const box = $('searchResults');
-  if (!q) { box.hidden = true; box.innerHTML = ''; return; }
-  const hits = [];
-  modules.forEach((a, mi) => {
-    a.lessons.forEach((les, li) => {
-      if (a.name.toLocaleLowerCase('tr').includes(q) || les.title.toLocaleLowerCase('tr').includes(q) || les.theory.toLocaleLowerCase('tr').includes(q)) {
-        hits.push({ mi, li, mod: a.name, title: les.title });
-      }
-    });
-  });
-  const proHits = Object.keys(PRO_PAGES).flatMap(key => PRO_PAGES[key].search.filter(([t, , words]) => (t + ' ' + words).toLocaleLowerCase('tr').includes(q)).map(([t, tab]) => ({ t, tab, pp: PRO_PAGES[key] })));
-  box.hidden = false;
-  box.innerHTML = (hits.length || proHits.length)
-    ? hits.slice(0, 10).map(h => '<button type="button" class="search-hit" data-hit-m="' + h.mi + '" data-hit-l="' + h.li + '">' + esc(h.title) + '<small>' + esc(h.mod) + '</small></button>').join('') +
-      proHits.slice(0, 5).map(h => '<a class="search-hit" href="' + h.pp.url + '#' + h.tab + '">' + h.pp.icon + ' ' + esc(h.t) + '<small>' + esc(h.pp.name) + '</small></a>').join('')
-    : '<div class="search-hit"><small>Sonuç bulunamadı.</small></div>';
-  box.querySelectorAll('[data-hit-m]').forEach(btn => {
-    btn.onclick = () => {
-      mid = +btn.dataset.hitM;
-      idx = +btn.dataset.hitL;
-      exIdx = 0;
-      device = m().id === 'mobile' ? '320px' : '100%';
-      $('searchInput').value = '';
-      box.hidden = true;
-      closeMobileSearch();
-      closeMenu();
-      render();
-    };
-  });
-};
-
-$('searchInput').onkeydown = e => {
-  if (e.key === 'Escape') {
-    e.target.value = '';
-    e.target.dispatchEvent(new Event('input'));
-    closeMobileSearch();
-    e.target.blur();
-  } else if (e.key === 'Enter') {
-    const first = $('searchResults').querySelector('[data-hit-m], a.search-hit');
-    if (first) first.click();
-  }
-};
-$('searchInput').onfocus = () => {
-  closeTopMenus();
-  if ($('searchInput').value.trim()) $('searchResults').hidden = false;
-};
+// Kapatma ve klavye kısayolları
 document.addEventListener('click', e => {
-  if ($('topSearchWrap') && !$('topSearchWrap').contains(e.target) && e.target !== $('searchToggleBtn')) {
-    if ($('searchResults')) $('searchResults').hidden = true;
+  if ($('homeSearchResults') && !e.target.closest('.home-search-wrap')) {
+    $('homeSearchResults').hidden = true;
   }
   if (!e.target.closest('.top-drop-wrap')) closeTopMenus();
 });
@@ -1812,20 +2195,17 @@ document.addEventListener('keydown', e => {
     const tag = (document.activeElement && document.activeElement.tagName) || '';
     if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !document.activeElement?.isContentEditable) {
       e.preventDefault();
-      if ($('topHeader') && window.innerWidth <= 900) {
-        $('topHeader').classList.add('search-open');
-        if ($('searchToggleBtn')) $('searchToggleBtn').setAttribute('aria-expanded', 'true');
-      }
-      $('searchInput')?.focus();
+      if (view !== 'home') home();
+      setTimeout(() => {
+        $('homeSearchInput')?.focus();
+        $('homeSearchInput')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 30);
     }
     return;
   }
   if (e.key !== 'Escape') return;
   if ($('authModal') && !$('authModal').hidden && typeof closeAuthModal === 'function') closeAuthModal();
-  else if ($('tracksMenu') && !$('tracksMenu').hidden) closeTopMenus($('topTracksBtn'));
-  else if ($('proMenu') && !$('proMenu').hidden) closeTopMenus($('topProBtn'));
-  else if ($('searchResults') && !$('searchResults').hidden) { $('searchResults').hidden = true; closeMobileSearch(); }
-  else if ($('topHeader') && $('topHeader').classList.contains('search-open')) { closeMobileSearch(); $('searchToggleBtn')?.focus(); }
+  else if ($('homeSearchResults') && !$('homeSearchResults').hidden) $('homeSearchResults').hidden = true;
   else if ($('sidebar').classList.contains('open')) closeMenu(true);
 });
 if ($('themeBtn')) $('themeBtn').onclick = () => {
@@ -1845,21 +2225,14 @@ document.querySelectorAll('[data-top-nav]').forEach(btn => {
     closeTopMenus();
     const target = btn.dataset.topNav;
     if (target === 'home') home();
+    else if (target === 'projects') projectsView();
+    else if (target === 'studios') studiosView();
     else if (target === 'overview') overview(false);
     else if (target === 'teacher') overview(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 });
-if ($('topTracksBtn')) $('topTracksBtn').onclick = () => toggleTopMenu('topTracksBtn', 'tracksMenu');
-if ($('topProBtn')) $('topProBtn').onclick = () => toggleTopMenu('topProBtn', 'proMenu');
-if ($('searchToggleBtn')) $('searchToggleBtn').onclick = () => {
-  const hdr = $('topHeader');
-  if (!hdr) return;
-  const open = hdr.classList.toggle('search-open');
-  $('searchToggleBtn').setAttribute('aria-expanded', String(open));
-  if (open) setTimeout(() => $('searchInput')?.focus(), 20);
-  else if ($('searchResults')) $('searchResults').hidden = true;
-};
+if ($('headerXpLink')) $('headerXpLink').onclick = e => { e.preventDefault(); overview(false); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('menu').onclick = () => {
   if ($('sidebar').classList.contains('open')) closeMenu(true);
   else openMenu();
