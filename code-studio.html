@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LittleCode Code Studio — Akıllı Kodlama Editörü</title>
+  <meta name="description" content="LittleCode Code Studio: Python, HTML/CSS/JS, SQL ve Arduino için çok dosyalı, otomatik tamamlamalı, akıllı görevli, görselden kodlamalı ve test tabanlı Türkçe kodlama stüdyosu.">
+  <meta name="theme-color" content="#6845e5">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>
+    (function () {
+      var t = null;
+      try { t = (JSON.parse(localStorage.getItem('littlecode-v2') || '{}') || {}).theme; } catch (e) {}
+      if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=3.0">
+  <link rel="stylesheet" href="code-studio.css?v=3.0">
+</head>
+<body data-view="studio">
+  <a class="skip-link" href="#csWorkspace">Kodlama alanına geç</a>
+
+  <div id="app">
+    <header class="top" id="topHeader" role="banner">
+      <div class="top-row-main">
+        <div class="top-start">
+          <a class="top-brand" href="index.html" title="LittleCode Ana Sayfa">
+            <img class="brand-svg" src="favicon.svg" width="38" height="38" alt="">
+            <span class="top-brand-text"><b>Little<span>Code</span></b></span>
+          </a>
+          <span class="cs-brand-pill">Code Studio v3.0</span>
+        </div>
+        <div class="header-actions">
+          <a class="xp header-xp" href="index.html#/ilerleme" title="Toplam deneyim puanı">⚡ <b id="csXp">0</b> XP</a>
+          <button id="csThemeBtn" class="soft header-ico-btn" type="button" aria-pressed="false" aria-label="Tema değiştir" title="Açık / koyu tema">☾</button>
+          <button id="csBoardBtn" class="soft header-ico-btn" type="button" aria-label="Akıllı tahta" title="Akıllı tahta görünümü">▣</button>
+          <a class="primary auth-top-btn" href="index.html#/hesap" title="Hesabım">Hesabım</a>
+        </div>
+      </div>
+
+      <div class="top-row-nav">
+        <nav class="top-nav top-nav-9" aria-label="Ana gezinme">
+          <a class="top-nav-btn" href="index.html">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+            <span>Dersler</span>
+          </a>
+          <a class="top-nav-btn" href="kademeler.html">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            <span>Kademeler</span>
+          </a>
+          <a class="top-nav-btn" href="index.html#/projeler">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></svg>
+            <span>Projeler</span>
+          </a>
+          <a class="top-nav-btn" href="mesleki-dersler.html">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+            <span>Mesleki Derslerim</span>
+          </a>
+          <a class="top-nav-btn" href="circuit-lab/index.html">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="12" x="6" y="6" rx="2"/><path d="M9 2v4"/><path d="M15 2v4"/><path d="M9 18v4"/><path d="M15 18v4"/><path d="M2 9h4"/><path d="M2 15h4"/><path d="M18 9h4"/><path d="M18 15h4"/></svg>
+            <span>Circuit Lab</span>
+          </a>
+          <a class="top-nav-btn active" href="code-studio.html" aria-current="page">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <span>Kodlama Editörü</span>
+          </a>
+          <a class="top-nav-btn" href="sinav-merkezi.html">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Sınav Merkezi</span>
+          </a>
+          <a class="top-nav-btn" href="index.html#/ilerleme">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21v-6"/><path d="M12 21V3"/><path d="M19 21V9"/></svg>
+            <span>İlerlemem</span>
+          </a>
+          <a class="top-nav-btn" href="index.html#/ogretmen">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>
+            <span>Öğretmen Paneli</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="csWorkspace" class="cs-shell">
+      <!-- Stüdyo Mod Çubuğu (9 Çalışma Modu) -->
+      <div class="cs-modebar" role="tablist" aria-label="Çalışma modları">
+        <button type="button" class="cs-mode-btn active" data-cs-mode="free" role="tab" aria-selected="true">⌨ Serbest Kodlama</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="smart" role="tab" aria-selected="false">🎯 Akıllı Görev</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="visual" role="tab" aria-selected="false">🎨 Görselden Kodlama</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="bug" role="tab" aria-selected="false">🐞 Hata Avı</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="fill" role="tab" aria-selected="false">🧩 Eksik Kod</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="predict" role="tab" aria-selected="false">🔮 Kod Çıktısı</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="project" role="tab" aria-selected="false">📁 Proje Geliştirme</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="exam" role="tab" aria-selected="false">⏱ Sınav Modu</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="algo" role="tab" aria-selected="false">📊 Algoritma Lab</button>
+      </div>
+
+      <!-- Üst Araç Çubuğu -->
+      <div class="cs-toolbar">
+        <div class="cs-tool-group">
+          <label class="cs-select-wrap">
+            <span>Dil</span>
+            <select id="csLang" aria-label="Programlama dili">
+              <option value="python">Python (İzole Worker / Pyodide)</option>
+              <option value="html">HTML / CSS / JS (Canlı Önizleme)</option>
+              <option value="js">JavaScript (Web Worker)</option>
+              <option value="sql">SQL (İzole Veritabanı)</option>
+              <option value="board">Arduino / ESP32 (Eğitim Motoru)</option>
+              <option value="forms">C# (Eğitim Simülatörü)</option>
+              <option value="java">Java (Eğitim Simülatörü)</option>
+              <option value="kotlin">Kotlin (Eğitim Simülatörü)</option>
+              <option value="php">PHP (Eğitim Simülatörü)</option>
+            </select>
+          </label>
+          <button type="button" class="primary cs-run-btn" id="csRunBtn">▶ Çalıştır</button>
+          <button type="button" class="cs-stop-btn" id="csStopBtn" disabled>■ Durdur</button>
+          <button type="button" class="secondary sm" id="csTestBtn">✓ Test Et</button>
+        </div>
+
+        <div class="cs-tool-group">
+          <button type="button" class="secondary sm" id="csFormatBtn" title="Kodu biçimlendir">≡ Biçimlendir</button>
+          <button type="button" class="secondary sm" id="csFindBtn" title="Bul ve Değiştir (Ctrl+F)">⌕ Bul/Değiştir</button>
+          <button type="button" class="secondary sm" id="csFoldBtn" title="Blokları katla/aç">▾ Katla</button>
+          <button type="button" class="secondary sm" id="csSaveBtn" title="Projeyi kaydet">▣ Kaydet</button>
+          <button type="button" class="secondary sm" id="csHistoryBtn" title="Sürüm geçmişi">↺ Geçmiş</button>
+          <button type="button" class="secondary sm" id="csImportBtn" title="Dosya içe aktar">↑ İçe Aktar</button>
+          <button type="button" class="secondary sm" id="csExportZipBtn" title="ZIP olarak dışa aktar">↓ ZIP İndir</button>
+          <label class="cs-font-wrap" title="Yazı boyutu">
+            <span>Aa</span>
+            <input id="csFontSize" type="range" min="12" max="24" value="15" aria-label="Editör yazı boyutu">
+          </label>
+          <button type="button" class="secondary sm" id="csSplitBtn" title="Bölünmüş görünüm">◫ Böl</button>
+          <button type="button" class="secondary sm" id="csFullscreenBtn" title="Tam ekran">⛶ Tam Ekran</button>
+          <button type="button" class="secondary sm" id="csReportBtn" title="Günlük/Haftalık Gelişim Raporu">📈 Rapor</button>
+        </div>
+      </div>
+
+      <!-- Akıllı Görev Ayarları & Görev Paneli (Moda göre görünür) -->
+      <section id="csTaskBanner" class="cs-task-banner" hidden></section>
+
+      <!-- Bul ve Değiştir Çubuğu -->
+      <div id="csFindBar" class="cs-findbar" hidden>
+        <input id="csFindInput" type="text" placeholder="Ara..." aria-label="Kodda ara">
+        <input id="csReplaceInput" type="text" placeholder="Bununla değiştir..." aria-label="Bununla değiştir">
+        <button type="button" class="secondary sm" id="csFindNextBtn">Sonraki</button>
+        <button type="button" class="secondary sm" id="csReplaceOneBtn">Değiştir</button>
+        <button type="button" class="secondary sm" id="csReplaceAllBtn">Tümünü Değiştir</button>
+        <span id="csFindStatus" class="muted"></span>
+        <button type="button" class="secondary sm" id="csFindCloseBtn" aria-label="Kapat">✕</button>
+      </div>
+
+      <!-- Ana 3 Bölmeli IDE Alanı: Dosya Gezgini | Kod Editörü | Çıktı / Önizleme / Testler / Asistan -->
+      <div class="cs-ide-grid" id="csIdeGrid">
+        <!-- Sol: Proje Dosya Gezgini -->
+        <aside class="cs-files-pane" id="csFilesPane" aria-label="Proje dosyaları">
+          <div class="cs-pane-head">
+            <strong>📁 Dosyalar</strong>
+            <div class="cs-pane-btns">
+              <button type="button" class="cs-mini-btn" id="csNewFileBtn" title="Yeni dosya ekle">＋</button>
+              <button type="button" class="cs-mini-btn" id="csProjectsBtn" title="Kayıtlı projeler">▤</button>
+            </div>
+          </div>
+          <div class="cs-project-name-row">
+            <input id="csProjectName" type="text" value="LittleCode Projesi" aria-label="Proje adı">
+          </div>
+          <div id="csFileList" class="cs-file-list"></div>
+          <div class="cs-engine-box" id="csEngineBox">
+            <small>Yürütme Motoru</small>
+            <strong id="csEngineLabel">İzole Worker</strong>
+            <span id="csSaveStatus">● Otomatik kayıt açık</span>
+          </div>
+        </aside>
+
+        <!-- Orta: Çok Sekmeli Kod Editörü -->
+        <section class="cs-editor-pane" aria-label="Kod editörü">
+          <div class="cs-tabs-bar" id="csTabsBar"></div>
+          <div class="cs-editor-stage" id="csEditorStage">
+            <div class="cs-gutter" id="csGutter" aria-hidden="true">1</div>
+            <div class="cs-code-layer">
+              <pre class="cs-highlight" id="csHighlight" aria-hidden="true"></pre>
+              <textarea id="csCode" class="cs-textarea" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="LittleCode Code Studio kod editörü"></textarea>
+            </div>
+          </div>
+          <div class="cs-statusbar">
+            <span id="csCursorPos">Satır 1, Sütun 1</span>
+            <span id="csLangBadge">Python</span>
+            <span id="csExamTimer" class="cs-timer-badge" hidden>⏱ 15:00</span>
+            <span id="csErrSummary">✓ Sözdizimi temiz</span>
+          </div>
+        </section>
+
+        <!-- Sağ: Çıktı / Canlı Önizleme / Test Sonuçları / Akıllı Asistan -->
+        <section class="cs-right-pane" aria-label="Çıktı, önizleme ve değerlendirme">
+          <div class="cs-right-tabs" role="tablist">
+            <button type="button" class="cs-rtab active" data-rtab="output" role="tab" aria-selected="true">▶ Çıktı / Önizleme</button>
+            <button type="button" class="cs-rtab" data-rtab="tests" role="tab" aria-selected="false">✓ Testler <span id="csTestBadge" class="cs-pill-cnt">0</span></button>
+            <button type="button" class="cs-rtab" data-rtab="assist" role="tab" aria-selected="false">💡 Akıllı Asistan</button>
+            <button type="button" class="cs-rtab" data-rtab="target" role="tab" aria-selected="false" id="csTargetTab" hidden>🎯 Hedef Tasarım</button>
+          </div>
+
+          <div class="cs-right-body">
+            <div class="cs-rpanel active" data-rpanel="output">
+              <div class="cs-output-meta">
+                <span id="csOutStatus" class="cs-out-status">Hazır</span>
+                <div class="cs-preview-devices" id="csPreviewDevices" hidden>
+                  <button type="button" class="cs-mini-btn active" data-pdev="100%" title="Masaüstü">▣</button>
+                  <button type="button" class="cs-mini-btn" data-pdev="375px" title="Mobil">▯</button>
+                </div>
+                <button type="button" class="cs-mini-btn" id="csClearOutBtn" title="Çıktıyı temizle">⌫</button>
+              </div>
+              <div id="csOutputArea" class="cs-output-area">
+                <pre class="cs-console">Kodu çalıştırmak için ▶ Çalıştır (veya Ctrl+Enter) düğmesine bas.</pre>
+              </div>
+              <div id="csStdinWrap" class="cs-stdin-wrap">
+                <label for="csStdin">Program girdisi (input() satırları — her satır bir girdi):</label>
+                <textarea id="csStdin" rows="2" placeholder="Örn:&#10;Ada&#10;95"></textarea>
+              </div>
+            </div>
+
+            <div class="cs-rpanel" data-rpanel="tests">
+              <div id="csTestsBody" class="cs-tests-body">
+                <p class="muted">Bir akıllı görev, hata avı, eksik kod veya görselden kodlama görevi seçip <strong>✓ Test Et</strong> düğmesine bastığında görünür ve gizli test sonuçları burada listelenir.</p>
+              </div>
+            </div>
+
+            <div class="cs-rpanel" data-rpanel="assist">
+              <div id="csAssistBody" class="cs-assist-body">
+                <div class="cs-assist-card">
+                  <h4>💡 Akıllı Kod Asistanı</h4>
+                  <p id="csAssistIntro">Kodunu yazarken satır içi öneriler, sözdizimi/çalışma zamanı/mantık hata ayrımı ve okunabilirlik ipuçları burada görünür.</p>
+                </div>
+                <div class="cs-hint-steps" id="csHintSteps" hidden>
+                  <button type="button" class="secondary sm" id="csHint1Btn">1. Küçük İpucu</button>
+                  <button type="button" class="secondary sm" id="csHint2Btn">2. Detaylı Açıklama</button>
+                  <button type="button" class="secondary sm" id="csHint3Btn">3. Örnek Çözüm</button>
+                </div>
+                <div id="csHintOut" class="cs-hint-out"></div>
+                <div id="csQualityOut" class="cs-quality-out"></div>
+              </div>
+            </div>
+
+            <div class="cs-rpanel" data-rpanel="target">
+              <div id="csTargetBody" class="cs-target-body"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Algoritma Laboratuvarı Paneli (Algoritma Lab modunda açılır) -->
+      <section id="csAlgoPanel" class="panel cs-algo-panel" hidden></section>
+    </main>
+  </div>
+
+  <!-- Modal: Sürüm Geçmişi / Kayıtlı Projeler / Gelişim Raporu -->
+  <dialog id="csModal" class="cs-modal">
+    <div class="cs-modal-head">
+      <h3 id="csModalTitle">Bilgi</h3>
+      <button type="button" class="secondary sm" id="csModalClose" aria-label="Kapat">✕</button>
+    </div>
+    <div id="csModalBody" class="cs-modal-body"></div>
+  </dialog>
+  <input type="file" id="csFileInput" accept=".py,.html,.css,.js,.sql,.ino,.cs,.java,.kt,.php,.txt,.json" hidden>
+
+  <script src="code-assist.js?v=3.0"></script>
+  <script src="code-studio.js?v=3.0"></script>
+</body>
+</html>

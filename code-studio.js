@@ -1,0 +1,1627 @@
+/* LittleCode Code Studio v3.0 — Çok Dosyalı, İzole Worker'lı, Akıllı Görevli & Test Tabanlı Stüdyo */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ==================== KALICI DEPOLAMA ====================
+  const STORE_KEY = 'littlecode-studio-v3';
+  const MAIN_KEY = 'littlecode-v2';
+  let st = {
+    projectName: 'Hesap Makinesi Projesi',
+    lang: 'python',
+    mode: 'free',
+    activeFile: 'main.py',
+    files: {
+      'main.py': '# LittleCode Code Studio — Python\nsayi1 = 24\nsayi2 = 8\n\nsonuc = sayi1 + sayi2\nprint("Toplam:", sonuc)\n'
+    },
+    savedProjects: {},
+    history: [],
+    mastery: {}, // { topic: { pass: 0, fail: 0 } }
+    activity: {}, // { 'YYYY-MM-DD': { runs: 0, passed: 0 } }
+    fontSize: 15
+  };
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (raw && typeof raw === 'object') st = { ...st, ...raw };
+  } catch {}
+  function saveStore() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch {}
+    if ($('csSaveStatus')) $('csSaveStatus').textContent = '● Kaydedildi (' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + ')';
+  }
+  function addMainXp(delta) {
+    try {
+      const m = JSON.parse(localStorage.getItem(MAIN_KEY) || '{}') || {};
+      m.studioXp = (m.studioXp || 0) + delta;
+      localStorage.setItem(MAIN_KEY, JSON.stringify(m));
+      syncHeaderXp();
+    } catch {}
+  }
+  function syncHeaderXp() {
+    try {
+      const m = JSON.parse(localStorage.getItem(MAIN_KEY) || '{}') || {};
+      const done = Object.values(m.done || {}).filter(Boolean).length;
+      const q = Object.values(m.quiz || {}).filter(Boolean).length;
+      const total = done * 25 + q * 10 + (m.studioXp || 0);
+      if ($('csXp')) $('csXp').textContent = total;
+    } catch {}
+  }
+  const todayKey = () => new Date().toISOString().slice(0, 10);
+  function trackActivity(passed) {
+    const d = todayKey();
+    if (!st.activity[d]) st.activity[d] = { runs: 0, passed: 0 };
+    st.activity[d].runs++;
+    if (passed) st.activity[d].passed++;
+    saveStore();
+  }
+  function recordMastery(topic, ok) {
+    if (!topic) return;
+    if (!st.mastery[topic]) st.mastery[topic] = { pass: 0, fail: 0 };
+    if (ok) st.mastery[topic].pass++; else st.mastery[topic].fail++;
+    saveStore();
+  }
+
+  // ==================== TEMA & AKILLI TAHTA ====================
+  function getTheme() {
+    try {
+      const m = JSON.parse(localStorage.getItem(MAIN_KEY) || '{}') || {};
+      if (m.theme === 'dark' || m.theme === 'light') return m.theme;
+    } catch {}
+    return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    if ($('csThemeBtn')) {
+      $('csThemeBtn').textContent = t === 'dark' ? '☀' : '☾';
+      $('csThemeBtn').setAttribute('aria-pressed', String(t === 'dark'));
+    }
+  }
+  applyTheme(getTheme());
+  $('csThemeBtn').onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    try {
+      const m = JSON.parse(localStorage.getItem(MAIN_KEY) || '{}') || {};
+      m.theme = next;
+      localStorage.setItem(MAIN_KEY, JSON.stringify(m));
+    } catch {}
+    applyTheme(next);
+  };
+  let boardOn = false;
+  $('csBoardBtn').onclick = () => {
+    boardOn = !boardOn;
+    document.body.classList.toggle('board-active', boardOn);
+    st.fontSize = boardOn ? 20 : 15;
+    applyFontSize();
+  };
+
+  // ==================== AKILLI GÖREV BANKASI (ÇOKLU TEST SENARYOLU) ====================
+  const TASKS = [
+    // PYTHON — Başlangıç / Orta / İleri
+    {
+      id: 'py-calc', lang: 'python', level: 'Başlangıç', mode: 'smart', topic: 'Aritmetik ve Girdi',
+      title: 'İki Sayının Toplamı ve Farkı',
+      desc: 'Kullanıcıdan iki tam sayı (input()) al. İlk satırda toplamlarını, ikinci satırda farklarını (birinci - ikinci) yazdır.',
+      starter: 'a = int(input())\nb = int(input())\n# Toplam ve farkı yazdır\n',
+      solution: 'a = int(input())\nb = int(input())\nprint(a + b)\nprint(a - b)\n',
+      hints: [
+        'İki tam sayıyı toplamak için a + b, farkını almak için a - b kullan.',
+        'Her sonucu ayrı print(...) satırıyla yazdırırsan iki satır çıktı oluşur.',
+        'print(a + b)\nprint(a - b)'
+      ],
+      tests: [
+        { name: 'Görünür test (10 ve 4)', stdin: '10\n4', expected: '14\n6', hidden: false },
+        { name: 'Gizli test (25 ve 10)', stdin: '25\n10', expected: '35\n15', hidden: true },
+        { name: 'Gizli test (Negatif fark: 3 ve 9)', stdin: '3\n9', expected: '12\n-6', hidden: true }
+      ]
+    },
+    {
+      id: 'py-grade', lang: 'python', level: 'Başlangıç', mode: 'smart', topic: 'Koşul Yapıları',
+      title: 'Not Durumu Değerlendirici',
+      desc: 'Girdi olarak alınan 0–100 arasındaki sınav notu 50 ve üzerindeyse "Geçti", 50’den küçükse "Kaldı" yazdır.',
+      starter: 'notu = int(input())\n# Koşul yapısını kur\n',
+      solution: 'notu = int(input())\nif notu >= 50:\n  print("Geçti")\nelse:\n  print("Kaldı")\n',
+      hints: [
+        'if notu >= 50: koşulunu kullanarak iki durumu ayır.',
+        'if ve else satırlarının sonuna : eklemeyi ve alt satırları 2 boşluk girintilemeyi unutma.',
+        'if notu >= 50:\n  print("Geçti")\nelse:\n  print("Kaldı")'
+      ],
+      tests: [
+        { name: 'Görünür test (72)', stdin: '72', expected: 'Geçti', hidden: false },
+        { name: 'Görünür test (40)', stdin: '40', expected: 'Kaldı', hidden: false },
+        { name: 'Gizli sınır testi (50)', stdin: '50', expected: 'Geçti', hidden: true }
+      ]
+    },
+    {
+      id: 'py-loop-sum', lang: 'python', level: 'Orta', mode: 'smart', topic: 'Döngüler',
+      title: '1’den N’ye Çift Sayıların Toplamı',
+      desc: 'Girdi olarak alınan N tam sayısına kadar (N dahil) olan tüm çift sayıların toplamını hesaplayıp yazdır. İster döngü ister formül kullanabilirsin; tüm doğru çözümler kabul edilir.',
+      starter: 'n = int(input())\ntoplam = 0\n# 1..n arasındaki çift sayıları topla\nprint(toplam)\n',
+      solution: 'n = int(input())\ntoplam = 0\nfor i in range(2, n + 1, 2):\n  toplam = toplam + i\nprint(toplam)\n',
+      hints: [
+        'range(2, n + 1, 2) veya i % 2 == 0 koşuluyla çift sayıları seçebilirsin.',
+        'Her çift sayıyı toplam değişkenine ekle ve döngü bitince print(toplam) yazdır.',
+        'for i in range(2, n + 1, 2):\n  toplam = toplam + i\nprint(toplam)'
+      ],
+      tests: [
+        { name: 'Görünür test (N=10 -> 30)', stdin: '10', expected: '30', hidden: false },
+        { name: 'Gizli test (N=7 -> 12)', stdin: '7', expected: '12', hidden: true },
+        { name: 'Gizli test (N=20 -> 110)', stdin: '20', expected: '110', hidden: true }
+      ]
+    },
+    {
+      id: 'py-list-stats', lang: 'python', level: 'İleri', mode: 'smart', topic: 'Listeler ve Fonksiyonlar',
+      title: 'Liste En Büyük ve Ortalama',
+      desc: 'İlk satırda N, sonraki N satırda tam sayılar verilir. İlk satırda en büyük sayıyı, ikinci satırda tam sayı ortalamasını (//) yazdır.',
+      starter: 'n = int(input())\nsayilar = []\nfor i in range(n):\n  sayilar.append(int(input()))\n# En büyük ve tam sayı ortalamayı yazdır\n',
+      solution: 'n = int(input())\nsayilar = []\nfor i in range(n):\n  sayilar.append(int(input()))\nprint(max(sayilar))\nprint(sum(sayilar) // n)\n',
+      hints: [
+        'max(sayilar) en büyük elemanı, sum(sayilar) elemanların toplamını verir.',
+        'Tam sayı bölmesi için // operatörünü kullan: sum(sayilar) // n',
+        'print(max(sayilar))\nprint(sum(sayilar) // n)'
+      ],
+      tests: [
+        { name: 'Görünür test (3 sayı: 10, 20, 30)', stdin: '3\n10\n20\n30', expected: '30\n20', hidden: false },
+        { name: 'Gizli test (4 sayı: 5, 15, 25, 35)', stdin: '4\n5\n15\n25\n35', expected: '35\n20', hidden: true }
+      ]
+    },
+    // HATA AVI
+    {
+      id: 'py-bug-1', lang: 'python', level: 'Başlangıç', mode: 'bug', topic: 'Hata Ayıklama',
+      title: 'Hata Avı: KDV Hesaplama Hatası',
+      desc: 'Aşağıdaki kodda hem sözdizimi hem mantık hatası var. Girdi olarak verilen fiyatın %20 KDV eklenmiş hâlini (tam sayı) doğru yazdıracak şekilde düzelt.',
+      starter: 'fiyat = int(input())\nkdv = fiyat * 20\n# Hatalı print yazımı ve yanlış KDV oranı!\nprnt(fiyat + kdv)\n',
+      solution: 'fiyat = int(input())\nkdv = fiyat * 20 // 100\nprint(fiyat + kdv)\n',
+      hints: [
+        'Satır 4’teki prnt yazım hatasını print olarak düzelt.',
+        '%20 KDV için fiyat * 20 yerine fiyat * 20 // 100 (veya int(fiyat * 1.2)) kullan.',
+        'fiyat = int(input())\nkdv = fiyat * 20 // 100\nprint(fiyat + kdv)'
+      ],
+      tests: [
+        { name: 'Görünür test (100 -> 120)', stdin: '100', expected: '120', hidden: false },
+        { name: 'Gizli test (250 -> 300)', stdin: '250', expected: '300', hidden: true }
+      ]
+    },
+    // EKSİK KOD
+    {
+      id: 'py-fill-1', lang: 'python', level: 'Başlangıç', mode: 'fill', topic: 'Döngüler',
+      title: 'Eksik Kod: Faktöriyel Hesaplama',
+      desc: 'Yarım bırakılmış faktöriyel kodundaki ___ bölümlerini tamamlayarak girilen N sayısının faktöriyelini (N!) yazdır.',
+      starter: 'n = int(input())\nsonuc = 1\nfor i in range(1, ___):\n  sonuc = sonuc * ___\nprint(sonuc)\n',
+      solution: 'n = int(input())\nsonuc = 1\nfor i in range(1, n + 1):\n  sonuc = sonuc * i\nprint(sonuc)\n',
+      hints: [
+        'range() üst sınırı dahil etmediği için n + 1 yazmalısın.',
+        'Her turda sonuc değişkenini sayaç i ile çarp.',
+        'for i in range(1, n + 1):\n  sonuc = sonuc * i'
+      ],
+      tests: [
+        { name: 'Görünür test (5! = 120)', stdin: '5', expected: '120', hidden: false },
+        { name: 'Gizli test (6! = 720)', stdin: '6', expected: '720', hidden: true }
+      ]
+    },
+    // KOD ÇIKTISI TAHMİN
+    {
+      id: 'py-predict-1', lang: 'python', level: 'Orta', mode: 'predict', topic: 'Döngü İzleme',
+      title: 'Kod Çıktısını Tahmin Et',
+      desc: 'Aşağıdaki Python programını çalıştırmadan önce zihninde izle ve üreteceği çıktıyı tahmin alanına yaz.',
+      starter: 'toplam = 0\nfor k in range(1, 5):\n  if k % 2 == 1:\n    toplam = toplam + k * 2\nprint(toplam)\n',
+      solution: '8',
+      expectedPredict: '8',
+      hints: [
+        'range(1, 5) sırasıyla 1, 2, 3, 4 değerlerini üretir.',
+        'Yalnızca tek sayılar (k=1 ve k=3) koşula girer: (1*2) + (3*2) = 8.',
+        'Doğru çıktı: 8'
+      ],
+      tests: []
+    },
+    // GÖRSELDEN KODLAMA (HTML/CSS)
+    {
+      id: 'html-card', lang: 'html', level: 'Başlangıç', mode: 'visual', topic: 'HTML/CSS Arayüz Tasarımı',
+      title: 'Görselden Kodlama: Duyuru Kartı',
+      desc: 'Sağdaki "Hedef Tasarım" sekmesinde gösterilen mor vurgulu duyuru kartını oluştur. <h1> başlık, <p> açıklama, erişilebilir <button> ve yuvarlatılmış .kart sınıfı içermelidir.',
+      targetHtml: '<style>body{margin:0;padding:24px;font:16px/1.5 system-ui;background:#f4f3ff;color:#1a203a}.kart{max-width:360px;margin:auto;background:#ffffff;border:1px solid #dfd8fb;border-radius:18px;padding:22px;box-shadow:0 10px 24px rgba(104,69,229,.12)}.etiket{display:inline-block;padding:4px 10px;border-radius:999px;background:#efeaff;color:#6845e5;font-size:12px;font-weight:700}h1{margin:10px 0 8px;font-size:22px}p{margin:0 0 16px;color:#5a647d}button{width:100%;padding:11px 16px;border:0;border-radius:11px;background:#6845e5;color:#fff;font-weight:700;font-size:15px}</style><article class="kart"><span class="etiket">YENİ DÖNEM</span><h1>Kodlama Kulübü</h1><p>Her Çarşamba 15:30’da Bilişim Laboratuvarında proje geliştiriyoruz.</p><button type="button">Kayıt Ol</button></article>',
+      starter: '<style>\n  body { font-family: system-ui; padding: 20px; background: #f4f3ff; }\n  .kart { background: white; padding: 20px; border-radius: 16px; max-width: 360px; }\n  button { background: #6845e5; color: white; border: 0; padding: 10px 16px; border-radius: 10px; }\n</style>\n<article class="kart">\n  <h1></h1>\n  <p></p>\n  <button type="button"></button>\n</article>\n',
+      solution: '<style>\n  body { font-family: system-ui; padding: 24px; background: #f4f3ff; color: #1a203a; }\n  .kart { max-width: 360px; margin: auto; background: #fff; border: 1px solid #dfd8fb; border-radius: 18px; padding: 22px; }\n  h1 { margin: 8px 0; font-size: 22px; }\n  p { color: #5a647d; margin: 0 0 16px; }\n  button { width: 100%; padding: 11px 16px; border: 0; border-radius: 11px; background: #6845e5; color: #fff; font-weight: 700; }\n</style>\n<article class="kart">\n  <h1>Kodlama Kulübü</h1>\n  <p>Her Çarşamba Bilişim Laboratuvarında proje geliştiriyoruz.</p>\n  <button type="button">Kayıt Ol</button>\n</article>\n',
+      hints: [
+        '<h1> içine başlık, <p> içine açıklama ve <button> içine eylem metni yaz.',
+        'Kartın hem masaüstünde hem dar ekranda taşmaması için max-width ve border-radius tanımla.',
+        'Örnek çözümü inceleyip kendi renk ve metinlerinle geliştirebilirsin.'
+      ],
+      visualChecks(code) {
+        const doc = new DOMParser().parseFromString(code, 'text/html');
+        const h1 = doc.querySelector('h1')?.textContent.trim() || '';
+        const p = doc.querySelector('p')?.textContent.trim() || '';
+        const btn = doc.querySelector('button');
+        const hasCard = !!doc.querySelector('.kart, article, section');
+        const hasRadius = /border-radius\s*:/i.test(code);
+        const hasResponsive = /max-width\s*:|width\s*:\s*100%|min\(/i.test(code);
+        return [
+          { name: 'Semantik yapı (kart/article kapsayıcı)', ok: hasCard, detail: hasCard ? 'Uygun kapsayıcı bulundu.' : '.kart veya <article> kapsayıcısı ekle.' },
+          { name: 'Başlık (<h1>) içeriği', ok: h1.length >= 3, detail: h1 ? 'Başlık: ' + h1 : '<h1> boş bırakılmamalı.' },
+          { name: 'Açıklama paragrafı (<p>)', ok: p.length >= 8, detail: p ? 'Açıklama mevcut.' : 'En az kısa bir açıklama cümlesi ekle.' },
+          { name: 'Erişilebilir düğme (<button>)', ok: !!(btn && btn.textContent.trim().length >= 2), detail: btn ? 'Düğme metni: ' + btn.textContent.trim() : 'Etiketli bir <button> ekle.' },
+          { name: 'Kart köşe yuvarlaklığı (border-radius)', ok: hasRadius, detail: hasRadius ? 'CSS border-radius tanımlı.' : 'Karta border-radius özelliği ekle.' },
+          { name: 'Duyarlı genişlik (max-width / %)', ok: hasResponsive, detail: hasResponsive ? 'Responsive genişlik kuralı var.' : 'max-width veya % genişlik kullan.' }
+        ];
+      }
+    },
+    // SQL GÖREVİ
+    {
+      id: 'sql-top', lang: 'sql', level: 'Başlangıç', mode: 'smart', topic: 'SQL Sorgulama',
+      title: 'Başarılı Öğrencileri Listele',
+      desc: 'ogrenciler tablosundan notu 80 ve üzeri olan öğrencilerin ad ve notu sütunlarını nota göre büyükten küçüğe (DESC) sırala.',
+      starter: '-- Tablo: ogrenciler (id, ad, sinif, notu, kulup)\nSELECT ad, notu\nFROM ogrenciler\n',
+      solution: 'SELECT ad, notu\nFROM ogrenciler\nWHERE notu >= 80\nORDER BY notu DESC;\n',
+      hints: [
+        'Satırları filtrelemek için WHERE notu >= 80 koşulunu ekle.',
+        'Büyükten küçüğe sıralamak için ORDER BY notu DESC kullan.',
+        'SELECT ad, notu FROM ogrenciler WHERE notu >= 80 ORDER BY notu DESC;'
+      ],
+      sqlCheck(rows) {
+        if (!Array.isArray(rows) || rows.length !== 4) return { ok: false, detail: '4 kayıt dönmeli (notu >= 80), dönen: ' + (rows ? rows.length : 0) };
+        const okOrder = rows[0].ad === 'Zeynep' && rows[0].notu === 96 && rows[rows.length - 1].notu >= 80;
+        return { ok: okOrder, detail: okOrder ? 'Tüm kayıtlar ve azalan sıralama doğru!' : 'Sonuçlar notu büyükten küçüğe sıralı olmalı (ilk kayıt Zeynep, 96).' };
+      }
+    }
+  ];
+
+  // ==================== ÇOK DOSYALI PROJE ŞABLONLARI ====================
+  const PROJECT_TEMPLATES = {
+    python: {
+      name: 'Hesap Makinesi Projesi',
+      active: 'main.py',
+      files: {
+        'main.py': '# Çok Dosyalı Python Projesi\nsayi1 = 24\nsayi2 = 8\n\nsonuc = sayi1 + sayi2\nprint("Toplam:", sonuc)\nprint("Çarpım:", sayi1 * sayi2)\n',
+        'notlar.txt': 'Proje Notları:\n- sayi1 ve sayi2 değerlerini değiştirip deneyebilirsin.\n- ZIP İndir ile tüm dosyaları paketleyebilirsin.\n'
+      }
+    },
+    html: {
+      name: 'Mini Web Sitesi Projesi',
+      active: 'index.html',
+      files: {
+        'index.html': '<!DOCTYPE html>\n<html lang="tr">\n<head>\n  <meta charset="utf-8">\n  <link rel="stylesheet" href="stil.css">\n</head>\n<body>\n  <main class="kutu">\n    <h1>LittleCode Web Stüdyosu</h1>\n    <p id="mesaj">Düğmeye tıklayarak etkileşimi dene.</p>\n    <button id="btn" type="button">Selamla</button>\n  </main>\n  <script src="script.js"></script>\n</body>\n</html>\n',
+        'stil.css': 'body {\n  font-family: system-ui, sans-serif;\n  background: #f3f1ff;\n  padding: 28px;\n  color: #1a203a;\n}\n.kutu {\n  max-width: 420px;\n  margin: auto;\n  background: #fff;\n  padding: 24px;\n  border-radius: 18px;\n  box-shadow: 0 10px 25px rgba(104,69,229,.12);\n}\nbutton {\n  background: #6845e5;\n  color: #fff;\n  border: 0;\n  padding: 10px 18px;\n  border-radius: 10px;\n  font-weight: 700;\n  cursor: pointer;\n}\n',
+        'script.js': 'let sayac = 0;\ndocument.getElementById("btn").onclick = function () {\n  sayac++;\n  document.getElementById("mesaj").textContent = "Tıklama sayısı: " + sayac;\n};\n'
+      }
+    },
+    js: {
+      name: 'JavaScript Algoritma Projesi',
+      active: 'app.js',
+      files: {
+        'app.js': '// İzole Web Worker JavaScript Ortamı\nconst puanlar = [82, 95, 74, 100, 88];\nconst toplam = puanlar.reduce((a, b) => a + b, 0);\nconsole.log("Ortalama:", toplam / puanlar.length);\n'
+      }
+    },
+    sql: {
+      name: 'Okul Veritabanı Projesi',
+      active: 'sorgu.sql',
+      files: {
+        'sorgu.sql': '-- Hazır Tablo: ogrenciler (id, ad, sinif, notu, kulup)\nSELECT sinif, COUNT(*) AS kisi, AVG(notu) AS ortalama\nFROM ogrenciler\nGROUP BY sinif\nORDER BY ortalama DESC;\n'
+      }
+    },
+    board: {
+      name: 'Arduino / ESP32 LED Projesi',
+      active: 'sketch.ino',
+      files: {
+        'sketch.ino': '// Eğitim Amaçlı Arduino/ESP32 Simülasyonu\nconst int LED_PIN = 2;\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(115200);\n}\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  Serial.println("LED acik");\n  delay(500);\n}\n'
+      }
+    }
+  };
+
+  // ==================== SÖZDİZİMİ RENKLENDİRME & EDİTÖR ====================
+  function langForFile(fname) {
+    const ext = (fname.split('.').pop() || '').toLowerCase();
+    return { py: 'python', html: 'html', htm: 'html', css: 'css', js: 'js', sql: 'sql', ino: 'board', cs: 'forms', java: 'java', kt: 'kotlin', php: 'php' }[ext] || st.lang;
+  }
+
+  function highlightCode(src, lang) {
+    let s = esc(src);
+    if (lang === 'html') {
+      return s
+        .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="tok-com">$1</span>')
+        .replace(/(&lt;\/?[a-zA-Z][\w-]*)([\s\S]*?)(&gt;)/g, '<span class="tok-tag">$1</span>$2<span class="tok-tag">$3</span>');
+    }
+    const kw = {
+      python: /\b(def|return|if|elif|else|for|while|in|range|import|from|as|class|try|except|break|continue|pass|True|False|None|and|or|not|print|input|int|float|str|len|sum|min|max|list)\b/g,
+      js: /\b(const|let|var|function|return|if|else|for|while|class|try|catch|true|false|null|new|async|await|console)\b/g,
+      sql: /\b(SELECT|FROM|WHERE|ORDER BY|GROUP BY|HAVING|LIMIT|INSERT|INTO|VALUES|CREATE|TABLE|UPDATE|SET|DELETE|AND|OR|AS|ASC|DESC|COUNT|AVG|SUM|MIN|MAX|DISTINCT|JOIN|ON|LIKE|BETWEEN)\b/gi,
+      board: /\b(void|int|float|bool|const|String|if|else|for|while|return|HIGH|LOW|INPUT|OUTPUT|INPUT_PULLUP|setup|loop|pinMode|digitalWrite|digitalRead|analogRead|analogWrite|delay|Serial)\b/g
+    }[lang] || /\b(if|else|for|while|return|int|string|String|void|public|private|class|function|val|var|fun|echo)\b/g;
+
+    const placeholders = [];
+    const stash = (m, cls) => {
+      const idx = placeholders.length;
+      placeholders.push('<span class="' + cls + '">' + m + '</span>');
+      return '\u0001TOK' + idx.toString(36).toUpperCase().replace(/\d/g, d => 'GHIJKLMNOP'[Number(d)]) + '\u0002';
+    };
+    const tokenMap = new Map();
+    const stashSafe = (m, cls) => {
+      const k = '\u0001T' + String.fromCharCode(65 + Math.floor(placeholders.length / 26)) + String.fromCharCode(65 + (placeholders.length % 26)) + '\u0002';
+      placeholders.push(k);
+      tokenMap.set(k, '<span class="' + cls + '">' + m + '</span>');
+      return k;
+    };
+    s = s.replace(/(&quot;(?:\\.|[^&]|&(?!quot;))*?&quot;|&#39;(?:\\.|[^&]|&(?!#39;))*?&#39;)/g, m => stashSafe(m, 'tok-str'));
+    if (lang === 'python') s = s.replace(/(#[^\n]*)/g, m => stashSafe(m, 'tok-com'));
+    else if (lang === 'sql') s = s.replace(/(--[^\n]*)/g, m => stashSafe(m, 'tok-com'));
+    else s = s.replace(/(\/\/[^\n]*)/g, m => stashSafe(m, 'tok-com'));
+    s = s.replace(kw, '<span class="tok-kw">$1</span>');
+    s = s.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+    return s.replace(/\u0001T[A-Z]{2}\u0002/g, k => tokenMap.get(k) || k);
+  }
+
+  let curTask = null;
+  let examTimerInt = null;
+  let examSecondsLeft = 0;
+  let examLocks = { hints: false, intellisense: false, solution: false };
+  let folded = false;
+  let activeWorker = null;
+  let runSeq = 0;
+
+  function applyFontSize() {
+    document.documentElement.style.setProperty('--cs-fs', st.fontSize + 'px');
+    if ($('csFontSize')) $('csFontSize').value = st.fontSize;
+  }
+
+  function renderEditorState() {
+    const ed = $('csCode');
+    const code = st.files[st.activeFile] ?? '';
+    if (ed.value !== code) ed.value = code;
+    const fl = langForFile(st.activeFile);
+    $('csHighlight').innerHTML = highlightCode(code + '\n', fl);
+    const lines = code.split('\n').length;
+    $('csGutter').textContent = Array.from({ length: Math.max(1, lines) }, (_, i) => i + 1).join('\n');
+    $('csLangBadge').textContent = ({ python: 'Python', html: 'HTML', css: 'CSS', js: 'JavaScript', sql: 'SQL', board: 'Arduino C++', forms: 'C#', java: 'Java', kotlin: 'Kotlin', php: 'PHP' }[fl] || fl);
+    updateCursorStatus();
+    if (!examLocks.intellisense && window.LCCodeAssist) {
+      window.LCCodeAssist.attach(ed, fl, () => 'esp');
+    }
+  }
+
+  function updateCursorStatus() {
+    const ed = $('csCode');
+    const before = ed.value.slice(0, ed.selectionStart);
+    const parts = before.split('\n');
+    $('csCursorPos').textContent = 'Satır ' + parts.length + ', Sütun ' + (parts[parts.length - 1].length + 1);
+  }
+
+  function renderFileTreeAndTabs() {
+    const names = Object.keys(st.files);
+    if (!names.length) { st.files['main.py'] = ''; st.activeFile = 'main.py'; }
+    if (!st.files.hasOwnProperty(st.activeFile)) st.activeFile = Object.keys(st.files)[0];
+
+    $('csProjectName').value = st.projectName;
+    $('csFileList').innerHTML = Object.keys(st.files).map(fn =>
+      '<div class="cs-file-item' + (fn === st.activeFile ? ' active' : '') + '" data-open-file="' + esc(fn) + '">' +
+        '<span>📄 ' + esc(fn) + '</span>' +
+        (Object.keys(st.files).length > 1 ? '<button type="button" class="cs-file-del" data-del-file="' + esc(fn) + '" title="Dosyayı sil">✕</button>' : '') +
+      '</div>'
+    ).join('');
+
+    $('csTabsBar').innerHTML = Object.keys(st.files).map(fn =>
+      '<button type="button" class="cs-tab' + (fn === st.activeFile ? ' active' : '') + '" data-tab-file="' + esc(fn) + '">' + esc(fn) + '</button>'
+    ).join('');
+
+    $('csFileList').querySelectorAll('[data-open-file]').forEach(el => {
+      el.onclick = e => {
+        if (e.target.closest('[data-del-file]')) return;
+        st.activeFile = el.dataset.openFile;
+        saveStore();
+        renderFileTreeAndTabs();
+        renderEditorState();
+      };
+    });
+    $('csFileList').querySelectorAll('[data-del-file]').forEach(btn => {
+      btn.onclick = () => {
+        const fn = btn.dataset.delFile;
+        if (Object.keys(st.files).length <= 1) return;
+        delete st.files[fn];
+        if (st.activeFile === fn) st.activeFile = Object.keys(st.files)[0];
+        saveStore();
+        renderFileTreeAndTabs();
+        renderEditorState();
+      };
+    });
+    $('csTabsBar').querySelectorAll('[data-tab-file]').forEach(btn => {
+      btn.onclick = () => {
+        st.activeFile = btn.dataset.tabFile;
+        saveStore();
+        renderFileTreeAndTabs();
+        renderEditorState();
+      };
+    });
+  }
+
+  function updateEngineInfo() {
+    const map = {
+      python: 'İzole Python Web Worker (Zaman aşımı + Durdur korumalı)',
+      html: 'Kısıtlı Sandbox iframe (CSP korumalı)',
+      js: 'İzole JavaScript Web Worker (eval yok)',
+      sql: 'İzole Tarayıcı İçi SQL Motoru',
+      board: 'Eğitim Amaçlı Arduino/ESP32 Simülasyonu',
+      forms: 'Eğitim Simülatörü (Sunucu derleyicisi değil)',
+      java: 'Eğitim Simülatörü (Sunucu derleyicisi değil)',
+      kotlin: 'Eğitim Simülatörü (Sunucu derleyicisi değil)',
+      php: 'Eğitim Simülatörü (Sunucu derleyicisi değil)'
+    };
+    $('csEngineLabel').textContent = map[st.lang] || 'İzole Çalışma Alanı';
+    $('csStdinWrap').hidden = st.lang !== 'python';
+    $('csPreviewDevices').hidden = st.lang !== 'html';
+  }
+
+  // ==================== İZOLE PYTHON WEB WORKER (SONSUZ DÖNGÜ DURDURMALI!) ====================
+  const PY_WORKER_SRC = `
+'use strict';
+function evalExpr(expr, env, inputs) {
+  let e = expr.trim();
+  if (/^input\\s*\\([^)]*\\)$/.test(e)) return inputs.length ? inputs.shift() : '';
+  if (/^int\\s*\\(\\s*input\\s*\\([^)]*\\)\\s*\\)$/.test(e)) {
+    const v = inputs.length ? inputs.shift() : '0';
+    const n = parseInt(v, 10);
+    if (Number.isNaN(n)) throw new Error('ValueError: int() için geçersiz sayı: ' + v);
+    return n;
+  }
+  if (/^float\\s*\\(\\s*input\\s*\\([^)]*\\)\\s*\\)$/.test(e)) {
+    const v = inputs.length ? inputs.shift() : '0';
+    const n = parseFloat(v);
+    if (Number.isNaN(n)) throw new Error('ValueError: float() için geçersiz sayı: ' + v);
+    return n;
+  }
+  // f-string
+  if (/^f(["'])(.*)\\1$/.test(e)) {
+    const inner = e.slice(2, -1);
+    return inner.replace(/\\{([^}]+)\\}/g, (_, k) => String(evalExpr(k, env, inputs)));
+  }
+  if ((e.startsWith('"') && e.endsWith('"')) || (e.startsWith("'") && e.endsWith("'"))) return e.slice(1, -1);
+  if (e === 'True') return true;
+  if (e === 'False') return false;
+  if (e === 'None') return null;
+  if (/^-?\\d+(?:\\.\\d+)?$/.test(e)) return Number(e);
+  if (e.startsWith('[') && e.endsWith(']')) {
+    const inner = e.slice(1, -1).trim();
+    return inner ? splitArgs(inner).map(x => evalExpr(x, env, inputs)) : [];
+  }
+  // Built-in functions
+  const fnM = e.match(/^(int|float|str|len|sum|min|max|abs|round|sorted|list)\\((.*)\\)$/);
+  if (fnM) {
+    const fn = fnM[1], arg = evalExpr(fnM[2], env, inputs);
+    if (fn === 'int') return Math.trunc(Number(arg));
+    if (fn === 'float') return Number(arg);
+    if (fn === 'str') return String(arg);
+    if (fn === 'len') return arg.length;
+    if (fn === 'sum') return arg.reduce((a, b) => a + b, 0);
+    if (fn === 'min') return Math.min(...arg);
+    if (fn === 'max') return Math.max(...arg);
+    if (fn === 'abs') return Math.abs(arg);
+    if (fn === 'round') return Math.round(arg);
+    if (fn === 'sorted') return [...arg].sort((a, b) => a - b);
+    if (fn === 'list') return Array.from(arg);
+  }
+  // Method calls: x.upper(), x.lower()
+  const meth = e.match(/^([A-Za-z_]\\w*)\\.(upper|lower|strip)\\(\\)$/);
+  if (meth && Object.prototype.hasOwnProperty.call(env, meth[1])) {
+    const s = String(env[meth[1]]);
+    return meth[2] === 'upper' ? s.toUpperCase() : meth[2] === 'lower' ? s.toLowerCase() : s.trim();
+  }
+  // Safe expression tokenizer & recursive evaluator (supports +,-,*,/,//,%,**,==,!=,<=,>=,<,>,and,or,not)
+  return evalSafeArith(e, env, inputs);
+}
+function splitArgs(s) {
+  const out = []; let cur = '', d = 0, q = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { cur += c; if (c === q && s[i - 1] !== '\\\\') q = ''; continue; }
+    if (c === '"' || c === "'") { q = c; cur += c; continue; }
+    if ('([{'.includes(c)) d++;
+    else if (')]}'.includes(c)) d--;
+    if (c === ',' && d === 0) { out.push(cur.trim()); cur = ''; } else cur += c;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+function evalSafeArith(e, env, inputs) {
+  // Logical or / and / not
+  const toks = []; let i = 0;
+  while (i < e.length) {
+    if (/\\s/.test(e[i])) { i++; continue; }
+    if (e[i] === '"' || e[i] === "'") {
+      let q = e[i], j = i + 1, s = '';
+      while (j < e.length && e[j] !== q) { if (e[j] === '\\\\') j++; s += e[j++]; }
+      toks.push({ t: 'val', v: s }); i = j + 1; continue;
+    }
+    const two = e.slice(i, i + 2);
+    if (['//', '**', '==', '!=', '<=', '>='].includes(two)) { toks.push({ t: 'op', v: two }); i += 2; continue; }
+    if ('+-*/%()<>'.includes(e[i])) { toks.push({ t: 'op', v: e[i] }); i++; continue; }
+    if (/\\d/.test(e[i])) {
+      let j = i; while (j < e.length && /[\\d.]/.test(e[j])) j++;
+      toks.push({ t: 'val', v: Number(e.slice(i, j)) }); i = j; continue;
+    }
+    if (/[A-Za-z_]/.test(e[i])) {
+      let j = i; while (j < e.length && /[A-Za-z0-9_]/.test(e[j])) j++;
+      const w = e.slice(i, j);
+      if (['and', 'or', 'not'].includes(w)) { toks.push({ t: 'op', v: w }); i = j; continue; }
+      if (w === 'True' || w === 'False') { toks.push({ t: 'val', v: w === 'True' }); i = j; continue; }
+      if (e[j] === '(') {
+        let d = 1, k = j + 1;
+        while (k < e.length && d > 0) { if (e[k] === '(') d++; else if (e[k] === ')') d--; k++; }
+        toks.push({ t: 'val', v: evalExpr(e.slice(i, k), env, inputs) }); i = k; continue;
+      }
+      if (e[j] === '[') {
+        let k = e.indexOf(']', j);
+        const idx = evalExpr(e.slice(j + 1, k), env, inputs);
+        const arr = env[w];
+        toks.push({ t: 'val', v: arr[idx < 0 ? arr.length + idx : idx] }); i = k + 1; continue;
+      }
+      if (!Object.prototype.hasOwnProperty.call(env, w)) throw new Error('NameError: "' + w + '" tanımlı değil.');
+      toks.push({ t: 'val', v: env[w] }); i = j; continue;
+    }
+    throw new Error('SyntaxError: Beklenmeyen karakter "' + e[i] + '"');
+  }
+  let pos = 0;
+  const peek = () => toks[pos];
+  const take = () => toks[pos++];
+  function parseOr() { let l = parseAnd(); while (peek()?.v === 'or') { take(); const r = parseAnd(); l = l || r; } return l; }
+  function parseAnd() { let l = parseNot(); while (peek()?.v === 'and') { take(); const r = parseNot(); l = l && r; } return l; }
+  function parseNot() { if (peek()?.v === 'not') { take(); return !parseNot(); } return parseCmp(); }
+  function parseCmp() {
+    let l = parseAdd();
+    while (['==', '!=', '<', '>', '<=', '>='].includes(peek()?.v)) {
+      const op = take().v, r = parseAdd();
+      l = op === '==' ? l === r : op === '!=' ? l !== r : op === '<' ? l < r : op === '>' ? l > r : op === '<=' ? l <= r : l >= r;
+    }
+    return l;
+  }
+  function parseAdd() {
+    let l = parseMul();
+    while (peek()?.v === '+' || peek()?.v === '-') {
+      const op = take().v, r = parseMul();
+      l = op === '+' ? (typeof l === 'string' || typeof r === 'string' ? String(l) + String(r) : l + r) : l - r;
+    }
+    return l;
+  }
+  function parseMul() {
+    let l = parsePow();
+    while (['*', '/', '//', '%'].includes(peek()?.v)) {
+      const op = take().v, r = parsePow();
+      if ((op === '/' || op === '//' || op === '%') && r === 0) throw new Error('ZeroDivisionError: Sıfıra bölme hatası.');
+      l = op === '*' ? l * r : op === '/' ? l / r : op === '//' ? Math.floor(l / r) : l % r;
+    }
+    return l;
+  }
+  function parsePow() {
+    let l = parseUnary();
+    if (peek()?.v === '**') { take(); l = Math.pow(l, parsePow()); }
+    return l;
+  }
+  function parseUnary() {
+    if (peek()?.v === '-') { take(); return -parseUnary(); }
+    if (peek()?.v === '+') { take(); return +parseUnary(); }
+    if (peek()?.v === '(') { take(); const v = parseOr(); if (take()?.v !== ')') throw new Error('SyntaxError: Kapanmayan parantez.'); return v; }
+    const tk = take();
+    if (!tk || tk.t !== 'val') throw new Error('SyntaxError: Geçersiz ifade.');
+    return tk.v;
+  }
+  return parseOr();
+}
+function runPython(code, stdinText) {
+  const inputs = String(stdinText || '').split(/\\r?\\n/);
+  const lines = code.replace(/\\r/g, '').split('\\n');
+  const out = [], env = {};
+  let steps = 0;
+  function indentOf(s) { return (s.match(/^ */) || [''])[0].length; }
+  function findBlockEnd(from, parentInd) {
+    let j = from;
+    while (j < lines.length) {
+      const t = lines[j].trim();
+      if (!t || t.startsWith('#')) { j++; continue; }
+      if (indentOf(lines[j]) <= parentInd) break;
+      j++;
+    }
+    return j;
+  }
+  function execBlock(start, stop) {
+    for (let i = start; i < stop; i++) {
+      if (++steps > 80000) throw new Error('TimeoutError: Sonsuz döngü veya işlem sınırı aşıldı (Satır ' + (i + 1) + ').');
+      const raw = lines[i], t = raw.trim();
+      if (!t || t.startsWith('#') || t === 'pass') continue;
+      const ind = indentOf(raw);
+      if (/^(prnt|Print|prin)\\s*\\(/.test(t)) throw new Error('SyntaxError (Satır ' + (i + 1) + '): Ekrana yazdırmak için print(...) kullan.');
+      const pm = t.match(/^print\\s*\\((.*)\\)$/);
+      if (pm) {
+        const vals = pm[1].trim() ? splitArgs(pm[1]).map(a => evalExpr(a, env, inputs)) : [''];
+        out.push(vals.map(v => v === true ? 'True' : v === false ? 'False' : v === null ? 'None' : String(v)).join(' '));
+        continue;
+      }
+      const appM = t.match(/^([A-Za-z_]\\w*)\\.append\\((.*)\\)$/);
+      if (appM) {
+        if (!Array.isArray(env[appM[1]])) throw new Error('TypeError (Satır ' + (i + 1) + '): ' + appM[1] + ' bir liste değil.');
+        env[appM[1]].push(evalExpr(appM[2], env, inputs));
+        continue;
+      }
+      const forM = t.match(/^for\\s+([A-Za-z_]\\w*)\\s+in\\s+range\\((.*)\\)\\s*:$/);
+      if (forM) {
+        const end = findBlockEnd(i + 1, ind);
+        const args = splitArgs(forM[2]).map(a => evalExpr(a, env, inputs));
+        let a = args.length === 1 ? 0 : args[0], b = args.length === 1 ? args[0] : args[1], step = args.length === 3 ? args[2] : 1;
+        if (step === 0) throw new Error('ValueError: range() adımı 0 olamaz.');
+        for (let k = a; step > 0 ? k < b : k > b; k += step) {
+          env[forM[1]] = k;
+          const r = execBlock(i + 1, end);
+          if (r === 'break') break;
+        }
+        i = end - 1; continue;
+      }
+      const whM = t.match(/^while\\s+(.+):$/);
+      if (whM) {
+        const end = findBlockEnd(i + 1, ind);
+        while (evalExpr(whM[1], env, inputs)) {
+          if (++steps > 80000) throw new Error('TimeoutError: Sonsuz döngü tespit edildi (Satır ' + (i + 1) + ').');
+          const r = execBlock(i + 1, end);
+          if (r === 'break') break;
+        }
+        i = end - 1; continue;
+      }
+      const ifM = t.match(/^if\\s+(.+):$/);
+      if (ifM) {
+        let matched = Boolean(evalExpr(ifM[1], env, inputs));
+        let end = findBlockEnd(i + 1, ind);
+        if (matched) execBlock(i + 1, end);
+        let cur = end;
+        while (cur < lines.length && indentOf(lines[cur]) === ind) {
+          const ct = lines[cur].trim();
+          const elifM = ct.match(/^elif\\s+(.+):$/);
+          if (elifM) {
+            const e2 = findBlockEnd(cur + 1, ind);
+            if (!matched && evalExpr(elifM[1], env, inputs)) { matched = true; execBlock(cur + 1, e2); }
+            cur = e2;
+          } else if (/^else\\s*:$/.test(ct)) {
+            const e2 = findBlockEnd(cur + 1, ind);
+            if (!matched) { matched = true; execBlock(cur + 1, e2); }
+            cur = e2; break;
+          } else break;
+        }
+        i = cur - 1; continue;
+      }
+      if (t === 'break') return 'break';
+      const aug = t.match(/^([A-Za-z_]\\w*)\\s*(\\+|-|\\*|\\/)?=\\s*(.+)$/);
+      if (aug && !/^(==|!=|<=|>=)/.test(t)) {
+        const vr = aug[1], op = aug[2], val = evalExpr(aug[3], env, inputs);
+        env[vr] = !op ? val : op === '+' ? env[vr] + val : op === '-' ? env[vr] - val : op === '*' ? env[vr] * val : env[vr] / val;
+        continue;
+      }
+      throw new Error('SyntaxError (Satır ' + (i + 1) + '): Anlaşılamayan ifade: ' + t);
+    }
+  }
+  execBlock(0, lines.length);
+  return out.join('\\n');
+}
+self.onmessage = function (e) {
+  try {
+    const out = runPython(e.data.code, e.data.stdin);
+    self.postMessage({ ok: true, out });
+  } catch (err) {
+    self.postMessage({ ok: false, error: err.message });
+  }
+};
+`;
+
+  function stopExecution() {
+    if (activeWorker) {
+      activeWorker.terminate();
+      activeWorker = null;
+    }
+    $('csStopBtn').disabled = true;
+  }
+
+  // Yerel file:// bağlamında Worker kısıtlıysa çalışan, eval'siz adım-sınırlı güvenli Python motoru
+  function runPythonSafeDirect(code, stdinText) {
+    const inputs = String(stdinText || '').split(/\r?\n/);
+    const lines = code.replace(/\r/g, '').split('\n');
+    const out = [], env = {};
+    let steps = 0;
+    const indentOf = s => (s.match(/^ */) || [''])[0].length;
+    function splitArgs(s) {
+      const res = []; let cur = '', d = 0, q = '';
+      for (let i = 0; i < s.length; i++) {
+        const c = s[i];
+        if (q) { cur += c; if (c === q && s[i - 1] !== '\\') q = ''; continue; }
+        if (c === '"' || c === "'") { q = c; cur += c; continue; }
+        if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--;
+        if (c === ',' && d === 0) { res.push(cur.trim()); cur = ''; } else cur += c;
+      }
+      if (cur.trim()) res.push(cur.trim());
+      return res;
+    }
+    function evalExpr(expr) {
+      const e = expr.trim();
+      if (/^input\s*\([^)]*\)$/.test(e)) return inputs.length ? inputs.shift() : '';
+      if (/^int\s*\(\s*input\s*\([^)]*\)\s*\)$/.test(e)) { const v = inputs.length ? inputs.shift() : '0'; const n = parseInt(v, 10); if (Number.isNaN(n)) throw new Error('ValueError: Geçersiz sayı: ' + v); return n; }
+      if (/^float\s*\(\s*input\s*\([^)]*\)\s*\)$/.test(e)) { const v = inputs.length ? inputs.shift() : '0'; const n = parseFloat(v); if (Number.isNaN(n)) throw new Error('ValueError: Geçersiz sayı: ' + v); return n; }
+      if (/^f(["'])(.*)\1$/.test(e)) return e.slice(2, -1).replace(/\{([^}]+)\}/g, (_, k) => String(evalExpr(k)));
+      if ((e.startsWith('"') && e.endsWith('"')) || (e.startsWith("'") && e.endsWith("'"))) return e.slice(1, -1);
+      if (e === 'True') return true;
+      if (e === 'False') return false;
+      if (e === 'None') return null;
+      if (/^-?\d+(?:\.\d+)?$/.test(e)) return Number(e);
+      if (e.startsWith('[') && e.endsWith(']')) { const inner = e.slice(1, -1).trim(); return inner ? splitArgs(inner).map(evalExpr) : []; }
+      const fnM = e.match(/^(int|float|str|len|sum|min|max|abs|round|sorted|list)\((.*)\)$/);
+      if (fnM) {
+        const fn = fnM[1], arg = evalExpr(fnM[2]);
+        if (fn === 'int') return Math.trunc(Number(arg));
+        if (fn === 'float') return Number(arg);
+        if (fn === 'str') return String(arg);
+        if (fn === 'len') return arg.length;
+        if (fn === 'sum') return arg.reduce((a, b) => a + b, 0);
+        if (fn === 'min') return Math.min(...arg);
+        if (fn === 'max') return Math.max(...arg);
+        if (fn === 'abs') return Math.abs(arg);
+        if (fn === 'round') return Math.round(arg);
+        if (fn === 'sorted') return [...arg].sort((a, b) => a - b);
+        if (fn === 'list') return Array.from(arg);
+      }
+      const toks = []; let i = 0;
+      while (i < e.length) {
+        if (/\s/.test(e[i])) { i++; continue; }
+        if (e[i] === '"' || e[i] === "'") { let q = e[i], j = i + 1, s = ''; while (j < e.length && e[j] !== q) { if (e[j] === '\\') j++; s += e[j++]; } toks.push({ t: 'val', v: s }); i = j + 1; continue; }
+        const two = e.slice(i, i + 2);
+        if (['//', '**', '==', '!=', '<=', '>='].includes(two)) { toks.push({ t: 'op', v: two }); i += 2; continue; }
+        if ('+-*/%()<>'.includes(e[i])) { toks.push({ t: 'op', v: e[i] }); i++; continue; }
+        if (/\d/.test(e[i])) { let j = i; while (j < e.length && /[\d.]/.test(e[j])) j++; toks.push({ t: 'val', v: Number(e.slice(i, j)) }); i = j; continue; }
+        if (/[A-Za-z_]/.test(e[i])) {
+          let j = i; while (j < e.length && /[A-Za-z0-9_]/.test(e[j])) j++;
+          const w = e.slice(i, j);
+          if (['and', 'or', 'not'].includes(w)) { toks.push({ t: 'op', v: w }); i = j; continue; }
+          if (w === 'True' || w === 'False') { toks.push({ t: 'val', v: w === 'True' }); i = j; continue; }
+          if (e[j] === '(') { let d = 1, k = j + 1; while (k < e.length && d > 0) { if (e[k] === '(') d++; else if (e[k] === ')') d--; k++; } toks.push({ t: 'val', v: evalExpr(e.slice(i, k)) }); i = k; continue; }
+          if (!Object.prototype.hasOwnProperty.call(env, w)) throw new Error('NameError: "' + w + '" tanımlı değil.');
+          toks.push({ t: 'val', v: env[w] }); i = j; continue;
+        }
+        throw new Error('SyntaxError: Beklenmeyen karakter "' + e[i] + '"');
+      }
+      let pos = 0; const peek = () => toks[pos], take = () => toks[pos++];
+      const pOr = () => { let l = pAnd(); while (peek()?.v === 'or') { take(); l = l || pAnd(); } return l; };
+      const pAnd = () => { let l = pNot(); while (peek()?.v === 'and') { take(); l = l && pNot(); } return l; };
+      const pNot = () => peek()?.v === 'not' ? (take(), !pNot()) : pCmp();
+      const pCmp = () => { let l = pAdd(); while (['==', '!=', '<', '>', '<=', '>='].includes(peek()?.v)) { const op = take().v, r = pAdd(); l = op === '==' ? l === r : op === '!=' ? l !== r : op === '<' ? l < r : op === '>' ? l > r : op === '<=' ? l <= r : l >= r; } return l; };
+      const pAdd = () => { let l = pMul(); while (peek()?.v === '+' || peek()?.v === '-') { const op = take().v, r = pMul(); l = op === '+' ? (typeof l === 'string' || typeof r === 'string' ? String(l) + String(r) : l + r) : l - r; } return l; };
+      const pMul = () => { let l = pPow(); while (['*', '/', '//', '%'].includes(peek()?.v)) { const op = take().v, r = pPow(); if ((op === '/' || op === '//' || op === '%') && r === 0) throw new Error('ZeroDivisionError: Sıfıra bölme hatası.'); l = op === '*' ? l * r : op === '/' ? l / r : op === '//' ? Math.floor(l / r) : l % r; } return l; };
+      const pPow = () => { let l = pUn(); if (peek()?.v === '**') { take(); l = Math.pow(l, pPow()); } return l; };
+      const pUn = () => { if (peek()?.v === '-') { take(); return -pUn(); } if (peek()?.v === '(') { take(); const v = pOr(); take(); return v; } const tk = take(); if (!tk || tk.t !== 'val') throw new Error('SyntaxError: Geçersiz ifade.'); return tk.v; };
+      return pOr();
+    }
+    function findEnd(from, parentInd) { let j = from; while (j < lines.length) { const t = lines[j].trim(); if (!t || t.startsWith('#')) { j++; continue; } if (indentOf(lines[j]) <= parentInd) break; j++; } return j; }
+    function exec(start, stop) {
+      for (let i = start; i < stop; i++) {
+        if (++steps > 80000) throw new Error('TimeoutError: Sonsuz döngü tespit edildi ve durduruldu (Satır ' + (i + 1) + ').');
+        const raw = lines[i], t = raw.trim();
+        if (!t || t.startsWith('#') || t === 'pass') continue;
+        const ind = indentOf(raw);
+        if (/^(prnt|Print|prin)\s*\(/.test(t)) throw new Error('SyntaxError (Satır ' + (i + 1) + '): print(...) kullan.');
+        const pm = t.match(/^print\s*\((.*)\)$/);
+        if (pm) { const vals = pm[1].trim() ? splitArgs(pm[1]).map(evalExpr) : ['']; out.push(vals.map(v => v === true ? 'True' : v === false ? 'False' : v === null ? 'None' : String(v)).join(' ')); continue; }
+        const appM = t.match(/^([A-Za-z_]\w*)\.append\((.*)\)$/);
+        if (appM) { env[appM[1]].push(evalExpr(appM[2])); continue; }
+        const forM = t.match(/^for\s+([A-Za-z_]\w*)\s+in\s+range\((.*)\)\s*:$/);
+        if (forM) { const end = findEnd(i + 1, ind), args = splitArgs(forM[2]).map(evalExpr); let a = args.length === 1 ? 0 : args[0], b = args.length === 1 ? args[0] : args[1], sp = args.length === 3 ? args[2] : 1; for (let k = a; sp > 0 ? k < b : k > b; k += sp) { env[forM[1]] = k; if (exec(i + 1, end) === 'break') break; } i = end - 1; continue; }
+        const whM = t.match(/^while\s+(.+):$/);
+        if (whM) { const end = findEnd(i + 1, ind); while (evalExpr(whM[1])) { if (++steps > 80000) throw new Error('TimeoutError: Sonsuz döngü durduruldu (Satır ' + (i + 1) + ').'); if (exec(i + 1, end) === 'break') break; } i = end - 1; continue; }
+        const ifM = t.match(/^if\s+(.+):$/);
+        if (ifM) { let matched = Boolean(evalExpr(ifM[1])), end = findEnd(i + 1, ind); if (matched) exec(i + 1, end); let cur = end; while (cur < lines.length && indentOf(lines[cur]) === ind) { const ct = lines[cur].trim(), em = ct.match(/^elif\s+(.+):$/); if (em) { const e2 = findEnd(cur + 1, ind); if (!matched && evalExpr(em[1])) { matched = true; exec(cur + 1, e2); } cur = e2; } else if (/^else\s*:$/.test(ct)) { const e2 = findEnd(cur + 1, ind); if (!matched) { matched = true; exec(cur + 1, e2); } cur = e2; break; } else break; } i = cur - 1; continue; }
+        if (t === 'break') return 'break';
+        const aug = t.match(/^([A-Za-z_]\w*)\s*(\+|-|\*|\/)?=\s*(.+)$/);
+        if (aug && !/^(==|!=|<=|>=)/.test(t)) { const vr = aug[1], op = aug[2], val = evalExpr(aug[3]); env[vr] = !op ? val : op === '+' ? env[vr] + val : op === '-' ? env[vr] - val : op === '*' ? env[vr] * val : env[vr] / val; continue; }
+        throw new Error('SyntaxError (Satır ' + (i + 1) + '): Anlaşılamayan ifade: ' + t);
+      }
+    }
+    exec(0, lines.length);
+    return out.join('\n');
+  }
+
+  function runPythonIsolated(code, stdinText, timeoutMs = 3500) {
+    // file:// ortamında tarayıcı Blob Worker'ı engelleyebildiği için adım-sınırlı güvenli motoru kullan
+    if (location.protocol === 'file:') {
+      try {
+        return Promise.resolve({ ok: true, out: runPythonSafeDirect(code, stdinText) });
+      } catch (err) {
+        return Promise.resolve({ ok: false, kind: /SyntaxError/i.test(err.message) ? 'syntax' : 'runtime', error: err.message });
+      }
+    }
+    return new Promise(resolve => {
+      stopExecution();
+      const seq = ++runSeq;
+      $('csStopBtn').disabled = false;
+      let w = null, url = null;
+      try {
+        const blob = new Blob([PY_WORKER_SRC], { type: 'application/javascript' });
+        url = URL.createObjectURL(blob);
+        w = new Worker(url);
+      } catch {
+        $('csStopBtn').disabled = true;
+        try { resolve({ ok: true, out: runPythonSafeDirect(code, stdinText) }); }
+        catch (err) { resolve({ ok: false, kind: /SyntaxError/i.test(err.message) ? 'syntax' : 'runtime', error: err.message }); }
+        return;
+      }
+      activeWorker = w;
+      const timer = setTimeout(() => {
+        if (activeWorker === w) { w.terminate(); activeWorker = null; }
+        URL.revokeObjectURL(url);
+        $('csStopBtn').disabled = true;
+        resolve({ ok: false, kind: 'runtime', error: 'TimeoutError: Kod 3.5 saniyede tamamlanmadı (sonsuz döngü durduruldu).' });
+      }, timeoutMs);
+      w.onmessage = ev => {
+        clearTimeout(timer);
+        w.terminate();
+        if (activeWorker === w) activeWorker = null;
+        URL.revokeObjectURL(url);
+        $('csStopBtn').disabled = true;
+        if (seq !== runSeq) return;
+        if (ev.data.ok) resolve({ ok: true, out: ev.data.out });
+        else {
+          const isSyntax = /SyntaxError/i.test(ev.data.error);
+          resolve({ ok: false, kind: isSyntax ? 'syntax' : 'runtime', error: ev.data.error });
+        }
+      };
+      w.onerror = () => {
+        clearTimeout(timer);
+        w.terminate();
+        if (activeWorker === w) activeWorker = null;
+        URL.revokeObjectURL(url);
+        $('csStopBtn').disabled = true;
+        try { resolve({ ok: true, out: runPythonSafeDirect(code, stdinText) }); }
+        catch (err) { resolve({ ok: false, kind: /SyntaxError/i.test(err.message) ? 'syntax' : 'runtime', error: err.message }); }
+      };
+      w.postMessage({ code, stdin: stdinText });
+    });
+  }
+
+  function runJsIsolated(code, timeoutMs = 2500) {
+    return new Promise(resolve => {
+      stopExecution();
+      $('csStopBtn').disabled = false;
+      const workerCode = `'use strict';const lines=[];const console={log:(...a)=>lines.push(a.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' ')),error:(...a)=>lines.push('Hata: '+a.join(' '))};try{\n${code}\n;self.postMessage({ok:true,out:lines.join('\\n')});}catch(e){self.postMessage({ok:false,error:e.name+': '+e.message});}`;
+      const blob = new Blob([workerCode], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      const w = new Worker(url);
+      activeWorker = w;
+      const timer = setTimeout(() => {
+        if (activeWorker === w) { w.terminate(); activeWorker = null; }
+        URL.revokeObjectURL(url);
+        $('csStopBtn').disabled = true;
+        resolve({ ok: false, kind: 'runtime', error: 'TimeoutError: JavaScript çalışma süresi aşıldı (durduruldu).' });
+      }, timeoutMs);
+      w.onmessage = ev => {
+        clearTimeout(timer); w.terminate(); if (activeWorker === w) activeWorker = null; URL.revokeObjectURL(url); $('csStopBtn').disabled = true;
+        if (ev.data.ok) resolve({ ok: true, out: ev.data.out });
+        else resolve({ ok: false, kind: /SyntaxError/i.test(ev.data.error) ? 'syntax' : 'runtime', error: ev.data.error });
+      };
+      w.onerror = err => {
+        clearTimeout(timer); w.terminate(); if (activeWorker === w) activeWorker = null; URL.revokeObjectURL(url); $('csStopBtn').disabled = true;
+        resolve({ ok: false, kind: 'syntax', error: err.message || 'Sözdizimi hatası.' });
+      };
+    });
+  }
+
+  // ==================== İZOLE TARAYICI İÇİ SQL MOTORU ====================
+  function createDefaultSqlDb() {
+    return {
+      ogrenciler: [
+        { id: 1, ad: 'Ada', sinif: '9A', notu: 92, kulup: 'Robotik' },
+        { id: 2, ad: 'Kerem', sinif: '9A', notu: 76, kulup: 'Yazılım' },
+        { id: 3, ad: 'Zeynep', sinif: '10B', notu: 96, kulup: 'Yapay Zeka' },
+        { id: 4, ad: 'Mert', sinif: '10B', notu: 64, kulup: 'Robotik' },
+        { id: 5, ad: 'Elif', sinif: '11A', notu: 88, kulup: 'Yazılım' },
+        { id: 6, ad: 'Deniz', sinif: '11A', notu: 82, kulup: 'Tasarım' }
+      ]
+    };
+  }
+  function runSqlEngine(sqlText) {
+    const db = createDefaultSqlDb();
+    const stmts = sqlText.replace(/--[^\n]*/g, '').split(';').map(s => s.trim()).filter(Boolean);
+    if (!stmts.length) throw new Error('Sözdizimi hatası: Çalıştırılacak SQL sorgusu bulunamadı.');
+    let lastRows = [];
+    for (const q of stmts) {
+      const mCreate = q.match(/^CREATE\s+TABLE\s+(\w+)\s*\((.+)\)$/i);
+      if (mCreate) { db[mCreate[1].toLowerCase()] = []; continue; }
+      const mIns = q.match(/^INSERT\s+INTO\s+(\w+)\s*\(([^)]+)\)\s*VALUES\s*\(([^)]+)\)$/i);
+      if (mIns) {
+        const tbl = mIns[1].toLowerCase();
+        if (!db[tbl]) throw new Error('Tablo bulunamadı: ' + tbl);
+        const cols = mIns[2].split(',').map(x => x.trim());
+        const vals = mIns[3].split(',').map(x => { const s = x.trim(); return /^['"].*['"]$/.test(s) ? s.slice(1, -1) : Number(s); });
+        const row = {}; cols.forEach((c, i) => { row[c] = vals[i]; });
+        db[tbl].push(row);
+        continue;
+      }
+      const mSel = q.match(/^SELECT\s+(.+?)\s+FROM\s+(\w+)(?:\s+WHERE\s+(.+?))?(?:\s+GROUP\s+BY\s+(\w+))?(?:\s+ORDER\s+BY\s+(\w+)(?:\s+(ASC|DESC))?)?(?:\s+LIMIT\s+(\d+))?$/i);
+      if (!mSel) throw new Error('Sözdizimi hatası: Desteklenen yapı: SELECT ... FROM tablo [WHERE ...] [GROUP BY ...] [ORDER BY ...] [LIMIT ...]');
+      const [, colsRaw, tblRaw, whereRaw, groupCol, orderCol, orderDir, limRaw] = mSel;
+      const tbl = db[tblRaw.toLowerCase()];
+      if (!tbl) throw new Error('Tablo bulunamadı: ' + tblRaw + ' (Hazır tablo: ogrenciler)');
+      let rows = tbl.map(r => ({ ...r }));
+      if (whereRaw) {
+        const cond = whereRaw.match(/^(\w+)\s*(>=|<=|!=|=|>|<|LIKE)\s*(.+)$/i);
+        if (!cond) throw new Error('WHERE koşulu çözümlenemedi: ' + whereRaw);
+        const [, col, op, rhsRaw] = cond;
+        const rhs = /^['"].*['"]$/.test(rhsRaw.trim()) ? rhsRaw.trim().slice(1, -1) : Number(rhsRaw.trim());
+        rows = rows.filter(r => {
+          const v = r[col];
+          if (op.toUpperCase() === 'LIKE') return String(v).toLowerCase().includes(String(rhs).replace(/%/g, '').toLowerCase());
+          return op === '=' ? v == rhs : op === '!=' ? v != rhs : op === '>' ? v > rhs : op === '<' ? v < rhs : op === '>=' ? v >= rhs : v <= rhs;
+        });
+      }
+      const colSpecs = colsRaw.split(',').map(s => s.trim());
+      if (groupCol) {
+        const map = new Map();
+        rows.forEach(r => { const k = r[groupCol]; if (!map.has(k)) map.set(k, []); map.get(k).push(r); });
+        rows = [...map.entries()].map(([k, grp]) => {
+          const obj = {};
+          for (const spec of colSpecs) {
+            const asM = spec.match(/^(.+?)\s+AS\s+(\w+)$/i);
+            const expr = (asM ? asM[1] : spec).trim();
+            const alias = asM ? asM[2] : expr;
+            if (expr.toLowerCase() === groupCol.toLowerCase()) obj[alias] = k;
+            else if (/^COUNT\(\*\)$/i.test(expr)) obj[alias] = grp.length;
+            else if (/^AVG\((\w+)\)$/i.test(expr)) { const c = expr.match(/\w+/g)[1]; obj[alias] = Number((grp.reduce((a, x) => a + Number(x[c]), 0) / grp.length).toFixed(1)); }
+            else if (/^SUM\((\w+)\)$/i.test(expr)) { const c = expr.match(/\w+/g)[1]; obj[alias] = grp.reduce((a, x) => a + Number(x[c]), 0); }
+            else if (/^MAX\((\w+)\)$/i.test(expr)) { const c = expr.match(/\w+/g)[1]; obj[alias] = Math.max(...grp.map(x => Number(x[c]))); }
+            else if (/^MIN\((\w+)\)$/i.test(expr)) { const c = expr.match(/\w+/g)[1]; obj[alias] = Math.min(...grp.map(x => Number(x[c]))); }
+          }
+          return obj;
+        });
+      } else if (colSpecs[0] !== '*') {
+        rows = rows.map(r => {
+          const o = {};
+          colSpecs.forEach(sp => {
+            const asM = sp.match(/^(\w+)\s+AS\s+(\w+)$/i);
+            const c = asM ? asM[1] : sp, al = asM ? asM[2] : sp;
+            o[al] = r[c];
+          });
+          return o;
+        });
+      }
+      if (orderCol) {
+        const mul = (orderDir || 'ASC').toUpperCase() === 'DESC' ? -1 : 1;
+        rows.sort((a, b) => (a[orderCol] > b[orderCol] ? 1 : a[orderCol] < b[orderCol] ? -1 : 0) * mul);
+      }
+      if (limRaw) rows = rows.slice(0, Number(limRaw));
+      lastRows = rows;
+    }
+    return lastRows;
+  }
+
+  // ==================== ÇALIŞTIRMA VE SANDBOX ÖNİZLEME ====================
+  function buildHtmlBundle() {
+    let html = st.files['index.html'] ?? st.files[st.activeFile] ?? '';
+    const css = st.files['stil.css'] || st.files['style.css'] || '';
+    const js = st.files['script.js'] || st.files['app.js'] || '';
+    if (css) html = html.replace(/<link[^>]+href=["'](?:stil|style)\.css["'][^>]*>/i, '<style>' + css.replace(/<\/style/gi, '') + '</style>');
+    if (js) html = html.replace(/<script[^>]+src=["'](?:script|app)\.js["'][^>]*>\s*<\/script>/i, '<script>' + js.replace(/<\/script/gi, '') + '<\/script>');
+    const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src data:; form-action \'none\'; base-uri \'none\'; connect-src \'none\'">';
+    return csp + html;
+  }
+
+  let previewWidth = '100%';
+  function renderHtmlPreview(codeHtml) {
+    const f = document.createElement('iframe');
+    f.setAttribute('sandbox', 'allow-scripts');
+    f.setAttribute('title', 'Güvenli canlı önizleme');
+    f.style.width = previewWidth;
+    f.srcdoc = codeHtml;
+    $('csOutputArea').replaceChildren(f);
+  }
+
+  function showConsole(text, isError = false, kind = '') {
+    const pre = document.createElement('pre');
+    pre.className = 'cs-console' + (isError ? ' invalid' : '');
+    pre.textContent = (isError ? '❌ ' + (kind === 'syntax' ? '[Sözdizimi Hatası] ' : kind === 'logic' ? '[Mantık Hatası] ' : '[Çalışma Zamanı Hatası] ') : '') + (text || 'Çıktı yok.');
+    $('csOutputArea').replaceChildren(pre);
+    $('csOutStatus').textContent = isError ? 'Hata — önceki çıktı geçersiz kılındı' : '✓ Başarıyla çalıştırıldı';
+    $('csOutStatus').className = 'cs-out-status ' + (isError ? 'err' : 'ok');
+    $('csErrSummary').textContent = isError ? '⚠ Hata var' : '✓ Sözdizimi temiz';
+  }
+
+  async function runActiveCode() {
+    switchRightTab('output');
+    const code = $('csCode').value;
+    st.files[st.activeFile] = code;
+    saveStore();
+    trackActivity(false);
+    // Hata durumunda eski başarılı çıktıyı anında temizle!
+    $('csOutStatus').textContent = 'Çalıştırılıyor...';
+    $('csOutStatus').className = 'cs-out-status';
+    $('csOutputArea').innerHTML = '<pre class="cs-console">Çalıştırılıyor...</pre>';
+    if (window.LCCodeAssist) window.LCCodeAssist.report($('csCode'));
+
+    if (st.lang === 'python') {
+      const r = await runPythonIsolated(code, $('csStdin').value);
+      if (r.ok) showConsole(r.out, false);
+      else {
+        showConsole(r.error, true, r.kind);
+        if (window.LCCodeAssist) window.LCCodeAssist.report($('csCode'), r.error);
+      }
+      analyzeQuality(code, 'python');
+      return r;
+    }
+    if (st.lang === 'html') {
+      renderHtmlPreview(buildHtmlBundle());
+      $('csOutStatus').textContent = '✓ Kısıtlı Sandbox önizleme güncellendi';
+      $('csOutStatus').className = 'cs-out-status ok';
+      analyzeQuality(code, 'html');
+      return { ok: true, out: code };
+    }
+    if (st.lang === 'js') {
+      const r = await runJsIsolated(code);
+      if (r.ok) showConsole(r.out, false);
+      else {
+        showConsole(r.error, true, r.kind);
+        if (window.LCCodeAssist) window.LCCodeAssist.report($('csCode'), r.error);
+      }
+      analyzeQuality(code, 'js');
+      return r;
+    }
+    if (st.lang === 'sql') {
+      try {
+        const rows = runSqlEngine(code);
+        if (!rows.length) {
+          showConsole('Sorgu çalıştı, 0 kayıt döndü.', false);
+        } else {
+          const cols = Object.keys(rows[0]);
+          $('csOutputArea').innerHTML =
+            '<div class="muted" style="font-size:12px">' + rows.length + ' kayıt döndü (İzole SQL Motoru)</div>' +
+            '<table class="cs-sql-table"><thead><tr>' + cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
+            rows.map(r => '<tr>' + cols.map(c => '<td>' + esc(r[c]) + '</td>').join('') + '</tr>').join('') +
+            '</tbody></table>';
+          $('csOutStatus').textContent = '✓ ' + rows.length + ' kayıt döndü';
+          $('csOutStatus').className = 'cs-out-status ok';
+        }
+        return { ok: true, rows };
+      } catch (err) {
+        showConsole(err.message, true, 'syntax');
+        return { ok: false, kind: 'syntax', error: err.message };
+      }
+    }
+    if (st.lang === 'board') {
+      const logs = [...code.matchAll(/Serial\.println?\(\s*"([^"]*)"\s*\)/g)].map(m => m[1]);
+      const writes = [...code.matchAll(/digitalWrite\(\s*(\w+)\s*,\s*(HIGH|LOW)\s*\)/g)].map(m => 'GPIO ' + m[1] + ' -> ' + m[2]);
+      const msg = '[Eğitim Simülasyonu — Gerçek Donanım Derleyicisi Değil]\n' +
+        (writes.length ? 'Pin İşlemleri: ' + writes.join(', ') + '\n' : '') +
+        (logs.length ? 'Seri Monitör:\n' + logs.join('\n') : 'Seri çıktı yok. Tam devre simülasyonu için Circuit Lab 3.0 sayfasını kullan.');
+      showConsole(msg, false);
+      return { ok: true, out: msg };
+    }
+    // C#, Java, Kotlin, PHP (static GitHub Pages şeffaf eğitim simülasyonu)
+    const prints = [...code.matchAll(/(?:Console\.WriteLine|System\.out\.println|println|echo)\s*\(?\s*"([^"]*)"\s*\)?/g)].map(m => m[1]);
+    showConsole('[Eğitim Simülatörü — GitHub Pages statik barındırmadır; tam sunucu derlemesi için Judge0 / izole konteyner servisi planlanmalıdır]\n' + (prints.length ? prints.join('\n') : 'Çıktı komutu bulunamadı.'), false);
+    return { ok: true, out: prints.join('\n') };
+  }
+
+  // ==================== AKILLI TEST & DEĞERLENDİRME ====================
+  async function runTaskTests() {
+    switchRightTab('tests');
+    const body = $('csTestsBody');
+    if (!curTask) {
+      body.innerHTML = '<p class="muted">Aktif görev yok. Üstteki mod çubuğundan <strong>Akıllı Görev</strong>, <strong>Görselden Kodlama</strong>, <strong>Hata Avı</strong> veya <strong>Eksik Kod</strong> seç.</p>';
+      return;
+    }
+    const code = $('csCode').value;
+    if (curTask.visualChecks) {
+      const checks = curTask.visualChecks(code);
+      const passed = checks.filter(c => c.ok).length;
+      const allOk = passed === checks.length;
+      $('csTestBadge').textContent = passed + '/' + checks.length;
+      body.innerHTML =
+        '<div class="cs-test-row ' + (allOk ? 'pass' : 'fail') + '"><strong>' + (allOk ? '🎉 Tüm tasarım ve erişilebilirlik kriterleri geçti! (+30 XP)' : '⚠ ' + passed + ' / ' + checks.length + ' kriter geçti') + '</strong></div>' +
+        checks.map(c => '<div class="cs-test-row ' + (c.ok ? 'pass' : 'fail') + '"><span>' + (c.ok ? '✓' : '✕') + '</span><div><b>' + esc(c.name) + '</b><div>' + esc(c.detail) + '</div></div></div>').join('');
+      recordMastery(curTask.topic, allOk);
+      if (allOk) { trackActivity(true); addMainXp(30); }
+      return;
+    }
+    if (curTask.sqlCheck) {
+      try {
+        const rows = runSqlEngine(code);
+        const res = curTask.sqlCheck(rows);
+        $('csTestBadge').textContent = res.ok ? '1/1' : '0/1';
+        body.innerHTML = '<div class="cs-test-row ' + (res.ok ? 'pass' : 'fail') + '"><span>' + (res.ok ? '✓' : '✕') + '</span><div><b>SQL Sonuç Doğrulama</b><div>' + esc(res.detail) + '</div></div></div>';
+        recordMastery(curTask.topic, res.ok);
+        if (res.ok) { trackActivity(true); addMainXp(30); }
+      } catch (err) {
+        $('csTestBadge').textContent = '0/1';
+        body.innerHTML = '<div class="cs-test-row fail"><span>✕</span><div><b>Sözdizimi Hatası</b><div>' + esc(err.message) + '</div></div></div>';
+      }
+      return;
+    }
+    if (!curTask.tests || !curTask.tests.length) return;
+    body.innerHTML = '<p class="muted">Görünür ve gizli test senaryoları çalıştırılıyor...</p>';
+    const rows = [];
+    for (const tc of curTask.tests) {
+      const r = await runPythonIsolated(code, tc.stdin);
+      if (!r.ok) {
+        rows.push({ name: tc.name, ok: false, kind: r.kind, detail: r.error, hidden: tc.hidden });
+      } else {
+        const got = String(r.out || '').trim();
+        const exp = String(tc.expected || '').trim();
+        const ok = got === exp;
+        rows.push({
+          name: tc.name, ok, kind: ok ? '' : 'logic', hidden: tc.hidden,
+          detail: ok ? 'Beklenen çıktı ile eşleşti.' : (tc.hidden ? 'Gizli test girdisinde mantık hatası oluştu (çıktı eşleşmedi).' : 'Beklenen: ' + exp.replace(/\n/g, ' | ') + ' — Üretilen: ' + (got || '(boş)').replace(/\n/g, ' | '))
+        });
+      }
+    }
+    const passed = rows.filter(x => x.ok).length;
+    const allOk = passed === rows.length;
+    $('csTestBadge').textContent = passed + '/' + rows.length;
+    body.innerHTML =
+      '<div class="cs-test-row ' + (allOk ? 'pass' : 'fail') + '"><strong>' + (allOk ? '🎉 Tüm görünür ve gizli testler geçti! (+30 XP)' : '⚠ ' + passed + ' / ' + rows.length + ' test geçti') + '</strong></div>' +
+      rows.map(r => '<div class="cs-test-row ' + (r.ok ? 'pass' : 'fail') + '"><span>' + (r.ok ? '✓' : '✕') + '</span><div><b>' + esc(r.name) + (r.hidden ? ' 🔒' : '') + '</b><div>' + esc(r.detail) + '</div></div></div>').join('');
+    recordMastery(curTask.topic, allOk);
+    if (allOk) { trackActivity(true); addMainXp(30); }
+  }
+
+  function analyzeQuality(code, lang) {
+    const tips = [];
+    if (code.split('\n').length > 3 && !/(#|\/\/|\/\*|<!--)/.test(code)) tips.push('Okunabilirlik: Kodunun amacını özetleyen kısa bir yorum satırı ekle.');
+    if (lang === 'python' && /\bprint\s*\(/.test(code) && /==\s*True/.test(code)) tips.push('Verimlilik: `if x == True:` yerine doğrudan `if x:` yazabilirsin.');
+    if (lang === 'html' && /<img(?![^>]*\balt=)/i.test(code)) tips.push('Erişilebilirlik: <img> etiketlerine açıklayıcı alt="" niteliği ekle.');
+    $('csQualityOut').innerHTML = tips.length
+      ? '<strong>📋 Okunabilirlik &amp; Verimlilik Önerileri</strong>' + tips.map(t => '<div>• ' + esc(t) + '</div>').join('')
+      : '<strong>📋 Kod Kalitesi</strong><div>✓ Kodun temiz ve okunabilir görünüyor.</div>';
+  }
+
+  // ==================== MOD YÖNETİMİ ====================
+  function switchRightTab(tab) {
+    document.querySelectorAll('.cs-rtab').forEach(b => {
+      const on = b.dataset.rtab === tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    document.querySelectorAll('.cs-rpanel').forEach(p => p.classList.toggle('active', p.dataset.rpanel === tab));
+  }
+
+  function loadTask(task) {
+    curTask = task;
+    st.lang = task.lang;
+    $('csLang').value = st.lang;
+    const fname = task.lang === 'html' ? 'index.html' : task.lang === 'sql' ? 'sorgu.sql' : 'main.py';
+    st.files = { [fname]: task.starter };
+    st.activeFile = fname;
+    updateEngineInfo();
+    renderFileTreeAndTabs();
+    renderEditorState();
+    $('csTargetTab').hidden = !task.targetHtml;
+    if (task.targetHtml) {
+      const tf = document.createElement('iframe');
+      tf.setAttribute('sandbox', '');
+      tf.setAttribute('title', 'Hedef tasarım önizlemesi');
+      tf.style.cssText = 'width:100%;height:340px;border:1px solid var(--line);border-radius:12px;background:#fff';
+      tf.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:">' + task.targetHtml;
+      $('csTargetBody').replaceChildren(tf);
+    }
+    $('csHintSteps').hidden = examLocks.hints;
+    $('csHint3Btn').hidden = examLocks.solution;
+    $('csHintOut').textContent = '';
+    $('csTestBadge').textContent = '0';
+  }
+
+  function pickAdaptiveTask(lang, level, mode) {
+    let pool = TASKS.filter(t => (!mode || mode === 'smart' ? t.mode === 'smart' : t.mode === mode));
+    if (lang) { const lp = pool.filter(t => t.lang === lang); if (lp.length) pool = lp; }
+    if (level && level !== 'Tümü') { const lv = pool.filter(t => t.level === level); if (lv.length) pool = lv; }
+    if (!pool.length) pool = TASKS;
+    // Öğrencinin zorlandığı konuyu önceliklendir
+    pool.sort((a, b) => {
+      const ma = st.mastery[a.topic] || { pass: 0, fail: 0 };
+      const mb = st.mastery[b.topic] || { pass: 0, fail: 0 };
+      return (mb.fail - mb.pass) - (ma.fail - ma.pass);
+    });
+    return pool[0];
+  }
+
+  function stopExamTimer() {
+    if (examTimerInt) { clearInterval(examTimerInt); examTimerInt = null; }
+    $('csExamTimer').hidden = true;
+  }
+
+  function setMode(mode) {
+    st.mode = mode;
+    stopExamTimer();
+    examLocks = { hints: false, intellisense: false, solution: false };
+    document.querySelectorAll('.cs-mode-btn').forEach(b => {
+      const on = b.dataset.csMode === mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    const tb = $('csTaskBanner');
+    $('csAlgoPanel').hidden = mode !== 'algo';
+    $('csIdeGrid').hidden = mode === 'algo';
+
+    if (mode === 'free') {
+      curTask = null;
+      tb.hidden = true;
+      $('csTargetTab').hidden = true;
+      $('csHintSteps').hidden = true;
+      return;
+    }
+    if (mode === 'algo') {
+      tb.hidden = true;
+      renderAlgoLab();
+      return;
+    }
+    if (mode === 'project') {
+      curTask = null;
+      tb.hidden = false;
+      tb.innerHTML =
+        '<div class="cs-task-desc-row"><div><h3>📁 Çok Dosyalı Proje Geliştirme</h3><p>Birden fazla dosyadan oluşan web veya Python projeleri oluştur, tarayıcıda kaydet, yeniden aç veya tek tıkla <strong>ZIP</strong> olarak indir.</p></div>' +
+        '<div class="cs-task-controls">' +
+          '<button type="button" class="primary sm" id="csTplWeb">🌐 Web Projesi (HTML+CSS+JS)</button>' +
+          '<button type="button" class="secondary sm" id="csTplPy">🐍 Python Projesi</button>' +
+        '</div></div>';
+      $('csTplWeb').onclick = () => loadTemplate('html');
+      $('csTplPy').onclick = () => loadTemplate('python');
+      return;
+    }
+    if (mode === 'predict') {
+      const t = TASKS.find(x => x.mode === 'predict');
+      loadTask(t);
+      tb.hidden = false;
+      tb.innerHTML =
+        '<div class="cs-task-desc-row"><div><h3>🔮 ' + esc(t.title) + '</h3><p>' + esc(t.desc) + '</p></div>' +
+        '<div class="cs-task-controls"><input id="csPredictIn" type="text" placeholder="Tahmin ettiğin çıktı..." aria-label="Çıktı tahmini"><button type="button" class="primary sm" id="csPredictCheck">✓ Tahmini Kontrol Et</button><span id="csPredictRes" style="font-weight:700"></span></div></div>';
+      $('csPredictCheck').onclick = () => {
+        const ok = $('csPredictIn').value.trim() === t.expectedPredict;
+        $('csPredictRes').textContent = ok ? '✓ Doğru tahmin! (+20 XP)' : '✕ Tekrar izle veya Akıllı Asistan’dan ipucu al.';
+        $('csPredictRes').style.color = ok ? '#059669' : '#dc2626';
+        recordMastery(t.topic, ok);
+        if (ok) { trackActivity(true); addMainXp(20); }
+      };
+      return;
+    }
+    if (mode === 'exam') {
+      examLocks = { hints: true, intellisense: true, solution: true };
+      const t = pickAdaptiveTask('python', 'Başlangıç', 'smart');
+      loadTask(t);
+      examSecondsLeft = 15 * 60;
+      $('csExamTimer').hidden = false;
+      const tick = () => {
+        const mm = String(Math.floor(examSecondsLeft / 60)).padStart(2, '0');
+        const ss = String(examSecondsLeft % 60).padStart(2, '0');
+        $('csExamTimer').textContent = '⏱ ' + mm + ':' + ss;
+        if (examSecondsLeft > 0) examSecondsLeft--;
+      };
+      tick();
+      examTimerInt = setInterval(tick, 1000);
+      tb.hidden = false;
+      tb.innerHTML =
+        '<div class="cs-task-desc-row"><div><h3>⏱ Sınav Modu — ' + esc(t.title) + '</h3><p>' + esc(t.desc) + '</p>' +
+        '<div class="cs-task-badges"><span class="cs-badge accent">🔒 İpuçları ve Örnek Çözüm Kapalı</span><span class="cs-badge">Süre: 15 dk</span></div></div>' +
+        '<a class="secondary sm" href="sinav-merkezi.html" style="text-decoration:none">Sınav Merkezine Git →</a></div>';
+      return;
+    }
+
+    // smart / visual / bug / fill
+    const task = pickAdaptiveTask(mode === 'visual' ? 'html' : st.lang, 'Tümü', mode);
+    loadTask(task);
+    tb.hidden = false;
+    const weakest = Object.entries(st.mastery).sort((a, b) => (b[1].fail - b[1].pass) - (a[1].fail - a[1].pass))[0];
+    tb.innerHTML =
+      (mode === 'smart'
+        ? '<div class="cs-task-controls">' +
+            '<select id="csGenLang" aria-label="Görev dili"><option value="python"' + (task.lang === 'python' ? ' selected' : '') + '>Python</option><option value="sql"' + (task.lang === 'sql' ? ' selected' : '') + '>SQL</option></select>' +
+            '<select id="csGenLevel" aria-label="Seviye"><option value="Tümü">Tüm Seviyeler</option><option value="Başlangıç">Başlangıç</option><option value="Orta">Orta</option><option value="İleri">İleri</option></select>' +
+            '<button type="button" class="primary sm" id="csGenBtn">✦ Yeni Akıllı Görev Oluştur</button>' +
+            (weakest ? '<span class="cs-badge accent">Uyarlamalı öneri: ' + esc(weakest[0]) + '</span>' : '') +
+          '</div>'
+        : '') +
+      '<div class="cs-task-desc-row"><div><h3>🎯 ' + esc(task.title) + '</h3><p>' + esc(task.desc) + '</p>' +
+      '<div class="cs-task-badges"><span class="cs-badge accent">' + esc(task.level) + '</span><span class="cs-badge">' + esc(task.topic) + '</span><span class="cs-badge">' + (task.visualChecks ? '6 görsel/erişilebilirlik kontrolü' : task.sqlCheck ? 'SQL doğrulama' : task.tests.length + ' test senaryosu') + '</span></div></div>' +
+      (task.targetHtml ? '<button type="button" class="secondary sm" id="csOpenTargetBtn">🎯 Hedef Tasarımı Gör</button>' : '') +
+      '</div>';
+
+    if ($('csGenBtn')) {
+      $('csGenBtn').onclick = () => {
+        const gl = $('csGenLang').value, glv = $('csGenLevel').value;
+        const pool = TASKS.filter(x => x.mode === 'smart' && x.lang === gl && (glv === 'Tümü' || x.level === glv));
+        const nxt = pool[(pool.indexOf(curTask) + 1) % Math.max(1, pool.length)] || task;
+        loadTask(nxt);
+        setMode('smart');
+      };
+    }
+    if ($('csOpenTargetBtn')) $('csOpenTargetBtn').onclick = () => switchRightTab('target');
+  }
+
+  function loadTemplate(lang) {
+    const tpl = PROJECT_TEMPLATES[lang] || PROJECT_TEMPLATES.python;
+    st.lang = lang;
+    $('csLang').value = lang;
+    st.projectName = tpl.name;
+    st.files = { ...tpl.files };
+    st.activeFile = tpl.active;
+    saveStore();
+    updateEngineInfo();
+    renderFileTreeAndTabs();
+    renderEditorState();
+  }
+
+  // ==================== ALGORİTMA LABORATUVARI ====================
+  let algoArr = [42, 18, 65, 29, 84, 15, 53, 37];
+  let algoTimer = null;
+  function renderAlgoLab() {
+    const p = $('csAlgoPanel');
+    p.innerHTML =
+      '<div class="lesson-top"><span class="step">📊</span><h2>Algoritma Laboratuvarı — Adım Adım Görselleştirme</h2><small>Kabarcık Sıralama (Bubble Sort) &amp; İkili Arama</small></div>' +
+      '<div class="tools" style="margin-top:10px">' +
+        '<button type="button" class="primary sm" id="algoPlayBtn">▶ Sıralamayı Oynat</button>' +
+        '<button type="button" class="secondary sm" id="algoShuffleBtn">🔀 Yeni Rastgele Dizi</button>' +
+        '<span id="algoStatus" class="muted" style="font-weight:700">Hazır — Adımları görmek için başlat.</span>' +
+      '</div>' +
+      '<div class="cs-algo-bars" id="algoBars"></div>';
+    drawAlgoBars();
+    $('algoShuffleBtn').onclick = () => {
+      if (algoTimer) { clearInterval(algoTimer); algoTimer = null; }
+      algoArr = Array.from({ length: 8 }, () => Math.floor(Math.random() * 80) + 12);
+      drawAlgoBars();
+      $('algoStatus').textContent = 'Yeni dizi oluşturuldu.';
+    };
+    $('algoPlayBtn').onclick = () => {
+      if (algoTimer) { clearInterval(algoTimer); algoTimer = null; return; }
+      const steps = [];
+      const a = [...algoArr];
+      for (let i = 0; i < a.length; i++) {
+        for (let j = 0; j < a.length - 1 - i; j++) {
+          steps.push({ arr: [...a], cmp: [j, j + 1], msg: 'Karşılaştırılıyor: ' + a[j] + ' ve ' + a[j + 1] });
+          if (a[j] > a[j + 1]) {
+            [a[j], a[j + 1]] = [a[j + 1], a[j]];
+            steps.push({ arr: [...a], swp: [j, j + 1], msg: 'Yer değiştirildi: ' + a[j] + ' ↔ ' + a[j + 1] });
+          }
+        }
+      }
+      steps.push({ arr: [...a], done: true, msg: '✓ Dizi küçükten büyüğe sıralandı!' });
+      let si = 0;
+      algoTimer = setInterval(() => {
+        if (si >= steps.length) { clearInterval(algoTimer); algoTimer = null; return; }
+        const cur = steps[si++];
+        algoArr = cur.arr;
+        drawAlgoBars(cur.cmp || [], cur.swp || [], cur.done);
+        if ($('algoStatus')) $('algoStatus').textContent = cur.msg;
+      }, 360);
+    };
+  }
+  function drawAlgoBars(cmp = [], swp = [], done = false) {
+    const box = $('algoBars');
+    if (!box) return;
+    box.innerHTML = algoArr.map((v, i) => {
+      const cls = done ? 'done' : swp.includes(i) ? 'swp' : cmp.includes(i) ? 'cmp' : '';
+      return '<div class="cs-algo-bar ' + cls + '" style="height:' + (v * 1.8 + 20) + 'px">' + v + '</div>';
+    }).join('');
+  }
+
+  // ==================== SAF JS ZIP DIŞA AKTARIM (SIFIR HARİCİ KÜTÜPHANE) ====================
+  function createZipBlob(filesMap) {
+    const enc = new TextEncoder();
+    const parts = [], central = [];
+    let offset = 0;
+    const crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1); crcTable[n] = c; }
+    const crc32 = buf => { let c = 0xffffffff; for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    for (const [name, text] of Object.entries(filesMap)) {
+      const nameB = enc.encode(name), dataB = enc.encode(String(text || '')), crc = crc32(dataB);
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint32(14, crc, true);
+      lh.setUint32(18, dataB.length, true); lh.setUint32(22, dataB.length, true); lh.setUint16(26, nameB.length, true);
+      parts.push(new Uint8Array(lh.buffer), nameB, dataB);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint32(16, crc, true);
+      ch.setUint32(20, dataB.length, true); ch.setUint32(24, dataB.length, true); ch.setUint16(28, nameB.length, true); ch.setUint32(42, offset, true);
+      central.push(new Uint8Array(ch.buffer), nameB);
+      offset += 30 + nameB.length + dataB.length;
+    }
+    const cdSize = central.reduce((s, u) => s + u.length, 0);
+    const eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true);
+    eocd.setUint16(8, Object.keys(filesMap).length, true);
+    eocd.setUint16(10, Object.keys(filesMap).length, true);
+    eocd.setUint32(12, cdSize, true);
+    eocd.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], { type: 'application/zip' });
+  }
+
+  // ==================== OLAY BAĞLANTILARI ====================
+  const ed = $('csCode');
+  ed.addEventListener('input', () => {
+    st.files[st.activeFile] = ed.value;
+    saveStore();
+    renderEditorState();
+  });
+  ed.addEventListener('scroll', () => {
+    $('csHighlight').scrollTop = ed.scrollTop;
+    $('csHighlight').scrollLeft = ed.scrollLeft;
+    $('csGutter').scrollTop = ed.scrollTop;
+  });
+  ed.addEventListener('click', updateCursorStatus);
+  ed.addEventListener('keyup', updateCursorStatus);
+  ed.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runActiveCode(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('csFindBar').hidden = false; $('csFindInput').focus(); }
+    else if (e.key === 'Tab') { e.preventDefault(); ed.setRangeText('  ', ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
+  });
+
+  $('csLang').value = st.lang;
+  $('csLang').onchange = () => {
+    st.lang = $('csLang').value;
+    if (st.mode === 'free') loadTemplate(st.lang);
+    else { updateEngineInfo(); renderEditorState(); }
+  };
+  $('csRunBtn').onclick = runActiveCode;
+  $('csStopBtn').onclick = () => { stopExecution(); showConsole('Çalıştırma kullanıcı tarafından durduruldu.', true, 'runtime'); };
+  $('csTestBtn').onclick = runTaskTests;
+  $('csClearOutBtn').onclick = () => { $('csOutputArea').innerHTML = '<pre class="cs-console">Konsol temizlendi.</pre>'; };
+
+  // Kademeli 3 Seviyeli İpucu
+  $('csHint1Btn').onclick = () => { if (curTask && !examLocks.hints) $('csHintOut').textContent = '1. İpucu: ' + (curTask.hints?.[0] || ''); };
+  $('csHint2Btn').onclick = () => { if (curTask && !examLocks.hints) $('csHintOut').textContent = '2. Açıklama: ' + (curTask.hints?.[1] || ''); };
+  $('csHint3Btn').onclick = () => { if (curTask && !examLocks.solution) $('csHintOut').textContent = '3. Örnek Çözüm:\n' + (curTask.solution || ''); };
+
+  // Kod Biçimlendir & Katla
+  $('csFormatBtn').onclick = () => {
+    const lines = ed.value.replace(/\r/g, '').split('\n');
+    let ind = 0;
+    const formatted = lines.map(raw => {
+      const t = raw.trim();
+      if (!t) return '';
+      if (/^[}\])]/.test(t)) ind = Math.max(0, ind - 1);
+      const res = '  '.repeat(ind) + t;
+      if (/[{(:]$/.test(t) && !t.startsWith('#') && !t.startsWith('//')) ind++;
+      return res;
+    }).join('\n');
+    ed.value = formatted;
+    ed.dispatchEvent(new Event('input'));
+  };
+  $('csFoldBtn').onclick = () => {
+    folded = !folded;
+    $('csFoldBtn').textContent = folded ? '▸ Aç' : '▾ Katla';
+    if (folded) {
+      st._unfolded = ed.value;
+      const collapsed = ed.value.split('\n').filter((l, i, arr) => i === 0 || !/^  +/.test(l) || /^  +/.test(arr[i - 1]) === false);
+      ed.value = collapsed.map(l => (/^  +/.test(l) ? '  # ... (katlandı)' : l)).join('\n');
+    } else if (st._unfolded !== undefined) {
+      ed.value = st._unfolded;
+      delete st._unfolded;
+    }
+    renderEditorState();
+  };
+
+  // Bul / Değiştir
+  $('csFindBtn').onclick = () => { $('csFindBar').hidden = !$('csFindBar').hidden; if (!$('csFindBar').hidden) $('csFindInput').focus(); };
+  $('csFindCloseBtn').onclick = () => { $('csFindBar').hidden = true; };
+  $('csFindNextBtn').onclick = () => {
+    const q = $('csFindInput').value;
+    if (!q) return;
+    const from = ed.selectionEnd;
+    let idx = ed.value.indexOf(q, from);
+    if (idx < 0) idx = ed.value.indexOf(q, 0);
+    if (idx >= 0) { ed.focus(); ed.setSelectionRange(idx, idx + q.length); $('csFindStatus').textContent = 'Bulundu'; }
+    else $('csFindStatus').textContent = 'Bulunamadı';
+  };
+  $('csReplaceOneBtn').onclick = () => {
+    const q = $('csFindInput').value, r = $('csReplaceInput').value;
+    if (!q) return;
+    if (ed.value.slice(ed.selectionStart, ed.selectionEnd) === q) { ed.setRangeText(r, ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
+    $('csFindNextBtn').click();
+  };
+  $('csReplaceAllBtn').onclick = () => {
+    const q = $('csFindInput').value, r = $('csReplaceInput').value;
+    if (!q) return;
+    const cnt = ed.value.split(q).length - 1;
+    ed.value = ed.value.split(q).join(r);
+    ed.dispatchEvent(new Event('input'));
+    $('csFindStatus').textContent = cnt + ' eşleşme değiştirildi';
+  };
+
+  // Dosya Ekle, Kaydet, Geçmiş, İçe/Dışa Aktar
+  $('csProjectName').oninput = () => { st.projectName = $('csProjectName').value; saveStore(); };
+  $('csNewFileBtn').onclick = () => {
+    const name = prompt('Yeni dosya adı (örn. yardimci.py veya stil.css):', 'yeni.py');
+    if (!name || !name.trim()) return;
+    const clean = name.trim().replace(/[\\/:*?"<>|]/g, '_');
+    st.files[clean] = '';
+    st.activeFile = clean;
+    saveStore();
+    renderFileTreeAndTabs();
+    renderEditorState();
+  };
+  $('csSaveBtn').onclick = () => {
+    const snap = { time: new Date().toLocaleTimeString('tr-TR'), name: st.projectName, lang: st.lang, activeFile: st.activeFile, files: { ...st.files } };
+    st.savedProjects[st.projectName] = snap;
+    st.history.unshift(snap);
+    st.history = st.history.slice(0, 15);
+    saveStore();
+    $('csOutStatus').textContent = '✓ Proje ve sürüm kaydedildi';
+    $('csOutStatus').className = 'cs-out-status ok';
+  };
+  function openModal(title, html) {
+    $('csModalTitle').textContent = title;
+    $('csModalBody').innerHTML = html;
+    $('csModal').showModal();
+  }
+  $('csModalClose').onclick = () => $('csModal').close();
+  $('csProjectsBtn').onclick = () => {
+    const keys = Object.keys(st.savedProjects);
+    openModal('Kayıtlı Projelerim', keys.length
+      ? keys.map(k => '<div class="cs-test-row"><div><b>' + esc(k) + '</b><div class="muted">' + Object.keys(st.savedProjects[k].files).join(', ') + '</div></div><button type="button" class="primary sm" data-load-proj="' + esc(k) + '" style="margin-left:auto">Aç</button></div>').join('')
+      : '<p class="muted">Henüz kaydedilmiş proje yok. Üstteki <strong>▣ Kaydet</strong> düğmesiyle projeyi kaydedebilirsin.</p>');
+    $('csModalBody').querySelectorAll('[data-load-proj]').forEach(b => {
+      b.onclick = () => {
+        const p = st.savedProjects[b.dataset.loadProj];
+        st.projectName = p.name; st.lang = p.lang; st.files = { ...p.files }; st.activeFile = p.activeFile;
+        $('csLang').value = st.lang;
+        saveStore(); updateEngineInfo(); renderFileTreeAndTabs(); renderEditorState(); $('csModal').close();
+      };
+    });
+  };
+  $('csHistoryBtn').onclick = () => {
+    openModal('Sürüm Geçmişi', st.history.length
+      ? st.history.map((h, i) => '<div class="cs-test-row"><div><b>' + esc(h.name) + '</b> · ' + esc(h.time) + '<div class="muted">' + Object.keys(h.files).join(', ') + '</div></div><button type="button" class="secondary sm" data-rest-h="' + i + '" style="margin-left:auto">Geri Yükle</button></div>').join('')
+      : '<p class="muted">Henüz kayıtlı sürüm yok.</p>');
+    $('csModalBody').querySelectorAll('[data-rest-h]').forEach(b => {
+      b.onclick = () => {
+        const h = st.history[Number(b.dataset.restH)];
+        st.files = { ...h.files }; st.activeFile = h.activeFile;
+        saveStore(); renderFileTreeAndTabs(); renderEditorState(); $('csModal').close();
+      };
+    });
+  };
+  $('csReportBtn').onclick = () => {
+    const days = Object.entries(st.activity).slice(-7);
+    const mast = Object.entries(st.mastery);
+    openModal('Günlük & Haftalık Gelişim Raporu',
+      '<div><strong>Son 7 Gün Aktivitesi</strong>' +
+      (days.length ? days.map(([d, v]) => '<div class="cs-test-row"><b>' + esc(d) + '</b><span style="margin-left:auto">' + v.runs + ' çalıştırma · ' + v.passed + ' başarılı görev</span></div>').join('') : '<p class="muted">Henüz aktivite kaydı yok.</p>') +
+      '</div><div><strong>Konu Bazlı Ustalık (Uyarlamalı Öneri)</strong>' +
+      (mast.length ? mast.map(([t, v]) => '<div class="cs-test-row"><b>' + esc(t) + '</b><span style="margin-left:auto">✓ ' + v.pass + ' · ✕ ' + v.fail + '</span></div>').join('') : '<p class="muted">Akıllı görevleri tamamladıkça konu bazlı ustalık analizi burada oluşur.</p>') +
+      '</div>');
+  };
+  $('csImportBtn').onclick = () => $('csFileInput').click();
+  $('csFileInput').onchange = e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      st.files[file.name] = String(reader.result || '');
+      st.activeFile = file.name;
+      saveStore(); renderFileTreeAndTabs(); renderEditorState();
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+  $('csExportZipBtn').onclick = () => {
+    const blob = createZipBlob(st.files);
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = u;
+    a.download = (st.projectName || 'littlecode-projesi').replace(/[^\w-]+/g, '_') + '.zip';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(u), 1500);
+  };
+
+  $('csFontSize').oninput = () => { st.fontSize = Number($('csFontSize').value); applyFontSize(); saveStore(); };
+  $('csSplitBtn').onclick = () => $('csIdeGrid').classList.toggle('split-vertical');
+  $('csFullscreenBtn').onclick = () => document.body.classList.toggle('cs-fullscreen');
+
+  document.querySelectorAll('.cs-mode-btn').forEach(b => { b.onclick = () => setMode(b.dataset.csMode); });
+  document.querySelectorAll('.cs-rtab').forEach(b => { b.onclick = () => switchRightTab(b.dataset.rtab); });
+  document.querySelectorAll('[data-pdev]').forEach(b => {
+    b.onclick = () => {
+      previewWidth = b.dataset.pdev;
+      document.querySelectorAll('[data-pdev]').forEach(x => x.classList.toggle('active', x === b));
+      const ifr = $('csOutputArea').querySelector('iframe');
+      if (ifr) ifr.style.width = previewWidth;
+    };
+  });
+
+  // İlk yükleme
+  applyFontSize();
+  syncHeaderXp();
+  updateEngineInfo();
+  renderFileTreeAndTabs();
+  renderEditorState();
+  // URL hash ile doğrudan mod/dil açma (örn. #visual, #smart, #python)
+  const h = (location.hash || '').replace(/^#\/?/, '');
+  if (['free', 'smart', 'visual', 'bug', 'fill', 'predict', 'project', 'exam', 'algo'].includes(h)) setMode(h);
+})();

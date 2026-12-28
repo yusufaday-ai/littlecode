@@ -452,6 +452,11 @@ const PROJECTS = [
     }
   }
 ];
+if (Array.isArray(window.LITTLECODE_EXTRA_PROJECTS)) {
+  PROJECTS.push(...window.LITTLECODE_EXTRA_PROJECTS);
+}
+let projLevelFilter = 'Tümü';
+let projCatFilter = 'Tümü';
 let curProject = null;
 let homeOnlyFavs = false;
 let homeCatFilter = 'all';
@@ -783,11 +788,18 @@ function home() {
           '</label>' +
           '<div id="homeSearchResults" class="search-results home-search-results" role="region" aria-label="Arama sonuçları" hidden></div>' +
         '</div>' +
-        '<a class="cg-banner-circuit" href="circuit-lab/index.html">' +
-          '<span class="cg-circuit-ico" aria-hidden="true">' + VECTOR_ICON.esp + '</span>' +
-          '<span><b>Circuit Lab 2.1</b><small>ESP32 ve Arduino UNO · 51 bileşenle devre kur, kodu çalıştır</small></span>' +
-          '<span class="cg-circuit-go" aria-hidden="true">›</span>' +
-        '</a>' +
+        '<div class="cg-banner-quick-links">' +
+          '<a class="cg-banner-circuit" href="circuit-lab/index.html">' +
+            '<span class="cg-circuit-ico" aria-hidden="true">' + VECTOR_ICON.esp + '</span>' +
+            '<span><b>Circuit Lab 3.0</b><small>Breadboard hizalı · 51 bileşen</small></span>' +
+            '<span class="cg-circuit-go" aria-hidden="true">›</span>' +
+          '</a>' +
+          '<a class="cg-banner-circuit" href="code-studio.html">' +
+            '<span class="cg-circuit-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>' +
+            '<span><b>Code Studio</b><small>Akıllı görev · 9 mod · ZIP</small></span>' +
+            '<span class="cg-circuit-go" aria-hidden="true">›</span>' +
+          '</a>' +
+        '</div>' +
       '</div>' +
       '<div class="cg-banner-art" aria-hidden="true"><img src="laptop-hd.webp" alt="" width="1774" height="887" fetchpriority="high"></div>' +
     '</section>' +
@@ -933,26 +945,37 @@ function projectsView() {
   nav();
   closeMenu();
   const doneCnt = PROJECTS.filter(p => saved.done['proj-' + p.id]).length;
+  const levels = ['Tümü', 'Başlangıç', 'Orta', 'İleri'];
+  const cats = ['Tümü', ...new Set(PROJECTS.map(p => p.cat))];
+  const visible = PROJECTS.filter(p => (projLevelFilter === 'Tümü' || (p.level || 'Başlangıç') === projLevelFilter) && (projCatFilter === 'Tümü' || p.cat === projCatFilter));
   $('crumb').textContent = 'LittleCode / Projeler';
-  document.title = 'Örnek Projeler — LittleCode';
+  document.title = 'Projeler Merkezi — LittleCode';
 
   $('content').innerHTML =
     '<section class="hero">' +
       '<div>' +
-        '<div class="eyebrow">Uygulamalı Görevler</div>' +
-        '<h1>Örnek projeler</h1>' +
-        '<p>Bir proje seç, çözümünü yaz, canlı önizlemede sonucu incele ve görevi tamamlayarak +25 XP kazan.</p>' +
+        '<div class="eyebrow">17 Eğitim Alanında Denetlenmiş Projeler • Hedef: 170 Proje (Grup 1: ' + PROJECTS.length + '/170)</div>' +
+        '<h1>Projeler Merkezi</h1>' +
+        '<p>Mevcut 4 temel proje ve 17 alandan teknik + pedagojik denetimden geçmiş ilk proje grubu. Bir proje seç, çözümünü yaz ve test et.</p>' +
       '</div>' +
       '<div class="progress-wrap"><b>' + doneCnt + ' / ' + PROJECTS.length + '</b><div class="bar"><span style="width:' + Math.round(doneCnt / PROJECTS.length * 100) + '%"></span></div><small>Tamamlanan proje</small></div>' +
     '</section>' +
+    '<div class="tracks-toolbar" style="margin-top:16px">' +
+      '<div class="home-filters" role="group" aria-label="Seviye filtresi">' +
+        levels.map(lv => '<button type="button" class="filter-pill' + (projLevelFilter === lv ? ' active' : '') + '" data-proj-lvl="' + esc(lv) + '">' + esc(lv) + '</button>').join('') +
+      '</div>' +
+      '<select id="projCatSel" class="soft" aria-label="Alan filtresi" style="padding:8px 12px;font-weight:700">' +
+        cats.map(c => '<option value="' + esc(c) + '"' + (projCatFilter === c ? ' selected' : '') + '>' + esc(c === 'Tümü' ? 'Tüm Alanlar (' + PROJECTS.length + ')' : c) + '</option>').join('') +
+      '</select>' +
+    '</div>' +
     '<div class="projects-grid">' +
-      PROJECTS.map(p => {
+      visible.map(p => {
         const mod = modById(p.modId) || { id: p.modId, color: p.color, icon: p.cat.slice(0, 2) };
         const isDone = Boolean(saved.done['proj-' + p.id]);
         return '<article class="track-card project-card' + (isDone ? ' complete' : '') + '" style="--c:' + p.color + '">' +
           '<div class="track-card-top">' +
             moduleLogo(mod, 'lg') +
-            '<div class="track-title"><h3>' + esc(p.title) + '</h3><span class="track-meta">' + esc(p.cat) + ' projesi</span></div>' +
+            '<div class="track-title"><h3>' + esc(p.title) + '</h3><span class="track-meta">' + esc(p.cat) + ' · ' + esc(p.level || 'Başlangıç') + ' · ' + esc(p.duration || '15 dk') + '</span></div>' +
             (isDone ? '<span class="done-pill">✓ Tamamlandı</span>' : '') +
           '</div>' +
           '<p>' + esc(p.desc) + '</p>' +
@@ -962,11 +985,24 @@ function projectsView() {
           '</div>' +
         '</article>';
       }).join('') +
-    '</div>';
+    '</div>' +
+    '<section class="proj-pipeline-card">' +
+      '<div class="section-head"><div><span class="section-kicker">3 Ajanlı Kalite &amp; Öğretmen Onay Hattı</span><h2>Düzenli Proje Üretim ve Denetim Sistemi (' + PROJECTS.length + ' / 170)</h2></div><a class="secondary sm" href="code-studio.html#project" style="text-decoration:none">📁 Code Studio’da Proje Başlat →</a></div>' +
+      '<div class="proj-agent-flow">' +
+        '<div class="proj-agent-step"><b>1. Proje Üretim Ajanı</b>Amaç, seviye, süre, ön bilgi, görev yönergesi, başlangıç kodu ve rubrik taslağını hazırlar.</div>' +
+        '<div class="proj-agent-step"><b>2. Teknik Denetim Ajanı</b>Örnek çözümü çalıştırır; test girdilerini, simülasyonu ve teknik doğruluğu otomatik doğrular.</div>' +
+        '<div class="proj-agent-step"><b>3. Eğitim Denetim Ajanı</b>Yaş/seviye uyumu, MEB kazanım ilişkisi ve anlatım kalitesini denetler; başarısızı geri çevirir.</div>' +
+        '<div class="proj-agent-step"><b>4. Öğretmen Onay Kuyruğu</b>Yalnızca 3 aşamayı geçen taslaklar öğretmen onayıyla canlı projeler kataloğuna eklenir.</div>' +
+      '</div>' +
+    '</section>';
 
   document.querySelectorAll('[data-open-project]').forEach(btn => {
     btn.onclick = () => projectView(btn.dataset.openProject);
   });
+  document.querySelectorAll('[data-proj-lvl]').forEach(btn => {
+    btn.onclick = () => { projLevelFilter = btn.dataset.projLvl; projectsView(); };
+  });
+  if ($('projCatSel')) $('projCatSel').onchange = () => { projCatFilter = $('projCatSel').value; projectsView(); };
 }
 
 function projectView(pid) {
@@ -1052,12 +1088,21 @@ function projectView(pid) {
     let out = '';
     if (window.LCCodeAssist) window.LCCodeAssist.report(ed);
     try {
-      if (p.mode === 'html') { frame($('output'), 'html', code, pDev); out = code; }
+      if (p.mode === 'html' || p.mode === 'css') { frame($('output'), p.mode, code, pDev); out = code; }
       else if (p.mode === 'python') { out = py(code); output(out); }
+      else if (p.mode === 'sql') { out = sql(code); output(out); }
+      else if (p.mode === 'js') { output('Çalıştırılıyor...'); jsRun(code).then(jsOut => { output(jsOut); if (verify) finishVerify(jsOut); }).catch(err => { output('Hata: ' + err.message); }); return; }
       else if (p.mode === 'board') { out = extraBoard(code, $('output')) ?? board(code); }
-      else if (p.mode === 'fusion') { out = extraRun('fusion', code, $('output')); }
+      else if (extraNames[p.mode]) { out = extraRun(p.mode, code, $('output')); }
+      finishVerify(out);
+    } catch (e) {
+      output('Hata: ' + e.message);
+      if (window.LCCodeAssist) window.LCCodeAssist.report(ed, e.message);
+      feedback('Kodunu kontrol et: ' + e.message, 'bad');
+    }
+    function finishVerify(finalOut) {
       if (verify) {
-        if (p.check(code, out)) {
+        if (p.check(code, finalOut)) {
           const was = saved.done[draftKey];
           saved.done[draftKey] = true;
           markActiveToday();
@@ -1072,10 +1117,6 @@ function projectView(pid) {
       } else if ($('feedback')) {
         $('feedback').className = 'feedback';
       }
-    } catch (e) {
-      output('Hata: ' + e.message);
-      if (window.LCCodeAssist) window.LCCodeAssist.report(ed, e.message);
-      feedback('Kodunu kontrol et: ' + e.message, 'bad');
     }
   }
 
@@ -1236,14 +1277,18 @@ function render() {
         '</div></section>' +
 
     '<section class="panel">' +
-      '<div class="lesson-top"><span class="step">1</span><h2>' + esc(b.title) + '</h2><small>Ders ' + (idx + 1) + ' / ' + a.lessons.length + ' • Konu Anlatımı</small><button type="button" class="secondary sm jump-lab-btn" id="jumpToLabBtn">⚡ Öğrenci deneme alanına geç ↓</button></div>' +
+      '<div class="lesson-top"><span class="step">A</span><h2>Konu Anlatımı — ' + esc(b.title) + '</h2><small>Ders ' + (idx + 1) + ' / ' + a.lessons.length + '</small><button type="button" class="secondary sm jump-lab-btn" id="jumpToLabBtn">⚡ C. Sıra Sizde alanına geç ↓</button></div>' +
       '<p class="theory">' + fmtInline(b.theory) + '</p>' +
       theoryExtras +
       (PRO_PAGES[a.id] ? (() => {
         const pp = PRO_PAGES[a.id];
         const lk = pp.links.find(x => x.re.test(b.title));
-        return lk ? '<a class="pro-callout' + (a.id === 'mobile' ? ' droid' : '') + '" href="' + pp.url + '#' + lk.tab + '"><span class="pro-callout-ico" aria-hidden="true">' + pp.icon + '</span><span><small>Bu konuyu ' + esc(pp.name) + '’da uygula</small><b>' + esc(lk.text) + '</b></span><span class="pro-callout-go" aria-hidden="true">→</span></a>' : '';
+        return '<a class="pro-callout' + (a.id === 'mobile' ? ' droid' : '') + '" href="' + pp.url + (lk ? '#' + lk.tab : '') + '"><span class="pro-callout-ico" aria-hidden="true">' + pp.icon + '</span><span><small>Entegre Gelişmiş Laboratuvar (' + esc(pp.name) + ')</small><b>' + esc(lk ? lk.text : pp.desc) + '</b></span><span class="pro-callout-go" aria-hidden="true">Laboratuvarı aç →</span></a>';
       })() : '') +
+    '</section>' +
+
+    '<section class="panel">' +
+      '<div class="lesson-top"><span class="step">B</span><h2>Uygulamalı Örnekler</h2><small>' + b.examples.length + ' çözümlü örnek</small></div>' +
       '<div class="examples-bar"><div class="ex-tabs">' + exTabs + '</div><button type="button" class="secondary" id="loadExample">↗ Örneği editöre aktar</button></div>' +
       '<p class="ex-note" id="exDesc"></p>' +
       '<div class="example">' +
@@ -1253,7 +1298,7 @@ function render() {
     '</section>' +
 
     '<section class="panel" id="lessonPractice">' +
-      '<div class="lesson-top"><span class="step">2</span><h2>Uygulama ve Kod Editörü</h2><small>+25 XP / görev</small></div>' +
+      '<div class="lesson-top"><span class="step">C</span><h2>Sıra Sizde — Uygulama ve Kod Editörü</h2><small>+25 XP / görev</small><a class="secondary sm" href="code-studio.html" style="text-decoration:none;margin-left:auto">⌨ Code Studio’da Aç →</a></div>' +
       '<div class="task"><span class="task-icon">◎</span><div><b>Görevin</b><p>' + fmtInline(b.task) + '</p></div></div>' +
       '<div class="lab">' +
         '<div class="editor"><div class="lab-head"><span><span class="dots">●●●</span> ' + fileName(a.mode) + '</span><span>✎ Düzenlenebilir (Ctrl+Enter: Çalıştır)</span></div><textarea id="code" aria-label="LittleCode kod editörü" spellcheck="false"></textarea></div>' +

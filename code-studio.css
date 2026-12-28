@@ -1,0 +1,272 @@
+/* LittleCode Code Studio v3.0 — Özel Stiller (style.css üzerine kurulu) */
+.cs-brand-pill{
+  font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent);white-space:nowrap;
+}
+.cs-shell{
+  max-width:1480px;width:100%;margin:0 auto;padding:12px 16px 28px;
+  display:flex;flex-direction:column;gap:10px;
+}
+body.cs-fullscreen .top{display:none!important}
+body.cs-fullscreen .cs-shell{max-width:100%;padding:8px 12px 16px;min-height:100vh}
+
+/* Mod Çubuğu */
+.cs-modebar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:7px 9px;
+}
+.cs-mode-btn{
+  padding:7px 12px;border-radius:10px;background:transparent;color:var(--muted);
+  font-size:13px;font-weight:700;border:1px solid transparent;transition:all .13s ease;
+}
+.cs-mode-btn:hover{background:var(--surface-2);color:var(--ink)}
+.cs-mode-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Üst Araç Çubuğu */
+.cs-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:9px 12px;
+}
+.cs-tool-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cs-select-wrap{
+  display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:10px;
+  background:var(--surface-2);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--muted);
+}
+.cs-select-wrap select{
+  border:0;background:transparent;color:var(--ink);font-weight:700;font-size:13px;outline:none;cursor:pointer;
+}
+.cs-run-btn{padding:8px 16px!important;font-weight:800!important;font-size:13.5px!important}
+.cs-stop-btn{
+  padding:8px 13px;border-radius:10px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;
+  font-weight:700;font-size:13px;
+}
+.cs-stop-btn:disabled{opacity:.45;cursor:not-allowed}
+html[data-theme="dark"] .cs-stop-btn{background:#471d24;color:#fca5a5;border-color:#7f2d38}
+.cs-font-wrap{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:9px;
+  background:var(--surface-2);border:1px solid var(--line);font-size:12px;font-weight:800;color:var(--muted);
+}
+.cs-font-wrap input{width:64px;accent-color:var(--accent)}
+
+/* Akıllı Görev Paneli */
+.cs-task-banner{
+  background:linear-gradient(110deg,var(--accent-soft) 0%,var(--surface) 100%);
+  border:1px solid color-mix(in srgb,var(--accent) 32%,var(--line));
+  border-radius:16px;padding:15px 18px;display:grid;gap:10px;
+}
+.cs-task-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cs-task-controls select,.cs-task-controls input[type="number"]{
+  padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;
+}
+.cs-task-desc-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.cs-task-desc-row h3{margin:0 0 4px;font-size:17px;color:var(--ink)}
+.cs-task-desc-row p{margin:0;font-size:13.8px;color:var(--muted);line-height:1.5}
+.cs-task-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cs-badge{
+  font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--line);color:var(--ink);
+}
+.cs-badge.accent{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+
+/* Bul / Değiştir */
+.cs-findbar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;
+}
+.cs-findbar input{
+  padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:13px;min-width:140px;
+}
+
+/* Ana 3 Bölmeli IDE Izgarası */
+.cs-ide-grid{
+  display:grid;grid-template-columns:215px minmax(0,1.25fr) minmax(300px,1fr);
+  gap:10px;min-height:560px;align-items:stretch;
+}
+.cs-ide-grid.split-vertical{grid-template-columns:205px minmax(0,1fr)}
+.cs-ide-grid.split-vertical .cs-right-pane{grid-column:2/-1;min-height:300px}
+
+.cs-files-pane,.cs-editor-pane,.cs-right-pane{
+  background:var(--surface);border:1px solid var(--line);border-radius:15px;
+  display:flex;flex-direction:column;min-width:0;overflow:hidden;
+}
+.cs-pane-head{
+  display:flex;align-items:center;justify-content:space-between;padding:10px 12px;
+  border-bottom:1px solid var(--line);background:var(--surface-2);font-size:13px;
+}
+.cs-pane-btns{display:flex;gap:5px}
+.cs-mini-btn{
+  padding:4px 8px;border-radius:7px;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink);font-size:12.5px;font-weight:700;
+}
+.cs-mini-btn:hover,.cs-mini-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.cs-project-name-row{padding:8px 10px;border-bottom:1px solid var(--line)}
+.cs-project-name-row input{
+  width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink);font-size:13px;font-weight:700;
+}
+.cs-file-list{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+.cs-file-item{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:7px 9px;border-radius:9px;background:transparent;color:var(--ink);
+  font-size:13px;font-weight:600;border:1px solid transparent;cursor:pointer;text-align:left;width:100%;
+}
+.cs-file-item:hover{background:var(--surface-2)}
+.cs-file-item.active{background:var(--accent-soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line));font-weight:700}
+.cs-file-del{background:transparent;color:var(--muted);padding:2px 5px;border-radius:5px;font-size:12px}
+.cs-file-del:hover{background:#fee2e2;color:#dc2626}
+.cs-engine-box{
+  padding:10px 12px;border-top:1px solid var(--line);background:var(--surface-2);
+  display:grid;gap:2px;font-size:11.5px;color:var(--muted);
+}
+.cs-engine-box strong{color:var(--ink);font-size:12.5px}
+
+/* Editör Sekmeleri & Kod Alanı */
+.cs-tabs-bar{
+  display:flex;align-items:center;gap:4px;padding:7px 8px 0;overflow-x:auto;
+  border-bottom:1px solid var(--line);background:var(--surface-2);scrollbar-width:thin;
+}
+.cs-tab{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:9px 9px 0 0;
+  background:transparent;color:var(--muted);font-size:13px;font-weight:700;
+  border:1px solid transparent;border-bottom:0;white-space:nowrap;
+}
+.cs-tab.active{background:#181f36;color:#f1f5f9;border-color:#2b3658}
+
+.cs-editor-stage{
+  flex:1;display:grid;grid-template-columns:46px minmax(0,1fr);
+  background:#181f36;color:#e5eefb;position:relative;min-height:430px;overflow:hidden;
+}
+.cs-gutter{
+  background:#12182b;color:#6c7da3;padding:14px 8px 14px 4px;text-align:right;
+  font:500 var(--cs-fs,15px)/1.55 ui-monospace,Consolas,monospace;
+  user-select:none;overflow:hidden;border-right:1px solid #253052;white-space:pre;
+}
+.cs-code-layer{position:relative;overflow:hidden;min-width:0}
+.cs-highlight,.cs-textarea{
+  position:absolute;inset:0;width:100%;height:100%;margin:0;padding:14px 16px;border:0;
+  font:500 var(--cs-fs,15px)/1.55 ui-monospace,Consolas,monospace;
+  tab-size:2;white-space:pre;overflow:auto;
+}
+.cs-highlight{pointer-events:none;color:#e5eefb;z-index:1}
+.cs-textarea{
+  background:transparent;color:transparent;caret-color:#7dd3fc;resize:none;outline:none;z-index:2;
+}
+.cs-textarea::selection{background:rgba(104,69,229,.45)}
+.tok-kw{color:#c084fc;font-weight:700}
+.tok-fn{color:#60a5fa}
+.tok-str{color:#86efac}
+.tok-num{color:#fbbf24}
+.tok-com{color:#7c8db5;font-style:italic}
+.tok-tag{color:#f472b6}
+
+.cs-statusbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:7px 12px;border-top:1px solid var(--line);background:var(--surface-2);
+  font-size:12px;font-weight:600;color:var(--muted);
+}
+.cs-timer-badge{padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:800}
+
+/* Sağ Panel */
+.cs-right-tabs{
+  display:flex;gap:3px;padding:6px 8px 0;background:var(--surface-2);border-bottom:1px solid var(--line);overflow-x:auto;
+}
+.cs-rtab{
+  padding:7px 10px;border-radius:9px 9px 0 0;background:transparent;color:var(--muted);
+  font-size:12.5px;font-weight:700;white-space:nowrap;border:1px solid transparent;border-bottom:0;
+}
+.cs-rtab.active{background:var(--surface);color:var(--accent);border-color:var(--line)}
+.cs-pill-cnt{
+  display:inline-block;padding:1px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;margin-left:4px;
+}
+.cs-right-body{flex:1;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.cs-rpanel{display:none;flex-direction:column;flex:1;min-height:0}
+.cs-rpanel.active{display:flex}
+
+.cs-output-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 12px;border-bottom:1px solid var(--line);font-size:12.5px;
+}
+.cs-out-status{font-weight:700;color:var(--muted)}
+.cs-out-status.ok{color:#059669}
+.cs-out-status.err{color:#dc2626}
+.cs-output-area{flex:1;min-height:260px;overflow:auto;padding:10px 12px;background:var(--surface)}
+.cs-output-area iframe{width:100%;height:340px;border:1px solid var(--line);border-radius:10px;background:#fff;display:block;margin:0 auto}
+.cs-console{
+  margin:0;padding:12px;border-radius:10px;background:#101727;color:#dbeafe;
+  font:500 13.5px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:190px;
+}
+.cs-console.invalid{border:2px solid #ef4444;background:#26131a;color:#fecaca}
+.cs-sql-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.cs-sql-table th,.cs-sql-table td{border:1px solid var(--line);padding:6px 9px;text-align:left}
+.cs-sql-table th{background:var(--surface-2);font-weight:800}
+
+.cs-stdin-wrap{
+  padding:8px 12px;border-top:1px solid var(--line);background:var(--surface-2);display:grid;gap:4px;
+}
+.cs-stdin-wrap label{font-size:11.5px;font-weight:700;color:var(--muted)}
+.cs-stdin-wrap textarea{
+  width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);font:500 12.5px/1.4 ui-monospace,Consolas,monospace;resize:vertical;
+}
+
+.cs-tests-body,.cs-assist-body,.cs-target-body{padding:12px;display:grid;gap:10px;align-content:start}
+.cs-test-row{
+  display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:11px;
+  border:1px solid var(--line);background:var(--surface-2);font-size:13px;
+}
+.cs-test-row.pass{border-color:#86efac;background:#f0fdf4;color:#14532d}
+.cs-test-row.fail{border-color:#fca5a5;background:#fef2f2;color:#7f1d1d}
+html[data-theme="dark"] .cs-test-row.pass{background:#123123;border-color:#266b47;color:#bbf7d0}
+html[data-theme="dark"] .cs-test-row.fail{background:#3a1920;border-color:#7f2f3b;color:#fecaca}
+.cs-assist-card{
+  padding:12px 14px;border-radius:12px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));
+}
+.cs-assist-card h4{margin:0 0 5px;color:var(--accent)}
+.cs-assist-card p{margin:0;font-size:13.2px;color:var(--ink)}
+.cs-hint-steps{display:flex;gap:6px;flex-wrap:wrap}
+.cs-hint-out{
+  padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);
+  font-size:13px;line-height:1.5;white-space:pre-wrap;
+}
+.cs-hint-out:empty{display:none}
+.cs-quality-out{font-size:12.5px;color:var(--muted);display:grid;gap:6px}
+
+/* Algoritma Laboratuvarı */
+.cs-algo-panel{padding:18px;margin-top:4px}
+.cs-algo-bars{
+  display:flex;align-items:flex-end;justify-content:center;gap:8px;height:210px;
+  padding:16px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);margin:14px 0;
+}
+.cs-algo-bar{
+  flex:1;max-width:56px;border-radius:8px 8px 0 0;background:var(--accent);color:#fff;
+  display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;
+  font-size:13px;font-weight:800;transition:height .2s ease,background .15s ease;
+}
+.cs-algo-bar.cmp{background:#f59e0b}
+.cs-algo-bar.swp{background:#ef4444}
+.cs-algo-bar.done{background:#10b981}
+
+/* Modal */
+.cs-modal{
+  border:1px solid var(--line);border-radius:18px;padding:0;width:min(680px,94vw);
+  background:var(--surface);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.35);
+}
+.cs-modal::backdrop{background:rgba(10,16,30,.58);backdrop-filter:blur(3px)}
+.cs-modal-head{
+  display:flex;align-items:center;justify-content:space-between;padding:14px 18px;
+  border-bottom:1px solid var(--line);background:var(--surface-2);
+}
+.cs-modal-head h3{margin:0;font-size:17px}
+.cs-modal-body{padding:16px 18px;max-height:72vh;overflow:auto;display:grid;gap:10px}
+
+@media(max-width:1120px){
+  .cs-ide-grid{grid-template-columns:180px minmax(0,1fr)}
+  .cs-right-pane{grid-column:1/-1;min-height:340px}
+}
+@media(max-width:760px){
+  .cs-shell{padding:10px 10px 24px}
+  .cs-ide-grid{grid-template-columns:1fr!important}
+  .cs-files-pane{max-height:175px}
+  .cs-editor-stage{min-height:300px}
+  .cs-brand-pill{display:none}
+}

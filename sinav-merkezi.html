@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sınav Merkezi — LittleCode Akademi</title>
+  <meta name="description" content="LittleCode Sınav Merkezi: Öğretmen sınav oluşturma, A/B kitapçığı, sınıf yönetimi, sınav koduyla öğrenci oturumu, otomatik değerlendirme ve PDF/Word/Excel dışa aktarma.">
+  <meta name="theme-color" content="#6845e5">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>
+    (function () {
+      var t = null;
+      try { t = (JSON.parse(localStorage.getItem('littlecode-v2') || '{}') || {}).theme; } catch (e) {}
+      if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=3.0">
+  <link rel="stylesheet" href="sinav-style.css?v=3.0">
+</head>
+<body data-view="exam">
+  <a class="skip-link" href="#exContent">Sınav içeriğine geç</a>
+
+  <div id="app">
+    <header class="top" id="topHeader" role="banner">
+      <div class="top-row-main">
+        <div class="top-start">
+          <a class="top-brand" href="index.html" title="LittleCode Ana Sayfa">
+            <img class="brand-svg" src="favicon.svg" width="38" height="38" alt="">
+            <span class="top-brand-text"><b>Little<span>Code</span></b></span>
+          </a>
+        </div>
+        <div class="header-actions">
+          <a class="xp header-xp" href="index.html#/ilerleme" title="Toplam deneyim puanı">⚡ <b id="exXp">0</b> XP</a>
+          <button id="exThemeBtn" class="soft header-ico-btn" type="button" aria-pressed="false" aria-label="Tema değiştir" title="Açık / koyu tema">☾</button>
+          <button id="exBoardBtn" class="soft header-ico-btn" type="button" aria-label="Akıllı tahta" title="Akıllı tahta görünümü">▣</button>
+          <a class="primary auth-top-btn" href="index.html#/hesap" title="Hesabım">Hesabım</a>
+        </div>
+      </div>
+
+      <div class="top-row-nav">
+        <nav class="top-nav top-nav-9" aria-label="Ana gezinme">
+          <a class="top-nav-btn" href="index.html">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+            <span>Dersler</span>
+          </a>
+          <a class="top-nav-btn" href="kademeler.html">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            <span>Kademeler</span>
+          </a>
+          <a class="top-nav-btn" href="index.html#/projeler">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></svg>
+            <span>Projeler</span>
+          </a>
+          <a class="top-nav-btn" href="mesleki-dersler.html">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg>
+            <span>Mesleki Derslerim</span>
+          </a>
+          <a class="top-nav-btn" href="circuit-lab/index.html">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="12" x="6" y="6" rx="2"/><path d="M9 2v4"/><path d="M15 2v4"/><path d="M9 18v4"/><path d="M15 18v4"/><path d="M2 9h4"/><path d="M2 15h4"/><path d="M18 9h4"/><path d="M18 15h4"/></svg>
+            <span>Circuit Lab</span>
+          </a>
+          <a class="top-nav-btn" href="code-studio.html">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <span>Kodlama Editörü</span>
+          </a>
+          <a class="top-nav-btn active" href="sinav-merkezi.html" aria-current="page">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Sınav Merkezi</span>
+          </a>
+          <a class="top-nav-btn" href="index.html#/ilerleme">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21v-6"/><path d="M12 21V3"/><path d="M19 21V9"/></svg>
+            <span>İlerlemem</span>
+          </a>
+          <a class="top-nav-btn" href="index.html#/ogretmen">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>
+            <span>Öğretmen Paneli</span>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="exContent" class="ex-main" tabindex="-1"></main>
+
+    <footer class="site-footer">
+      <span><strong>LittleCode — Sınav Merkezi v3.0</strong> • Çoklu soru türü, A/B kitapçığı, sınıf yönetimi ve PDF/Word/Excel dışa aktarım.</span>
+      <span>Yerel taslak koruma aktif • Sunucu tabanlı RLS geçiş şeması hazır (`supabase-v3-sinav-schema.sql`).</span>
+    </footer>
+  </div>
+
+  <script src="sinav-engine.js?v=3.0"></script>
+</body>
+</html>

@@ -2440,6 +2440,59 @@ html[data-theme="dark"] .fav-btn.saved{background:#473518;border-color:#a57822;c
   .track-grid.list-view .track-card-foot{border-top:1px solid var(--line)!important;padding-top:10px!important;min-width:0;justify-content:space-between}
 }
 
+/* 9 Öğeli v3.0 Ana Navigasyon — Masaüstünde tek satır, <=960px'te taşmasız 3×3 ızgara */
+.top-nav-9{gap:2px!important}
+.top-nav-9 .top-nav-btn{padding:0 7px!important;font-size:.83rem!important;gap:5px!important}
+.top-nav-9 .top-nav-btn .nav-ico{width:16px;height:16px}
+@media(max-width:1200px){
+  .top-nav-9{padding:0 10px!important}
+  .top-nav-9 .top-nav-btn{padding:0 4px!important;font-size:.76rem!important;gap:4px!important}
+  .top-nav-9 .top-nav-btn .nav-ico{width:15px;height:15px}
+}
+@media(max-width:960px){
+  :root{--top-h:220px}
+  .top-nav.top-nav-9{
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    gap:5px!important;
+    height:auto!important;
+    padding:7px 8px 9px!important;
+  }
+  .top-nav-9 .top-nav-btn{
+    flex-direction:column!important;justify-content:center!important;align-items:center!important;
+    text-align:center!important;gap:3px!important;padding:6px 4px!important;
+    min-height:48px!important;height:auto!important;
+    border:1px solid var(--line)!important;border-radius:11px!important;
+    background:var(--surface)!important;font-size:11px!important;line-height:1.15!important;
+    white-space:normal!important;word-break:break-word;
+  }
+  .top-nav-9 .top-nav-btn.active{
+    background:var(--accent-soft)!important;
+    border-color:color-mix(in srgb,var(--accent) 55%,var(--line))!important;
+    color:var(--accent)!important;
+  }
+  .top-nav-9 .top-nav-btn.active::after{display:none!important}
+}
+@media(max-width:360px){
+  .top-nav-9 .top-nav-btn{font-size:9.8px!important;padding:5px 2px!important;min-height:45px!important}
+}
+.cg-banner-quick-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;max-width:560px}
+.cg-banner-quick-links .cg-banner-circuit{margin-top:0;max-width:none}
+@media(max-width:680px){.cg-banner-quick-links{grid-template-columns:1fr}}
+.proj-pipeline-card{
+  margin-top:26px;padding:18px 20px;border-radius:18px;
+  background:var(--surface);border:1px solid var(--line);
+}
+.proj-agent-flow{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0;
+}
+.proj-agent-step{
+  padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:12.5px;
+}
+.proj-agent-step b{display:block;font-size:13.5px;color:var(--ink);margin-bottom:3px}
+@media(max-width:860px){.proj-agent-flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.proj-agent-flow{grid-template-columns:1fr}}
+
 /* Tablet & Mobil 2 Satır × 4 Sütun Menü (880px ve altı — 768, 390, 360, 320px sıfır taşma!) */
 @media(max-width:880px){
   :root{--top-h:174px}
