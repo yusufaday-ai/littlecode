@@ -17,7 +17,7 @@ const defs={
  bread:{name:'Breadboard',cat:'Kartlar',desc:'12 sütun',w:330,h:188,pins:bp},
  led:{name:'LED',cat:'Çıkışlar',desc:'Dijital çıkış',w:64,h:93,pins:[pin('A',20,92,'Anot (+)'),pin('K',44,92,'Katot (−)')],props:{color:'#f24646'}},
  rgb:{name:'RGB LED',cat:'Çıkışlar',desc:'Ortak katot',w:82,h:96,pins:bottom(['R','K','G','B'],82,96)},
- resistor:{name:'Direnç',cat:'Pasif',desc:'220 Ω',w:114,h:38,pins:[pin('1',0,19),pin('2',114,19)],props:{ohms:220}},
+ resistor:{name:'Direnç',cat:'Pasif',desc:'220 Ω',w:120,h:38,pins:[pin('1',0,19),pin('2',120,19)],props:{ohms:220,tolerance:5,bandMode:'auto'}},
  button:{name:'Buton',cat:'Girişler',desc:'Anlık anahtar',w:86,h:76,pins:[pin('1',0,24),pin('2',86,24),pin('3',0,58),pin('4',86,58)],props:{pressed:false}},
  pot:{name:'Potansiyometre',cat:'Girişler',desc:'Analog 10 kΩ',w:94,h:102,pins:bottom(['VCC','SIG','GND'],94,102),props:{value:50}},
  dht:{name:'DHT22',cat:'Sensörler',desc:'Sıcaklık / nem',w:86,h:112,pins:bottom(['VCC','DATA','GND'],86,112),props:{temperature:24,humidity:55}},
@@ -80,17 +80,23 @@ function grad(g,x,y,h,a,b){let gr=g.createLinearGradient(x,y,x,y+h);gr.addColorS
 function pcb(g,w,h,col='#205e75'){rr(g,1,1,w-2,h-8,6,'#0c161c');rr(g,2,1,w-4,h-10,5,grad(g,0,0,h,col,'#103647'),'#467286');for(let x of [9,w-9])for(let y of [9,h-17])circle(g,x,y,3,'#15242a','#a3b8b3')}
 const bandColors=[['Siyah','#20242a'],['Kahverengi','#754329'],['Kırmızı','#d52631'],['Turuncu','#ec8629'],['Sarı','#e9d238'],['Yeşil','#219452'],['Mavi','#2878c4'],['Mor','#8b43a3'],['Gri','#8a9094'],['Beyaz','#f2f0e7']];
 const gold=['Altın','#c9a54b'], silver=['Gümüş','#afb6ba'];
-function resistorBands(ohms){
- let r=Math.max(1,Math.min(1000000,Number(ohms)||220)),digits=2,exp=Math.floor(Math.log10(r))-1,n=Math.round(r/10**exp);
- if(n===100){n=10;exp++}
- if(Math.abs(n*10**exp-r)>1e-8&&r>=10){digits=3;exp=Math.floor(Math.log10(r))-2;n=Math.round(r/10**exp);if(n===1000){n=100;exp++}}
- // Five bands can represent three significant digits down to 1 ohm.
- if(Math.abs(n*10**exp-r)>1e-8&&digits===2){digits=3;exp=Math.floor(Math.log10(r))-2;n=Math.round(r/10**exp);if(n===1000){n=100;exp++}}
- const bands=[...String(n).padStart(digits,'0')].map(x=>bandColors[Number(x)]);bands.push(exp===-2?silver:exp===-1?gold:bandColors[exp],gold);
- return {bands,nominal:n*10**exp,exact:Math.abs(n*10**exp-r)<1e-8}
+const tolBands={1:['Kahverengi','#754329','±%1'],2:['Kırmızı','#d52631','±%2'],5:['Altın','#c9a54b','±%5'],10:['Gümüş','#afb6ba','±%10']};
+function resistorBands(ohms,tol=5,bandMode='auto'){
+ let r=Math.max(1,Math.min(1000000,Number(ohms)||220));
+ let digits=bandMode===5||bandMode==='5'?3:2;
+ let exp=Math.floor(Math.log10(r))-(digits-1),n=Math.round(r/10**exp);
+ if(digits===2&&n===100){n=10;exp++}
+ if(digits===3&&n===1000){n=100;exp++}
+ if(bandMode!=='4'&&bandMode!==4&&Math.abs(n*10**exp-r)>1e-8&&digits===2){
+  digits=3;exp=Math.floor(Math.log10(r))-2;n=Math.round(r/10**exp);if(n===1000){n=100;exp++}
+ }
+ const tBand=tolBands[Number(tol)]||tolBands[5];
+ const bands=[...String(n).padStart(digits,'0')].map(x=>bandColors[Number(x)]);
+ bands.push(exp===-2?silver:exp===-1?gold:bandColors[Math.max(0,Math.min(9,exp))],[tBand[0],tBand[1]]);
+ return {bands,nominal:n*10**exp,exact:Math.abs(n*10**exp-r)<1e-8,tolLabel:tBand[2]}
 }
 function ohmLabel(n){return (n>=1000000?(n/1000000)+' MΩ':n>=1000?(n/1000)+' kΩ':n+' Ω')}
-function resistorDescription(n){let r=resistorBands(n);return r.bands.map(b=>b[0]).join(' · ')+' · ±%5'+(r.exact?'':' · Yaklaşık '+ohmLabel(r.nominal))}
+function resistorDescription(n,tol=5,bandMode='auto'){let r=resistorBands(n,tol,bandMode);return r.bands.map(b=>b[0]).join(' · ')+' · '+r.tolLabel+' ('+r.bands.length+' bant)'+(r.exact?'':' · Yaklaşık '+ohmLabel(r.nominal))}
 function drawPart(g,t,p={},state={},mini=false){
  const d=defs[t],w=d.w,h=d.h;g.save();g.lineWidth=1;let active=state.active||0;
  if(t==='esp'){
@@ -119,7 +125,7 @@ function drawPart(g,t,p={},state={},mini=false){
    for(const [x,label,on,col] of [[133,'ON',state.power,'#74edb1'],[154,'L',active,'#ffc74d'],[175,'TX',0,'#f3b757'],[196,'RX',0,'#f3b757']]){if(on){g.shadowColor=col;g.shadowBlur=12}rr(g,x,93,8,5,1,on?col:'#33564d');g.shadowBlur=0;text(g,label,x+4,88,7,'#e7f4e7','center',true)}
  }else if(t==='bread'){rr(g,0,0,w,h,7,grad(g,0,0,h,'#e9ece9','#bbc5c6'),'#a9b9b8');rr(g,5,84,w-10,24,4,'#c5cecb','#a9b2b0');line(g,16,5,w-16,5,'#d45052',2);line(g,16,h-6,w-16,h-6,'#4a8abd',2);for(const q of d.pins){rr(g,q.x-3,q.y-3,6,6,1,'#45505a','#f4f6f5')}for(let i=0;i<12;i++)text(g,i+1,30+i*24,93,8,'#65706f');text(g,'+',10,12,9,'#b54547');text(g,'−',10,174,9,'#4b739a');
  }else if(t==='led'||t==='rgb'){let col=t==='led'?(p.color||'#ef4444'):(state.rgb||'#e4eff4');let on=active>0.02;for(const q of d.pins)line(g,q.x,48,q.x,q.y,'#b8c4c7',4);g.shadowColor=col;g.shadowBlur=on?4+active*22:0;let bw=w-17;rr(g,8,5,bw,53,24,on?col:grad(g,0,5,50,t==='rgb'?'#adbdc3':col,t==='rgb'?'#596d76':'#602b2f'),'#e3e5e563');g.shadowBlur=0;rr(g,5,48,w-10,12,5,on?col:'#752d36','#b6c0c3');rr(g,17,13,8,24,4,'#ffffff55');if(on){g.globalAlpha=.25+active*.75;circle(g,w/2,26,9,'#fff6d7');g.globalAlpha=1}text(g,t==='led'?'A    K':'R  K  G  B',w/2,h-11,8,'#afbdc3');
- }else if(t==='resistor'){line(g,0,19,w,19,'#b8c6c9',4);rr(g,23,7,68,24,10,grad(g,0,7,24,'#e6cba1','#b18d5d'),'#a7865e');let {bands}=resistorBands(p.ohms);let bandX=bands.length===4?[33,46,59,78]:[30,40,50,60,78];bands.forEach((c,i)=>rr(g,bandX[i],7,5,24,1,c[1]));
+ }else if(t==='resistor'){line(g,0,19,w,19,'#b8c6c9',4);rr(g,26,7,68,24,10,grad(g,0,7,24,'#e6cba1','#b18d5d'),'#a7865e');let {bands}=resistorBands(p.ohms,p.tolerance??5,p.bandMode||'auto');let bandX=bands.length===4?[36,49,62,81]:[33,43,53,63,81];bands.forEach((c,i)=>rr(g,bandX[i],7,5,24,1,c[1]));
  }else if(t==='button'){rr(g,8,2,w-16,h-4,7,'#444b50','#84959a');for(let q of d.pins)line(g,q.x,q.y,q.x===0?12:w-12,q.y,'#c6d0d0',5);rr(g,18,10,w-36,h-20,5,'#20272b','#b2bcc0');circle(g,w/2,h/2,p.pressed?19:23,p.pressed?'#344d56':'#141b20','#63727a');circle(g,w/2-6,h/2-6,7,'#ffffff14');
  }else if(t==='pot'){pcb(g,w,h,'#225c64');circle(g,47,41,30,'#bac0b9','#44575a');circle(g,47,41,24,'#253c48','#c7d0d0');let a=(p.value??50)*Math.PI*1.5/100+Math.PI*.75;line(g,47,41,47+Math.cos(a)*19,41+Math.sin(a)*19,'#e7dfe7',3);text(g,(p.value??50)+'%',47,81,11,'#eafff7','center',true);
  }else if(t==='dht'){rr(g,8,2,w-16,h-13,7,grad(g,0,0,h,'#f3f4ef','#b8c7c8'),'#809296');for(let y=12;y<83;y+=10)for(let x=17;x<w-17;x+=10)rr(g,x,y,5,5,1,'#42565c');text(g,'DHT22',w/2,89,9,'#2c444b','center',true);
@@ -172,9 +178,49 @@ function getPin(e){let p=getPart(e.id),q=p&&defs[p.t].pins.find(q=>q.id===e.p);r
 function edge(a,b,color='#24c8a4'){return {id:uid(),a,b,color}}
 const key=e=>e.id+':'+e.p;
 function same(a,b){return a&&b&&a.id===b.id&&a.p===b.p}
+function breadboardContacts(){
+ const breads=parts.filter(p=>p.t==='bread');
+ if(!breads.length)return [];
+ const hits=[];
+ for(let b of breads){
+  const holes=defs.bread.pins.map(q=>({id:q.id,pt:partPoint(b,q.x,q.y)}));
+  for(let p of parts){
+   if(p.t==='bread'||isBoard(p.t))continue;
+   for(const q of defs[p.t].pins){
+    const pt=partPoint(p,q.x,q.y);
+    let best=null,bd=10;
+    for(const h of holes){const d=Math.hypot(pt.x-h.pt.x,pt.y-h.pt.y);if(d<bd){bd=d;best=h}}
+    if(best)hits.push({partId:p.id,pinId:q.id,breadId:b.id,holeId:best.id,pt:best.pt});
+   }
+  }
+ }
+ return hits;
+}
+function snapToBreadboard(p){
+ if(!p||p.t==='bread'||isBoard(p.t))return false;
+ const breads=parts.filter(x=>x.t==='bread');
+ if(!breads.length)return false;
+ const firstPin=defs[p.t].pins[0];
+ if(!firstPin)return false;
+ const p0=partPoint(p,firstPin.x,firstPin.y);
+ let best=null,bd=18;
+ for(let b of breads){
+  for(const q of defs.bread.pins){
+   const hp=partPoint(b,q.x,q.y);
+   const d=Math.hypot(p0.x-hp.x,p0.y-hp.y);
+   if(d<bd){bd=d;best=hp}
+  }
+ }
+ if(!best)return false;
+ p.x=Math.round(p.x+(best.x-p0.x));
+ p.y=Math.round(p.y+(best.y-p0.y));
+ return true;
+}
 function linkGraph(){
  const m=new Map();function conn(a,b){let k=key(a),l=key(b);if(!m.has(k))m.set(k,new Set());if(!m.has(l))m.set(l,new Set());m.get(k).add(l);m.get(l).add(k)}
  wires.forEach(w=>conn(w.a,w.b));
+ // Breadboard deliklerine oturan bileşen pinlerini elektriksel olarak ilgili deliğe bağla
+ for(const c of breadboardContacts())conn(ep(c.partId,c.pinId),ep(c.breadId,c.holeId));
  for(let p of parts){const join=(a,b)=>conn(ep(p.id,a),ep(p.id,b));
  if(p.t==='button'){join('1','3');join('2','4');if(p.props.pressed)join('1','2')}
  if(p.t==='switch')join('2',p.props.on?'3':'1');if(p.t==='keypad'&&p.props.key){let idx='123A456B789C*0#D'.indexOf(p.props.key);if(idx>=0)join('R'+(Math.floor(idx/4)+1),'C'+(idx%4+1))}
@@ -273,8 +319,8 @@ function pinExit(ref,point){
  return{x:point.x+dx*(e.dist+13),y:point.y+dy*(e.dist+13)}
 }
 let wireRoutes=new Map(),routeGeometry='';
-function syncWireRoutes(){let stamp=parts.map(p=>[p.id,p.x,p.y,p.rotation].join(':')).join('|')+';'+wires.map(w=>key(w.a)+'>'+key(w.b)).join('|');if(stamp!==routeGeometry){routeGeometry=stamp;wireRoutes.clear()}}
-function cachedWirePath(w,a,b){let k=key(w.a)+'>'+key(w.b);if(!wireRoutes.has(k)){if(wireRoutes.size>1000)wireRoutes.clear();wireRoutes.set(k,wirePath(a,b,w.a,w.b,[...wireRoutes.values()].slice(-24)))}return wireRoutes.get(k)}
+function syncWireRoutes(){let stamp=parts.map(p=>[p.id,p.x,p.y,p.rotation].join(':')).join('|')+';'+wires.map(w=>key(w.a)+'>'+key(w.b)+':'+JSON.stringify(w.bends||[])).join('|');if(stamp!==routeGeometry){routeGeometry=stamp;wireRoutes.clear()}}
+function cachedWirePath(w,a,b){if(Array.isArray(w.bends)&&w.bends.length)return [a,...w.bends,b];let k=key(w.a)+'>'+key(w.b);if(!wireRoutes.has(k)){if(wireRoutes.size>1000)wireRoutes.clear();wireRoutes.set(k,wirePath(a,b,w.a,w.b,[...wireRoutes.values()].slice(-24)))}return wireRoutes.get(k)}
 function wirePath(a,b,ar,br,occupied=[]){
  const u=pinExit(ar,a),v=pinExit(br,b),boxes=parts.filter(p=>p.t!=='bread').map(partBounds);
  const candidates=[[u,{x:v.x,y:u.y},v],[u,{x:u.x,y:v.y},v]];
@@ -296,13 +342,35 @@ function draw(){if(!CW)return;let dpr=Math.min(2,devicePixelRatio||1);ctx.setTra
  const s=baseScale*zoom;
  if(showGrid){const step=20*s,ox=(baseOrigin.x+pan.x)%step,oy=(baseOrigin.y+pan.y)%step;ctx.fillStyle=style.getPropertyValue('--grid').trim();for(let x=ox;x<CW;x+=step)for(let y=oy;y<CH;y+=step){ctx.beginPath();ctx.arc(x,y,Math.max(.65,Math.min(1.15,s)),0,Math.PI*2);ctx.fill()}}
  ctx.save();ctx.translate(baseOrigin.x+pan.x,baseOrigin.y+pan.y);ctx.scale(s,s);
- syncWireRoutes();for(let w of wires){let a=getPin(w.a),b=getPin(w.b);if(!a||!b)continue;let route=cachedWirePath(w,a,b);pathDraw(ctx,a,b,'#061316aa',5.5,w.a,w.b,route);if(w.id===selectedWire)pathDraw(ctx,a,b,'#d9fff1',7,w.a,w.b,route);pathDraw(ctx,a,b,w.color,3,w.a,w.b,route);if(running&&voltage(w.a)>.55){ctx.save();ctx.globalAlpha=.35;pathDraw(ctx,a,b,'#e2ffdc',1.3,w.a,w.b,route);ctx.restore()}}
- for(let p of parts){let d=defs[p.t];ctx.save();ctx.translate(p.x+d.w/2,p.y+d.h/2);ctx.rotate((p.rotation||0)*Math.PI/180);ctx.translate(-d.w/2,-d.h/2);if(p.id===selected){ctx.setLineDash([5,4]);rr(ctx,-8,-8,d.w+16,d.h+16,8,null,'#38d7b2');ctx.setLineDash([])}ctx.shadowBlur=8;ctx.shadowColor='#0005';ctx.shadowOffsetY=3;drawPart(ctx,p.t,p.props,stateFor(p));ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.restore();if(p.t!=='bread'){let b=partBounds(p);text(ctx,p.t==='resistor'?ohmLabel(p.props.ohms):d.name,b.x+b.w/2,b.y+b.h+17,12,style.getPropertyValue('--muted').trim(),'center',true)}}
- // Draw terminal rings after components so the exact connected hole stays visible.
+ syncWireRoutes();
+ const drawPartItem=(p)=>{let d=defs[p.t];ctx.save();ctx.translate(p.x+d.w/2,p.y+d.h/2);ctx.rotate((p.rotation||0)*Math.PI/180);ctx.translate(-d.w/2,-d.h/2);if(p.id===selected){ctx.setLineDash([5,4]);rr(ctx,-8,-8,d.w+16,d.h+16,8,null,'#38d7b2');ctx.setLineDash([])}ctx.shadowBlur=8;ctx.shadowColor='#0005';ctx.shadowOffsetY=3;drawPart(ctx,p.t,p.props,stateFor(p));ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.restore();if(p.t!=='bread'){let b=partBounds(p);text(ctx,p.t==='resistor'?ohmLabel(p.props.ohms):d.name,b.x+b.w/2,b.y+b.h+17,12,style.getPropertyValue('--muted').trim(),'center',true)}};
+ // Katman 1: Breadboardlar (en alt katman)
+ for(let p of parts.filter(x=>x.t==='bread'))drawPartItem(p);
+ // Breadboard delik bağlantı halkaları
+ const bbContacts=breadboardContacts();
+ for(const c of bbContacts){circle(ctx,c.pt.x,c.pt.y,5.2,'rgba(53,212,166,.3)','#35d4a6')}
+ // Katman 2: Kontrol kartları (ESP32 / Arduino UNO)
+ for(let p of parts.filter(x=>isBoard(x.t)))drawPartItem(p);
+ // Katman 3: Kablolar ve düzenlenebilir köşe noktaları
+ for(let w of wires){let a=getPin(w.a),b=getPin(w.b);if(!a||!b)continue;let route=cachedWirePath(w,a,b);pathDraw(ctx,a,b,'#061316aa',5.5,w.a,w.b,route);if(w.id===selectedWire)pathDraw(ctx,a,b,'#d9fff1',7,w.a,w.b,route);pathDraw(ctx,a,b,w.color,3,w.a,w.b,route);if(running&&voltage(w.a)>.55){ctx.save();ctx.globalAlpha=.35;pathDraw(ctx,a,b,'#e2ffdc',1.3,w.a,w.b,route);ctx.restore()}}
+ // Katman 4: Elektronik bileşenler (LED, direnç, buton, sensörler, ekranlar)
+ for(let p of parts.filter(x=>x.t!=='bread'&&!isBoard(x.t)))drawPartItem(p);
+ // Katman 5: Bağlantı terminalleri, seçili kablo köşe tutamaçları, aktif kablo önizleme ve etiketler
  for(let w of wires){for(let e of [w.a,w.b]){let q=getPin(e);if(q){circle(ctx,q.x,q.y,4.2,w.color,'#101d24');circle(ctx,q.x,q.y,1.6,'#e6f8f5')}}}
+ const selW=wires.find(w=>w.id===selectedWire);
+ if(selW&&Array.isArray(selW.bends)){selW.bends.forEach(pt=>{circle(ctx,pt.x,pt.y,6,'#ffffff','#0b7a5e');circle(ctx,pt.x,pt.y,2.5,'#35d4a6')})}
  if(wireStart){let a=getPin(wireStart);if(a){let target=hoverPin&&!same(hoverPin,wireStart)?getPin(hoverPin):mouseWorld;ctx.setLineDash([6,5]);pathDraw(ctx,a,target||mouseWorld,$('wireColor').value,3,wireStart,target!==mouseWorld?hoverPin:null);ctx.setLineDash([]);circle(ctx,a.x,a.y,6,'#35d6b4','#fff')}}
  if(hoverPin){let q=getPin(hoverPin),p=getPart(hoverPin.id);if(q&&p){circle(ctx,q.x,q.y,6,'#f7dd81','#fff');let label=defs[p.t].pins.find(x=>x.id===hoverPin.p).label;let ww=ctx.measureText(label).width+23;rr(ctx,q.x-ww/2,q.y-30,ww,22,5,'#0d212b','#64828a');text(ctx,label,q.x,q.y-19,11,'#fff','center',true)}}
  ctx.restore();
+}
+function nearBendHandle(w,touch=false){
+ const selW=wires.find(x=>x.id===selectedWire);
+ if(!selW||!Array.isArray(selW.bends))return null;
+ const rad=(touch?18:11)/(baseScale*zoom);
+ for(let i=0;i<selW.bends.length;i++){
+  if(Math.hypot(w.x-selW.bends[i].x,w.y-selW.bends[i].y)<rad)return {wire:selW,idx:i};
+ }
+ return null;
 }
 function closestPin(w,touch=false){let best=null,dist=(touch?18:11)/(baseScale*zoom);for(let p of [...parts].reverse())for(const q of defs[p.t].pins){const pt=partPoint(p,q.x,q.y),ds=Math.hypot(w.x-pt.x,w.y-pt.y);if(ds<dist){dist=ds;best=ep(p.id,q.id)}}return best}
 function closestPart(w){return [...parts].reverse().find(p=>{let b=partBounds(p);return w.x>=b.x-3&&w.x<=b.x+b.w+3&&w.y>=b.y-3&&w.y<=b.y+b.h+3})}
@@ -316,10 +384,11 @@ function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clea
 function setTool(t){tool=t;wireStart=null;$('selectTool').classList.toggle('active',t==='select');$('wireTool').classList.toggle('active',t==='wire');$('canvasHint').textContent=t==='wire'?'Önce bir başlangıç pinine, ardından hedef pine tıklayın.':'Bir parçayı seçin veya pinlere tıklayarak kablo bağlayın.';draw()}
 function selectPart(id){selected=id;selectedWire=null;properties();draw()}
 function clickPin(q){if(!wireStart){wireStart=q;selected=null;selectedWire=null;$('canvasHint').textContent='Hedef pini seçin. Esc ile iptal edin.';properties()}else if(same(q,wireStart)){wireStart=null;$('canvasHint').textContent='Bağlantı iptal edildi.'}else{if(wires.some(w=>same(w.a,q)&&same(w.b,wireStart)||same(w.b,q)&&same(w.a,wireStart))){toast('Bu bağlantı zaten var.');wireStart=null}else{remember();wires.push(edge(wireStart,q,$('wireColor').value));wireStart=null;changed();toast('Kablo bağlandı.')} $('canvasHint').textContent='Başka bir pin seçerek yeni bağlantı ekleyin.'}draw()}
-cv.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1&&e.pointerType!=='touch')return;let isTouch=e.pointerType==='touch';let s=pos(e),w=screenToWorld(s.x,s.y),q=closestPin(w,isTouch);if((e.button===0||isTouch)&&q){e.preventDefault();let first=!wireStart;clickPin(q);if(first&&wireStart){drag={wire:true,s,from:q};cv.setPointerCapture(e.pointerId)}return}let p=closestPart(w);if(p&&(e.button===0||isTouch)){if(tool==='wire'){toast('Bağlantı için bir pin seçin.');return}selectPart(p.id);if(running&&p.t==='button'){p.props.pressed=true;invalidate();draw();properties();drag={press:p};cv.setPointerCapture(e.pointerId);return}if(running&&p.t==='switch'){p.props.on=!p.props.on;changed();return}drag={p,s,origin:{x:p.x,y:p.y},before:snapshot(),moved:false};cv.setPointerCapture(e.pointerId)}
- else{let w0=nearWire(w);if(w0&&e.button===0){selected=null;selectedWire=w0.id;properties();draw()}else{selected=null;selectedWire=null;properties();drag={pan:true,s,origin:{...pan}};cv.setPointerCapture(e.pointerId)}}});
-cv.addEventListener('pointermove',e=>{let s=pos(e),w=screenToWorld(s.x,s.y);mouseWorld=w;if(drag?.p){let dx=(s.x-drag.s.x)/(baseScale*zoom),dy=(s.y-drag.s.y)/(baseScale*zoom);if(Math.hypot(dx,dy)>3)drag.moved=true;if(drag.moved){drag.p.x=Math.round(drag.origin.x+dx);drag.p.y=Math.round(drag.origin.y+dy)}}else if(drag?.pan){pan={x:drag.origin.x+s.x-drag.s.x,y:drag.origin.y+s.y-drag.s.y}}hoverPin=closestPin(w);cv.style.cursor=hoverPin?'crosshair':drag?.p||drag?.pan?'grabbing':closestPart(w)?'grab':'default';draw()});
-function release(e){if(drag?.wire&&e?.type==='pointerup'){let s=pos(e),target=closestPin(screenToWorld(s.x,s.y),e.pointerType==='touch');if(Math.hypot(s.x-drag.s.x,s.y-drag.s.y)>6&&target&&!same(target,drag.from)&&wireStart)clickPin(target)}if(drag?.p&&drag.moved){history.push(drag.before);future=[];autosave()}if(drag?.press){drag.press.props.pressed=false;invalidate();properties()}drag=null;draw()}
+cv.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1&&e.pointerType!=='touch')return;let isTouch=e.pointerType==='touch';let s=pos(e),w=screenToWorld(s.x,s.y);let bh=nearBendHandle(w,isTouch);if(bh){e.preventDefault();drag={bend:bh,before:snapshot(),moved:false};cv.setPointerCapture(e.pointerId);return}let q=closestPin(w,isTouch);if((e.button===0||isTouch)&&q){e.preventDefault();let first=!wireStart;clickPin(q);if(first&&wireStart){drag={wire:true,s,from:q};cv.setPointerCapture(e.pointerId)}return}let p=closestPart(w);if(p&&(e.button===0||isTouch)){if(tool==='wire'){toast('Bağlantı için bir pin seçin.');return}selectPart(p.id);if(running&&p.t==='button'){p.props.pressed=true;invalidate();draw();properties();drag={press:p};cv.setPointerCapture(e.pointerId);return}if(running&&p.t==='switch'){p.props.on=!p.props.on;changed();return}drag={p,s,origin:{x:p.x,y:p.y},before:snapshot(),moved:false};cv.setPointerCapture(e.pointerId)}
+ else{let w0=nearWire(w);if(w0&&(e.button===0||isTouch)){selected=null;selectedWire=w0.id;properties();draw()}else{selected=null;selectedWire=null;properties();drag={pan:true,s,origin:{...pan}};cv.setPointerCapture(e.pointerId)}}});
+cv.addEventListener('dblclick',e=>{let s=pos(e),w=screenToWorld(s.x,s.y),w0=nearWire(w);if(!w0)return;remember();if(!Array.isArray(w0.bends))w0.bends=[];w0.bends.push({x:Math.round(w.x),y:Math.round(w.y)});selected=null;selectedWire=w0.id;changed();toast('Kablo köşe noktası eklendi; sürükleyerek düzenleyebilirsiniz.')});
+cv.addEventListener('pointermove',e=>{let s=pos(e),w=screenToWorld(s.x,s.y);mouseWorld=w;if(drag?.bend){drag.moved=true;drag.bend.wire.bends[drag.bend.idx]={x:Math.round(w.x),y:Math.round(w.y)};invalidate()}else if(drag?.p){let dx=(s.x-drag.s.x)/(baseScale*zoom),dy=(s.y-drag.s.y)/(baseScale*zoom);if(Math.hypot(dx,dy)>3)drag.moved=true;if(drag.moved){drag.p.x=Math.round(drag.origin.x+dx);drag.p.y=Math.round(drag.origin.y+dy);snapToBreadboard(drag.p);invalidate()}}else if(drag?.pan){pan={x:drag.origin.x+s.x-drag.s.x,y:drag.origin.y+s.y-drag.s.y}}hoverPin=closestPin(w,e.pointerType==='touch');cv.style.cursor=nearBendHandle(w)?'move':hoverPin?'crosshair':drag?.p||drag?.pan?'grabbing':closestPart(w)?'grab':'default';draw()});
+function release(e){if(drag?.wire&&e?.type==='pointerup'){let s=pos(e),target=closestPin(screenToWorld(s.x,s.y),e.pointerType==='touch');if(Math.hypot(s.x-drag.s.x,s.y-drag.s.y)>6&&target&&!same(target,drag.from)&&wireStart)clickPin(target)}if((drag?.p||drag?.bend)&&drag.moved){history.push(drag.before);future=[];changed()}if(drag?.press){drag.press.props.pressed=false;invalidate();properties()}drag=null;draw()}
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);cv.addEventListener('pointerleave',()=>{hoverPin=null;if(!drag)draw()});
 function zoomTo(z,x=CW/2,y=CH/2){let w=screenToWorld(x,y);zoom=Math.max(.35,Math.min(3,z));let s=baseScale*zoom;pan={x:x-baseOrigin.x-w.x*s,y:y-baseOrigin.y-w.y*s};$('zoomLabel').textContent=Math.round(zoom*100)+'%';draw()}
 cv.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();let p=pos(e);zoomTo(zoom*(e.deltaY<0?1.1:.9),p.x,p.y)}},{passive:false});
@@ -328,14 +397,16 @@ function addPart(t,w=null){if(isBoard(t)&&board()){if(t!==board().t){switchBoard
 function rotateSelected(){let p=getPart(selected);if(!p){toast('Önce eleman seçin.');return}remember();p.rotation=((p.rotation||0)+90)%360;changed()}
 $('canvasWrap').addEventListener('dragover',e=>e.preventDefault());$('canvasWrap').addEventListener('drop',e=>{e.preventDefault();let t=e.dataTransfer.getData('text/plain');if(defs[t]){let s=pos(e);addPart(t,screenToWorld(s.x,s.y))}});
 function renderLibrary(){let cats=['Tümü','Kartlar','Sensörler','Girişler','Çıkışlar','Pasif','Ekranlar','Ölçüm','Haberleşme'];$('filters').innerHTML=cats.map(c=>'<button class="'+(c===filter?'active':'')+'" data-cat="'+c+'">'+c+'</button>').join('');$('filters').querySelectorAll('button').forEach(b=>b.onclick=()=>{filter=b.dataset.cat;renderLibrary()});let query=$('search').value.toLocaleLowerCase('tr'),list=Object.entries(defs).filter(([t,d])=>(filter==='Tümü'||d.cat===filter)&&(d.name+' '+d.desc+' '+d.cat).toLocaleLowerCase('tr').includes(query));$('libraryCount').textContent=list.length;$('parts').innerHTML='';for(let [t,d] of list){let el=document.createElement('button');el.className='part-card';el.draggable=true;el.title=d.name+' — eklemek için tıklayın';el.innerHTML='<canvas width="152" height="120"></canvas><strong>'+esc(d.name)+'</strong><small>'+esc(d.desc)+'</small>';el.onclick=()=>addPart(t);el.ondragstart=e=>e.dataTransfer.setData('text/plain',t);$('parts').append(el);let g=el.querySelector('canvas').getContext('2d'),s=Math.min(130/d.w,104/d.h);g.translate((152-d.w*s)/2,(120-d.h*s)/2);g.scale(s,s);drawPart(g,t,standardProps(t),{},true)}if(!list.length)$('parts').innerHTML='<div class="prop-empty">Bileşen bulunamadı.</div>'}
-function properties(){let box=$('properties'),p=getPart(selected),w=wires.find(w=>w.id===selectedWire);if(w){box.innerHTML='<div class="property-title">Kablo <span>'+esc(getPart(w.a.id)?.t||'')+' · '+esc(w.a.p)+' → '+esc(getPart(w.b.id)?.t||'')+' · '+esc(w.b.p)+'</span></div><div class="prop-row"><label>Renk <input id="selectedColor" type="color" value="'+w.color+'"></label><button class="btn" id="removeSelected">Kabloyu sil</button></div>';$('selectedColor').onchange=e=>{remember();w.color=e.target.value;changed()};$('removeSelected').onclick=remove;return}
- if(!p){box.innerHTML='<div class="property-title">Devre özellikleri <span>Eleman seçilmedi</span></div><div class="prop-empty">Bileşen kütüphanesinden eleman ekleyin. İki pine sırayla tıklayarak bağlantı kurun. Sensör değerlerini ve girişleri değiştirmek için bir elemanı seçin.</div>';return}
- let d=defs[p.t],html='<div class="property-title">'+esc(d.name)+' <span>'+esc(p.t==='resistor'?ohmLabel(p.props.ohms):d.desc)+' · '+d.pins.length+' pin</span></div><div class="prop-row">';
+function properties(){let box=$('properties'),p=getPart(selected),w=wires.find(w=>w.id===selectedWire);if(w){box.innerHTML='<div class="property-title">Kablo <span>'+esc(getPart(w.a.id)?.t||'')+' · '+esc(w.a.p)+' → '+esc(getPart(w.b.id)?.t||'')+' · '+esc(w.b.p)+'</span></div><div class="prop-row"><label>Renk <input id="selectedColor" type="color" value="'+w.color+'"></label><button class="btn" id="addBendBtn">＋ Köşe ekle</button>'+(w.bends?.length?'<button class="btn" id="clearBendsBtn">↺ Otomatik rota</button>':'')+'<button class="btn" id="removeSelected">Kabloyu sil</button></div>';$('selectedColor').onchange=e=>{remember();w.color=e.target.value;changed()};$('addBendBtn').onclick=()=>{remember();let a=getPin(w.a),b=getPin(w.b);if(a&&b){if(!Array.isArray(w.bends))w.bends=[];w.bends.push({x:Math.round((a.x+b.x)/2),y:Math.round((a.y+b.y)/2)});changed();toast('Köşe tutamacı eklendi; sürükleyebilirsiniz.')}};if($('clearBendsBtn'))$('clearBendsBtn').onclick=()=>{remember();delete w.bends;changed()};$('removeSelected').onclick=remove;return}
+ if(!p){box.innerHTML='<div class="property-title">Devre özellikleri <span>Eleman seçilmedi</span></div><div class="prop-empty">Bileşen kütüphanesinden eleman ekleyin. Elemanları breadboard deliklerine sürükleyerek otomatik oturtabilir, iki pine tıklayarak kablo bağlayabilir veya kabloya çift tıklayarak köşe noktası ekleyebilirsiniz.</div>';return}
+ const eduOnly=new Set(['rfid','mpu','bmp','rtc','oled','lcd','neopixel','matrix','stepper','motor','pir','dht','ultra','mq','sound','flame']);
+ const seated=breadboardContacts().filter(c=>c.partId===p.id);
+ let d=defs[p.t],html='<div class="property-title">'+esc(d.name)+' <span>'+esc(p.t==='resistor'?ohmLabel(p.props.ohms):d.desc)+' · '+d.pins.length+' pin'+(seated.length?' · Breadboard: '+seated.map(c=>c.holeId).join(', '):'')+(eduOnly.has(p.t)?' · Eğitim modeli':'')+'</span></div><div class="prop-row">';
  const sliders={temperature:['Sıcaklık',-40,125,'°C'],humidity:['Nem',0,100,'%'],distance:['Mesafe',2,400,' cm'],value:['Konum',0,100,'%'],light:['Işık',0,100,'%'],moisture:['Nem',0,100,'%'],level:['Seviye',0,100,'%'],x:['X ekseni',0,100,'%'],y:['Y ekseni',0,100,'%'],pressure:['Basınç',300,1100,' hPa'],ax:['İvme X',-16,16,' g'],ay:['İvme Y',-16,16,' g'],az:['İvme Z',-16,16,' g'],gx:['Jiroskop X',-250,250,' °/s'],gy:['Jiroskop Y',-250,250,' °/s'],gz:['Jiroskop Z',-250,250,' °/s'],offset:['Saat farkı',-1440,1440,' dk']};
- for(let [k,v] of Object.entries(p.props)){if(sliders[k]){let [title,min,max,suff]=sliders[k];html+='<label>'+title+' <input data-prop="'+k+'" type="range" min="'+min+'" max="'+max+'" value="'+v+'"><strong id="val_'+k+'">'+v+suff+'</strong></label>'}else if(typeof v==='boolean')html+='<label><input type="checkbox" data-prop="'+k+'" '+(v?'checked':'')+'> '+({pressed:'Buton basılı',on:'Anahtar açık',motion:'Hareket var',detected:'Alev algılandı',active:'Algılama etkin',cardPresent:'RFID kartı var'}[k]||k)+'</label>';else if(k==='color')html+='<label>Renk <input type="color" data-prop="color" value="'+v+'"></label>';else if(k==='key')html+='<label>Tuş <select data-prop="key"><option value="">Bırakıldı</option>'+[...'123A456B789C*0#D'].map(q=>'<option '+(q===v?'selected':'')+'>'+q+'</option>').join('')+'</select></label>';else if(k==='uid')html+='<label>Kart UID <input type="text" data-prop="uid" maxlength="8" value="'+esc(v)+'"></label>';else if(k==='address')html+='<label>I²C adresi (ondalık) <input type="number" min="1" max="127" data-prop="address" value="'+v+'"></label>';else if(k==='uf')html+='<label>Kapasite µF <input type="number" min="1" max="10000" data-prop="uf" value="'+v+'"></label>';else if(k==='ohms')html+='<label>Direnç (Ω) <input type="number" min="1" max="1000000" data-prop="ohms" value="'+v+'"></label><span id="resistorBandInfo" class="subtle">'+esc(resistorDescription(v))+'</span>'}
+ for(let [k,v] of Object.entries(p.props)){if(sliders[k]){let [title,min,max,suff]=sliders[k];html+='<label>'+title+' <input data-prop="'+k+'" type="range" min="'+min+'" max="'+max+'" value="'+v+'"><strong id="val_'+k+'">'+v+suff+'</strong></label>'}else if(typeof v==='boolean')html+='<label><input type="checkbox" data-prop="'+k+'" '+(v?'checked':'')+'> '+({pressed:'Buton basılı',on:'Anahtar açık',motion:'Hareket var',detected:'Alev algılandı',active:'Algılama etkin',cardPresent:'RFID kartı var'}[k]||k)+'</label>';else if(k==='color')html+='<label>Renk <input type="color" data-prop="color" value="'+v+'"></label>';else if(k==='key')html+='<label>Tuş <select data-prop="key"><option value="">Bırakıldı</option>'+[...'123A456B789C*0#D'].map(q=>'<option '+(q===v?'selected':'')+'>'+q+'</option>').join('')+'</select></label>';else if(k==='uid')html+='<label>Kart UID <input type="text" data-prop="uid" maxlength="8" value="'+esc(v)+'"></label>';else if(k==='address')html+='<label>I²C adresi (ondalık) <input type="number" min="1" max="127" data-prop="address" value="'+v+'"></label>';else if(k==='uf')html+='<label>Kapasite µF <input type="number" min="1" max="10000" data-prop="uf" value="'+v+'"></label>';else if(k==='ohms')html+='<label>Direnç (Ω) <input type="number" min="1" max="1000000" data-prop="ohms" value="'+v+'"></label><label>Tolerans <select data-prop="tolerance"><option value="1"'+((p.props.tolerance??5)==1?' selected':'')+'>±%1 (Kahverengi)</option><option value="2"'+((p.props.tolerance??5)==2?' selected':'')+'>±%2 (Kırmızı)</option><option value="5"'+((p.props.tolerance??5)==5?' selected':'')+'>±%5 (Altın)</option><option value="10"'+((p.props.tolerance??5)==10?' selected':'')+'>±%10 (Gümüş)</option></select></label><label>Bant <select data-prop="bandMode"><option value="auto"'+((p.props.bandMode||'auto')==='auto'?' selected':'')+'>Otomatik</option><option value="4"'+(p.props.bandMode==='4'?' selected':'')+'>4 bant</option><option value="5"'+(p.props.bandMode==='5'?' selected':'')+'>5 bant</option></select></label><span id="resistorBandInfo" class="subtle">'+esc(resistorDescription(v,p.props.tolerance??5,p.props.bandMode||'auto'))+'</span>'}
  if(isBoard(p.t))html+='<label>'+boardPinLabel(profile().builtin)+' / LED <strong id="gpioValue">'+(pinState[profile().builtin]?'HIGH':'LOW')+'</strong></label><label>Güç <strong id="powerValue">'+(running?'Açık':'Kapalı')+'</strong></label>';
  if(p.t==='servo')html+='<label>Açı <strong id="servoValue">'+(servoState[p.id]??90)+'°</strong></label>';if(['led','resistor','diode','cap','ina','motor','lamp','multimeter'].includes(p.t))html+='<label>DC ölçüm <strong id="partReading">'+(running?partReading(p):'Simülasyon kapalı')+'</strong></label>';
- html+='<button class="btn" id="rotateSelected">Döndür</button><button class="btn" id="duplicateSelected">Çoğalt</button><button class="btn" id="removeSelected">Sil</button></div>';box.innerHTML=html;box.querySelectorAll('[data-prop]').forEach(i=>{i.addEventListener('focus',()=>{i._before=snapshot()});i.addEventListener('change',()=>{if(i._before&&i._before!==snapshot()){history.push(i._before);if(history.length>80)history.shift();future=[];i._before=snapshot()}if(i.dataset.prop==='ohms')i.value=p.props.ohms});i.oninput=()=>{let k=i.dataset.prop;if(i.type==='number'&&!i.value)return;let val=i.type==='checkbox'?i.checked:i.type==='color'||typeof p.props[k]==='string'?i.value:Number(i.value);if(typeof val==='number'&&ranges[k])val=Math.max(ranges[k][0],Math.min(ranges[k][1],val));p.props[k]=val;if(sliders[k])$('val_'+k).textContent=p.props[k]+sliders[k][3];if(k==='ohms'){box.querySelector('.property-title span').textContent=ohmLabel(val)+' · '+d.pins.length+' pin';$('resistorBandInfo').textContent=resistorDescription(val)}invalidate();draw();autosave()}});$('removeSelected').onclick=remove;$('rotateSelected').onclick=rotateSelected;$('duplicateSelected').onclick=()=>{if(isBoard(p.t)){toast('Bir devrede yalnızca bir kontrol kartı desteklenir.');return}remember();let xy=freePosition(defs[p.t],{x:p.x+defs[p.t].w+50,y:p.y+defs[p.t].h/2});let q=make(p.t,xy.x,xy.y,p.props);q.rotation=p.rotation||0;parts.push(q);selectPart(q.id);changed()}}
+ html+='<button class="btn" id="rotateSelected">Döndür</button><button class="btn" id="duplicateSelected">Çoğalt</button><button class="btn" id="removeSelected">Sil</button></div>';box.innerHTML=html;box.querySelectorAll('[data-prop]').forEach(i=>{i.addEventListener('focus',()=>{i._before=snapshot()});i.addEventListener('change',()=>{if(i._before&&i._before!==snapshot()){history.push(i._before);if(history.length>80)history.shift();future=[];i._before=snapshot()}if(i.dataset.prop==='ohms')i.value=p.props.ohms});i.oninput=()=>{let k=i.dataset.prop;if(i.type==='number'&&!i.value)return;let val=i.type==='checkbox'?i.checked:(k==='bandMode'||i.type==='color'||typeof p.props[k]==='string')?i.value:Number(i.value);if(typeof val==='number'&&ranges[k])val=Math.max(ranges[k][0],Math.min(ranges[k][1],val));p.props[k]=val;if(sliders[k])$('val_'+k).textContent=p.props[k]+sliders[k][3];if(k==='ohms'||k==='tolerance'||k==='bandMode'){box.querySelector('.property-title span').textContent=ohmLabel(p.props.ohms)+' · '+d.pins.length+' pin';$('resistorBandInfo').textContent=resistorDescription(p.props.ohms,p.props.tolerance??5,p.props.bandMode||'auto')}invalidate();draw();autosave()}});$('removeSelected').onclick=remove;$('rotateSelected').onclick=rotateSelected;$('duplicateSelected').onclick=()=>{if(isBoard(p.t)){toast('Bir devrede yalnızca bir kontrol kartı desteklenir.');return}remember();let xy=freePosition(defs[p.t],{x:p.x+defs[p.t].w+50,y:p.y+defs[p.t].h/2});let q=make(p.t,xy.x,xy.y,p.props);q.rotation=p.rotation||0;parts.push(q);selectPart(q.id);changed()}}
 function remove(){if(!selected&&!selectedWire){toast('Silmek için eleman veya kablo seçin.');return}remember();if(selected){parts=parts.filter(p=>p.id!==selected);wires=wires.filter(w=>w.a.id!==selected&&w.b.id!==selected)}else wires=wires.filter(w=>w.id!==selectedWire);selected=selectedWire=null;wireStart=null;changed()}
 const examples=[
 {name:'LED Blink',tag:'Başlangıç',desc:'GPIO 2 ile LED yakıp söndür; 220 Ω direnç kullan.',code:'// LittleCode: LED Blink\nconst int LED_PIN = 2;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(115200);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  Serial.println("LED acik");\n  delay(1000);\n\n  digitalWrite(LED_PIN, LOW);\n  Serial.println("LED kapali");\n  delay(1000);\n}',build(b,add,connect){let r=add('resistor',390,300),l=add('led',570,235);connect(b,'2',r,'1','#35d4a6');connect(r,'2',l,'A','#35d4a6');connect(b,'GND2',l,'K','#657e99')}},
@@ -659,7 +730,7 @@ function circuitIssues(code=$('code').value){let issues=[],b=board();invalidate(
  let consts={};for(let m of code.matchAll(/(?:const\s+\w+|#define)\s+(\w+)\s*(?:=\s*)?(\d+)/g))consts[m[1]]=m[2];let outputs=[];for(let m of code.matchAll(/pinMode\s*\(\s*(\w+)\s*,\s*OUTPUT\s*\)/g)){let n=pinAlias(consts[m[1]]??(m[1]==='LED_BUILTIN'?profile().builtin:m[1]));if(boardPins().some(q=>q.id===n)&&!outputs.includes(n))outputs.push(n);if(!isUno()&&['34','35','36','39'].includes(n))push('error','GPIO '+n+' yalnız giriş olarak kullanılabilir.')}
  for(let i=0;i<outputs.length;i++)for(let j=i+1;j<outputs.length;j++)if(connected(ep(b.id,outputs[i]),ep(b.id,outputs[j])))push('error','GPIO '+outputs[i]+' ve GPIO '+outputs[j]+' doğrudan birbirine bağlı çıkışlar.');
  for(let n of outputs)for(let rail of [...profile().power,'GND'])if(connected(ep(b.id,n),ep(b.id,rail)))push('error','GPIO '+n+' çıkışı doğrudan '+rail+' hattına bağlı.');
- for(let p of parts){let d=defs[p.t];if(d.pins.some(q=>q.id==='VCC')&&!hasPower(p))push('warn',d.name+' güç ve GND bağlantısını kontrol edin.');if(p.t==='led'){if(!wires.some(w=>same(w.a,ep(p.id,'A'))||same(w.b,ep(p.id,'A'))))push('warn','LED anot pini bağlı değil.');let k=net(ep(p.id,'K'));if(!k.has(key(ep(b.id,'GND')))&&!boardPins().some(q=>/^\d+$/.test(q.id)&&k.has(key(ep(b.id,q.id)))))push('warn','LED katot bağlantısını kontrol edin.');if(!seriesResistor(p))push('warn','LED için seri akım sınırlama direnci ekleyin; direnç kısa yoldan atlanmamalı.');}
+ for(let p of parts){let d=defs[p.t];if(d.pins.some(q=>q.id==='VCC')&&!hasPower(p))push('warn','Açık devre: '+d.name+' güç ve GND bağlantısını kontrol edin.');if(p.t==='led'){if(net(ep(p.id,'A')).size<=1)push('warn','Açık devre: LED anot (+) pini bağlı değil.');let k=net(ep(p.id,'K'));if(!k.has(key(ep(b.id,'GND')))&&!boardPins().some(q=>/^\d+$/.test(q.id)&&k.has(key(ep(b.id,q.id)))))push('warn','Açık devre: LED katot (−) GND dönüş bağlantısını kontrol edin.');if(running&&volts(ep(p.id,'K'))-volts(ep(p.id,'A'))>.25)push('error','Yanlış bağlantı (Ters polarite): LED katodu anotundan daha yüksek gerilimde.');if(!seriesResistor(p))push('warn','LED için seri akım sınırlama direnci ekleyin; direnç kısa yoldan atlanmamalı.');}
  if(isUno()&&p.t==='rfid')push('warn','RC522 gerçek donanımda 3,3 V besleme ve uygun lojik seviye dönüştürme gerektirir.');
  if(!isUno()&&p.t==='ultra'&&net(ep(p.id,'ECHO')).size>1)push('warn','HC-SR04: gerçek donanımda 5 V ECHO için gerilim bölücü / seviye dönüştürücü gerekir.');
  if(p.t==='resistor'&&Math.abs(current(p))>.08)push('warn','Direnç akımı yüksek; direnç ve güç değerlerini kontrol edin.');}
