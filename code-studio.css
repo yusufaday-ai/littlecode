@@ -196,6 +196,14 @@ html[data-theme="dark"] .cs-stop-btn{background:#471d24;color:#fca5a5;border-col
   font:500 13.5px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:190px;
 }
 .cs-console.invalid{border:2px solid #ef4444;background:#26131a;color:#fecaca}
+.cs-engine-pill{
+  display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:4px 10px;
+  border-radius:999px;font-size:12px;font-weight:800;border:1px solid var(--line);
+}
+.cs-engine-pill.pyodide{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+.cs-engine-pill.edu{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+html[data-theme="dark"] .cs-engine-pill.pyodide{background:#064e3b;color:#6ee7b7;border-color:#065f46}
+html[data-theme="dark"] .cs-engine-pill.edu{background:#451a03;color:#fde68a;border-color:#78350f}
 .cs-sql-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 .cs-sql-table th,.cs-sql-table td{border:1px solid var(--line);padding:6px 9px;text-align:left}
 .cs-sql-table th{background:var(--surface-2);font-weight:800}

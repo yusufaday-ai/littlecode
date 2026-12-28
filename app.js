@@ -156,15 +156,15 @@ const PRO_PAGES = {
     ]
   },
   esp: {
-    url: 'circuit-lab/index.html', name: 'Circuit Lab 2.1', icon: '⚡', color: '#0d9488', storeKey: 'littlecode-circuitlab-v1',
+    url: 'circuit-lab/index.html', name: 'Circuit Lab 3.0', icon: '⚡', color: '#0d9488', storeKey: 'littlecode-circuitlab-v1',
     tasks: [],
-    meta: 'ESP32 · Arduino UNO • 51 bileşen • C++ & Seri Grafik',
-    desc: 'ESP32 DevKit V1 ve Arduino Uno R3 sanal elektronik laboratuvarı: 51 bileşen, pin-to-pin kablo bağlantısı, Arduino C++ kod editörü, seri monitör, seri grafik ve hazır deneyler.',
+    meta: 'ESP32 · Arduino UNO • 51 bileşen • Breadboard 3.0 & C++',
+    desc: 'ESP32 DevKit V1 ve Arduino Uno R3 sanal elektronik laboratuvarı: 51 bileşen, gerçek breadboard delik hizalaması, düzenlenebilir kablo köşeleri, Arduino C++ kod editörü, seri monitör ve seri grafik.',
     links: [
-      { re: /led|pin|dijital|analog|pwm|sensör|servo|seri|wi-fi|mqtt/i, tab: '', text: 'Circuit Lab 2.1: ESP32 ve Arduino Uno üzerinde kablo bağla, kodu çalıştır ve seri monitörü izle' }
+      { re: /led|pin|dijital|analog|pwm|sensör|servo|seri|wi-fi|mqtt/i, tab: '', text: 'Circuit Lab 3.0: ESP32 ve Arduino Uno üzerinde breadboard kur, kablo bağla ve seri monitörü izle' }
     ],
     search: [
-      ['Circuit Lab 2.1 (ESP32 & Arduino Sanal Devre Laboratuvarı)', '', 'circuit lab devre esp32 arduino uno breadboard led direnc sensor pwm seri monitor grafik'],
+      ['Circuit Lab 3.0 (ESP32 & Arduino Sanal Devre Laboratuvarı)', '', 'circuit lab devre esp32 arduino uno breadboard led direnc sensor pwm seri monitor grafik'],
       ['ESP32 & Arduino C++ Sanal Devre Simülatörü', '', 'elektronik devre simulasyonu kablo baglama deneyler pin gpio']
     ]
   }
@@ -682,6 +682,10 @@ function home() {
         const exCount = a.lessons.reduce((k, x) => k + x.examples.length, 0);
         const pctM = Math.round(done / a.lessons.length * 100);
         const isFav = saved.favorites.includes(a.id);
+        const linkedStudio = PRO_PAGES[a.id] || (a.id === 'arduino' ? PRO_PAGES.esp : null);
+        const studioPillHtml = linkedStudio
+          ? '<a class="track-studio-link" href="' + linkedStudio.url + '" title="' + esc(linkedStudio.desc) + '"><span aria-hidden="true">🚀</span> <span><b>Entegre Stüdyo:</b> ' + esc(linkedStudio.name) + '</span><span class="tsl-go" aria-hidden="true">→</span></a>'
+          : '';
         return '<article class="track-card' + (done === a.lessons.length ? ' complete' : '') + '" data-mod-id="' + esc(a.id) + '" data-fav="' + (isFav ? '1' : '0') + '" style="--c:' + a.color + '">' +
           '<div class="track-card-top">' +
             moduleLogo(a) +
@@ -689,6 +693,7 @@ function home() {
             '<button type="button" class="fav-btn' + (isFav ? ' saved' : '') + '" data-fav-toggle="' + esc(a.id) + '" aria-pressed="' + String(isFav) + '" aria-label="' + esc(a.name) + (isFav ? ' favorilerden çıkar' : ' favorilere ekle') + '" title="' + (isFav ? 'Favorilerden çıkar' : 'Favorilere kaydet') + '">' + (isFav ? '★' : '☆') + '</button>' +
           '</div>' +
           '<p>' + esc(a.desc) + '</p>' +
+          studioPillHtml +
           '<div class="track-card-foot">' +
             '<div class="mini-progress" role="img" aria-label="' + done + ' / ' + a.lessons.length + ' ders tamamlandı"><span style="width:' + pctM + '%"></span></div>' +
             '<small class="pct">%' + pctM + '</small>' +
@@ -807,8 +812,7 @@ function home() {
     learningOverviewHtml +
     annsHtml +
     filterBarHtml +
-    '<div id="tracksCatalog">' + catsHtml + '<div id="favEmptyMsg" class="panel empty-fav-msg" hidden><p>Henüz favori ders kaydetmedin. Ders kartlarının sağ üstündeki <strong>☆</strong> yıldızına tıklayarak favorilerine ekleyebilirsin.</p></div></div>' +
-    proShowcaseHtml;
+    '<div id="tracksCatalog">' + catsHtml + '<div id="favEmptyMsg" class="panel empty-fav-msg" hidden><p>Henüz favori ders kaydetmedin. Ders kartlarının sağ üstündeki <strong>☆</strong> yıldızına tıklayarak favorilerine ekleyebilirsin.</p></div></div>';
 
   function applyHomeFilters() {
     const q = ($('homeSearchInput')?.value || '').trim().toLocaleLowerCase('tr');
@@ -951,12 +955,14 @@ function projectsView() {
   $('crumb').textContent = 'LittleCode / Projeler';
   document.title = 'Projeler Merkezi — LittleCode';
 
+  const batches = Array.isArray(window.LITTLECODE_PROJECT_BATCHES) ? window.LITTLECODE_PROJECT_BATCHES : [];
+  const batchApprovals = saved.projBatchApprovals || {};
   $('content').innerHTML =
     '<section class="hero">' +
       '<div>' +
-        '<div class="eyebrow">17 Eğitim Alanında Denetlenmiş Projeler • Hedef: 170 Proje (Grup 1: ' + PROJECTS.length + '/170)</div>' +
+        '<div class="eyebrow">17 Eğitim Alanında Doğrulanmış Projeler • Hedef: 170 Proje (Grup 1 + 2: ' + PROJECTS.length + '/170)</div>' +
         '<h1>Projeler Merkezi</h1>' +
-        '<p>Mevcut 4 temel proje ve 17 alandan teknik + pedagojik denetimden geçmiş ilk proje grubu. Bir proje seç, çözümünü yaz ve test et.</p>' +
+        '<p>4 temel proje + 17 alanda teknik ve pedagojik denetimden geçmiş 51 proje (toplam <strong>' + PROJECTS.length + ' / 170</strong>). Bir proje seç, çözümünü yaz ve test et.</p>' +
       '</div>' +
       '<div class="progress-wrap"><b>' + doneCnt + ' / ' + PROJECTS.length + '</b><div class="bar"><span style="width:' + Math.round(doneCnt / PROJECTS.length * 100) + '%"></span></div><small>Tamamlanan proje</small></div>' +
     '</section>' +
@@ -986,13 +992,30 @@ function projectsView() {
         '</article>';
       }).join('') +
     '</div>' +
-    '<section class="proj-pipeline-card">' +
-      '<div class="section-head"><div><span class="section-kicker">3 Ajanlı Kalite &amp; Öğretmen Onay Hattı</span><h2>Düzenli Proje Üretim ve Denetim Sistemi (' + PROJECTS.length + ' / 170)</h2></div><a class="secondary sm" href="code-studio.html#project" style="text-decoration:none">📁 Code Studio’da Proje Başlat →</a></div>' +
+    '<section class="proj-audit-panel" id="projAuditQueue">' +
+      '<div class="proj-audit-head">' +
+        '<div><span class="section-kicker">3 Ajanlı Denetim &amp; Öğretmen Onay Kuyruğu</span><h2 style="margin:2px 0 0">Üretim ve Denetim Kayıtları (' + PROJECTS.length + ' / 170)</h2></div>' +
+        '<a class="secondary sm" href="code-studio.html#project" style="text-decoration:none">📁 Code Studio’da Proje Başlat →</a>' +
+      '</div>' +
+      '<div class="proj-audit-grid">' +
+        batches.map(b => {
+          const isApproved = b.status === 'approved' || batchApprovals[b.id] === 'approved';
+          return '<div class="proj-batch-card ' + (isApproved ? 'approved' : 'pending') + '">' +
+            '<div class="proj-batch-top"><strong>' + esc(b.name) + '</strong><span class="proj-status-pill ' + (isApproved ? 'ok' : 'wait') + '">' + (isApproved ? '✓ Öğretmen Onaylı' : '⏳ Öğretmen Onayı Bekliyor') + '</span></div>' +
+            '<div><b>Kapsam:</b> ' + b.count + ' proje · ' + esc(b.domains) + '</div>' +
+            '<div><b>Teknik Denetim Ajanı:</b> ' + esc(b.techAudit) + '</div>' +
+            '<div><b>Eğitim Denetim Ajanı:</b> ' + esc(b.eduAudit) + '</div>' +
+            (b.status !== 'approved'
+              ? '<div style="margin-top:4px"><button type="button" class="' + (isApproved ? 'secondary' : 'primary') + ' sm" data-toggle-batch="' + esc(b.id) + '">' + (isApproved ? '↺ Onayı Geri Al' : '✓ Öğretmen Olarak Onayla') + '</button></div>'
+              : '') +
+          '</div>';
+        }).join('') +
+      '</div>' +
       '<div class="proj-agent-flow">' +
         '<div class="proj-agent-step"><b>1. Proje Üretim Ajanı</b>Amaç, seviye, süre, ön bilgi, görev yönergesi, başlangıç kodu ve rubrik taslağını hazırlar.</div>' +
-        '<div class="proj-agent-step"><b>2. Teknik Denetim Ajanı</b>Örnek çözümü çalıştırır; test girdilerini, simülasyonu ve teknik doğruluğu otomatik doğrular.</div>' +
+        '<div class="proj-agent-step"><b>2. Teknik Denetim Ajanı</b>Her projenin çözümünü gerçek tarayıcı motorunda çalıştırır ve başlangıç kodunun sahte geçiş vermediğini doğrular.</div>' +
         '<div class="proj-agent-step"><b>3. Eğitim Denetim Ajanı</b>Yaş/seviye uyumu, MEB kazanım ilişkisi ve anlatım kalitesini denetler; başarısızı geri çevirir.</div>' +
-        '<div class="proj-agent-step"><b>4. Öğretmen Onay Kuyruğu</b>Yalnızca 3 aşamayı geçen taslaklar öğretmen onayıyla canlı projeler kataloğuna eklenir.</div>' +
+        '<div class="proj-agent-step"><b>4. Öğretmen Onay Kuyruğu</b>Kalan ' + Math.max(0, 170 - PROJECTS.length) + ' proje denetlenmiş küçük gruplar hâlinde onay kuyruğuna eklenir.</div>' +
       '</div>' +
     '</section>';
 
@@ -1001,6 +1024,15 @@ function projectsView() {
   });
   document.querySelectorAll('[data-proj-lvl]').forEach(btn => {
     btn.onclick = () => { projLevelFilter = btn.dataset.projLvl; projectsView(); };
+  });
+  document.querySelectorAll('[data-toggle-batch]').forEach(btn => {
+    btn.onclick = () => {
+      const bid = btn.dataset.toggleBatch;
+      saved.projBatchApprovals = saved.projBatchApprovals || {};
+      saved.projBatchApprovals[bid] = saved.projBatchApprovals[bid] === 'approved' ? 'pending' : 'approved';
+      save();
+      projectsView();
+    };
   });
   if ($('projCatSel')) $('projCatSel').onchange = () => { projCatFilter = $('projCatSel').value; projectsView(); };
 }
@@ -1163,7 +1195,7 @@ function studiosView() {
       '<div>' +
         '<div class="eyebrow">Tam Ekran Etkileşimli Laboratuvarlar</div>' +
         '<h1>Pro Stüdyolar</h1>' +
-        '<p>CSS, Android Mobil, Yapay Zekâ ve Circuit Lab 2.1 stüdyoları kurulum gerektirmeden doğrudan tarayıcında çalışır.</p>' +
+        '<p>CSS, Android Mobil, Yapay Zekâ ve Circuit Lab 3.0 stüdyoları ilgili derslerin içine bütünleştirilmiştir ve doğrudan buradan da açılabilir.</p>' +
       '</div>' +
       '<div class="progress-wrap"><b>4 Stüdyo</b><div class="bar"><span style="width:100%"></span></div><small>Anında erişilebilir</small></div>' +
     '</section>' +

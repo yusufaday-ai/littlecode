@@ -2578,3 +2578,37 @@ html[data-theme="dark"] .fav-btn.saved{background:#473518;border-color:#a57822;c
   .cg-banner-art{display:none}
 }
 
+/* Entegre Stüdyo Bağlantısı (Ders Kartı İçi — v3.1) */
+.track-studio-link{
+  display:flex;align-items:center;gap:7px;padding:7px 10px;margin:2px 0 6px;
+  border-radius:10px;background:var(--accent-soft);color:var(--accent);
+  border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));
+  font-size:12px;font-weight:700;text-decoration:none;transition:transform .13s ease,background .13s ease;
+}
+.track-studio-link:hover{background:color-mix(in srgb,var(--accent) 16%,var(--surface));transform:translateY(-1px)}
+.track-studio-link b{font-weight:800}
+.track-studio-link .tsl-go{margin-left:auto;font-weight:800}
+
+/* Projeler Merkezi — Ajan Denetim & Öğretmen Onay Kuyruğu (v3.1) */
+.proj-audit-panel{
+  margin-top:16px;padding:16px 18px;border-radius:16px;
+  background:var(--surface);border:1px solid var(--line);display:grid;gap:12px;
+}
+.proj-audit-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.proj-audit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.proj-batch-card{
+  padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);
+  display:grid;gap:6px;font-size:13px;
+}
+.proj-batch-card.approved{border-color:#10b981}
+.proj-batch-card.pending{border-color:#f59e0b}
+.proj-batch-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.proj-status-pill{
+  font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;
+}
+.proj-status-pill.ok{background:#d1fae5;color:#065f46}
+.proj-status-pill.wait{background:#fef3c7;color:#92400e}
+html[data-theme="dark"] .proj-status-pill.ok{background:#064e3b;color:#6ee7b7}
+html[data-theme="dark"] .proj-status-pill.wait{background:#451a03;color:#fde68a}
+
+

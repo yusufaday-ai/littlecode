@@ -280,7 +280,7 @@
             '<div class="k-further-links">' +
               '<a class="secondary k-btn" href="index.html">Kodlama kataloğu (136 ders)</a>' +
               '<a class="secondary k-btn" href="mesleki-dersler.html">Mesleki dersler (414 kazanım)</a>' +
-              '<a class="primary k-btn" href="circuit-lab/index.html">⚡ Circuit Lab 2.1</a>' +
+              '<a class="primary k-btn" href="circuit-lab/index.html">⚡ Circuit Lab 3.0</a>' +
             '</div></section>'
           : '') +
       '</div>';

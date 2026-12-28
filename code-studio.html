@@ -16,8 +16,8 @@
       document.documentElement.setAttribute('data-theme', t);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=3.0">
-  <link rel="stylesheet" href="code-studio.css?v=3.0">
+  <link rel="stylesheet" href="style.css?v=3.1">
+  <link rel="stylesheet" href="code-studio.css?v=3.1">
 </head>
 <body data-view="studio">
   <a class="skip-link" href="#csWorkspace">Kodlama alanına geç</a>
@@ -30,7 +30,7 @@
             <img class="brand-svg" src="favicon.svg" width="38" height="38" alt="">
             <span class="top-brand-text"><b>Little<span>Code</span></b></span>
           </a>
-          <span class="cs-brand-pill">Code Studio v3.0</span>
+          <span class="cs-brand-pill">Code Studio v3.1</span>
         </div>
         <div class="header-actions">
           <a class="xp header-xp" href="index.html#/ilerleme" title="Toplam deneyim puanı">⚡ <b id="csXp">0</b> XP</a>
@@ -102,7 +102,7 @@
           <label class="cs-select-wrap">
             <span>Dil</span>
             <select id="csLang" aria-label="Programlama dili">
-              <option value="python">Python (İzole Worker / Pyodide)</option>
+              <option value="python">Python (Pyodide WASM / Eğitim)</option>
               <option value="html">HTML / CSS / JS (Canlı Önizleme)</option>
               <option value="js">JavaScript (Web Worker)</option>
               <option value="sql">SQL (İzole Veritabanı)</option>
@@ -113,9 +113,17 @@
               <option value="php">PHP (Eğitim Simülatörü)</option>
             </select>
           </label>
+          <label class="cs-select-wrap" id="csPyEngineWrap" title="Python yürütme motoru seçimi">
+            <span>Motor</span>
+            <select id="csPyEngine" aria-label="Python yürütme motoru">
+              <option value="pyodide">🐍 Gerçek Python (Pyodide WASM)</option>
+              <option value="edu">⚡ Eğitim Yorumlayıcısı (Hızlı / Çevrimdışı)</option>
+            </select>
+          </label>
           <button type="button" class="primary cs-run-btn" id="csRunBtn">▶ Çalıştır</button>
           <button type="button" class="cs-stop-btn" id="csStopBtn" disabled>■ Durdur</button>
           <button type="button" class="secondary sm" id="csTestBtn">✓ Test Et</button>
+          <button type="button" class="secondary sm" id="csPySampleBtn" title="import math, fonksiyon, sınıf, liste, sözlük ve list comprehension örneği yükle">🧪 Pyodide Örneği</button>
         </div>
 
         <div class="cs-tool-group">
@@ -262,7 +270,7 @@
   </dialog>
   <input type="file" id="csFileInput" accept=".py,.html,.css,.js,.sql,.ino,.cs,.java,.kt,.php,.txt,.json" hidden>
 
-  <script src="code-assist.js?v=3.0"></script>
-  <script src="code-studio.js?v=3.0"></script>
+  <script src="code-assist.js?v=3.1"></script>
+  <script src="code-studio.js?v=3.1"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* LittleCode Code Studio v3.0 — Çok Dosyalı, İzole Worker'lı, Akıllı Görevli & Test Tabanlı Stüdyo */
+/* LittleCode Code Studio v3.1 — Gerçek Pyodide WASM + Eğitim Motoru, Çok Dosyalı & Akıllı Görevli Stüdyo */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -10,6 +10,7 @@
   let st = {
     projectName: 'Hesap Makinesi Projesi',
     lang: 'python',
+    pyEngine: 'pyodide', // 'pyodide' (Gerçek CPython WASM) | 'edu' (Hızlı Çevrimdışı Eğitim Yorumlayıcısı)
     mode: 'free',
     activeFile: 'main.py',
     files: {
@@ -431,8 +432,13 @@
   }
 
   function updateEngineInfo() {
+    const pyMode = st.pyEngine === 'edu'
+      ? '⚡ Eğitim Yorumlayıcısı (Hızlı / Çevrimdışı — kısıtlı Python alt kümesi)'
+      : (pyodideReady
+        ? '🐍 Gerçek Pyodide 0.27.4 (CPython WASM — Web Worker hazır)'
+        : '🐍 Gerçek Pyodide 0.27.4 (CPython WASM — ilk çalıştırmada yüklenir)');
     const map = {
-      python: 'İzole Python Web Worker (Zaman aşımı + Durdur korumalı)',
+      python: pyMode,
       html: 'Kısıtlı Sandbox iframe (CSP korumalı)',
       js: 'İzole JavaScript Web Worker (eval yok)',
       sql: 'İzole Tarayıcı İçi SQL Motoru',
@@ -445,9 +451,209 @@
     $('csEngineLabel').textContent = map[st.lang] || 'İzole Çalışma Alanı';
     $('csStdinWrap').hidden = st.lang !== 'python';
     $('csPreviewDevices').hidden = st.lang !== 'html';
+    if ($('csPyEngineWrap')) $('csPyEngineWrap').hidden = st.lang !== 'python';
+    if ($('csPySampleBtn')) $('csPySampleBtn').hidden = st.lang !== 'python';
+    if ($('csPyEngine')) $('csPyEngine').value = st.pyEngine === 'edu' ? 'edu' : 'pyodide';
   }
 
-  // ==================== İZOLE PYTHON WEB WORKER (SONSUZ DÖNGÜ DURDURMALI!) ====================
+  // ==================== GERÇEK PYODIDE 0.27.4 (CPYTHON WASM) WEB WORKER ====================
+  const PYODIDE_INDEX_URL = 'https://cdn.jsdelivr.net/pyodide/v0.27.4/full/';
+  const PYODIDE_WORKER_SRC = `
+'use strict';
+let pyodide = null;
+let bootPromise = null;
+
+async function ensurePyodide() {
+  if (pyodide) return pyodide;
+  if (!bootPromise) {
+    bootPromise = (async () => {
+      self.postMessage({ type: 'status', msg: '🐍 Pyodide 0.27.4 (CPython WASM) indiriliyor ve hazırlanıyor...' });
+      importScripts('${PYODIDE_INDEX_URL}pyodide.js');
+      const py = await loadPyodide({ indexURL: '${PYODIDE_INDEX_URL}' });
+      pyodide = py;
+      self.postMessage({ type: 'ready', version: py.version || '0.27.4' });
+      return py;
+    })();
+  }
+  return bootPromise;
+}
+
+self.onmessage = async function (e) {
+  const { id, code, stdin } = e.data || {};
+  try {
+    const py = await ensurePyodide();
+    py.globals.set('__lc_code', String(code || ''));
+    py.globals.set('__lc_stdin', String(stdin || ''));
+    const runner = [
+      'import sys, io, builtins, traceback',
+      '_lc_out = io.StringIO()',
+      '_lc_err = io.StringIO()',
+      '_lc_lines = __lc_stdin.splitlines()',
+      '_lc_idx = [0]',
+      'def _lc_input(prompt=""):',
+      '    if prompt:',
+      '        _lc_out.write(str(prompt))',
+      '    if _lc_idx[0] < len(_lc_lines):',
+      '        v = _lc_lines[_lc_idx[0]]',
+      '        _lc_idx[0] += 1',
+      '        return v',
+      '    return ""',
+      '_orig_out, _orig_err, _orig_in = sys.stdout, sys.stderr, builtins.input',
+      'sys.stdout, sys.stderr, builtins.input = _lc_out, _lc_err, _lc_input',
+      '_lc_ok = True',
+      '_lc_kind = ""',
+      '_lc_error = ""',
+      'try:',
+      '    _compiled = compile(__lc_code, "main.py", "exec")',
+      '    _ns = {"__name__": "__main__"}',
+      '    exec(_compiled, _ns)',
+      'except (SyntaxError, IndentationError) as _ex:',
+      '    _lc_ok = False',
+      '    _lc_kind = "syntax"',
+      '    _ln = getattr(_ex, "lineno", None)',
+      '    _lc_error = f"{type(_ex).__name__}" + (f" (Satir {_ln})" if _ln else "") + f": {_ex.msg}"',
+      'except Exception as _ex:',
+      '    _lc_ok = False',
+      '    _lc_kind = "runtime"',
+      '    _tb = traceback.extract_tb(_ex.__traceback__)',
+      '    _user_frames = [f for f in _tb if f.filename == "main.py"]',
+      '    _ln = _user_frames[-1].lineno if _user_frames else None',
+      '    _lc_error = f"{type(_ex).__name__}" + (f" (Satir {_ln})" if _ln else "") + f": {_ex}"',
+      'finally:',
+      '    sys.stdout, sys.stderr, builtins.input = _orig_out, _orig_err, _orig_in',
+      '(_lc_ok, _lc_out.getvalue(), _lc_err.getvalue(), _lc_kind, _lc_error)'
+    ].join('\\n');
+    const res = py.runPython(runner).toJs();
+    const ok = Boolean(res[0]);
+    const stdout = String(res[1] || '').replace(/\\n$/, '');
+    const stderr = String(res[2] || '').trim();
+    const kind = String(res[3] || '');
+    const errMsg = String(res[4] || '');
+    if (ok) {
+      self.postMessage({ type: 'result', id, ok: true, engine: 'pyodide', version: py.version || '0.27.4', out: stderr ? (stdout ? stdout + '\\n' + stderr : stderr) : stdout });
+    } else {
+      self.postMessage({ type: 'result', id, ok: false, engine: 'pyodide', version: py.version || '0.27.4', kind: kind || 'runtime', error: errMsg || stderr || 'Python hatasi' });
+    }
+  } catch (err) {
+    self.postMessage({ type: 'boot_error', id, error: err && err.message ? err.message : String(err) });
+  }
+};
+`;
+
+  let pyodideWorker = null;
+  let pyodideBlobUrl = null;
+  let pyodideReady = false;
+  let pyodidePending = null;
+
+  function killPyodideWorker() {
+    if (pyodidePending) {
+      clearTimeout(pyodidePending.timer);
+      pyodidePending = null;
+    }
+    if (pyodideWorker) {
+      try { pyodideWorker.terminate(); } catch {}
+      pyodideWorker = null;
+    }
+    if (pyodideBlobUrl) {
+      try { URL.revokeObjectURL(pyodideBlobUrl); } catch {}
+      pyodideBlobUrl = null;
+    }
+    pyodideReady = false;
+    updateEngineInfo();
+  }
+
+  function runPyodideIsolated(code, stdinText, timeoutMs = 6000) {
+    if (location.protocol === 'file:') {
+      return Promise.resolve({
+        ok: false,
+        bootFailed: true,
+        engine: 'pyodide',
+        kind: 'runtime',
+        error: 'Pyodide WASM güvenlik politikası nedeniyle yerel file:// protokolünde yüklenemez (HTTPS sunucuda çalışır).'
+      });
+    }
+    return new Promise(resolve => {
+      if (activeWorker) { try { activeWorker.terminate(); } catch {} activeWorker = null; }
+      const id = ++runSeq;
+      $('csStopBtn').disabled = false;
+
+      if (!pyodideWorker) {
+        try {
+          const blob = new Blob([PYODIDE_WORKER_SRC], { type: 'application/javascript' });
+          pyodideBlobUrl = URL.createObjectURL(blob);
+          pyodideWorker = new Worker(pyodideBlobUrl);
+        } catch (err) {
+          $('csStopBtn').disabled = true;
+          resolve({ ok: false, bootFailed: true, engine: 'pyodide', kind: 'runtime', error: 'Pyodide Web Worker başlatılamadı: ' + err.message });
+          return;
+        }
+      }
+
+      const startTimer = ms => setTimeout(() => {
+        const wasReady = pyodideReady;
+        killPyodideWorker();
+        $('csStopBtn').disabled = true;
+        resolve({
+          ok: false,
+          bootFailed: !wasReady,
+          engine: 'pyodide',
+          kind: 'runtime',
+          error: wasReady
+            ? 'TimeoutError: Kod ' + (timeoutMs / 1000).toFixed(1) + ' saniyede tamamlanmadı (Pyodide Worker sonlandırıldı — sonsuz döngü koruması).'
+            : 'Pyodide WASM 35 saniyede indirilemedi (ağ bağlantısı veya CDN kısıtı olabilir).'
+        });
+      }, ms);
+
+      let timer = startTimer(pyodideReady ? timeoutMs : 35000);
+      pyodidePending = { id, timer, resolve };
+
+      pyodideWorker.onmessage = ev => {
+        const d = ev.data || {};
+        if (d.type === 'status') {
+          if ($('csOutStatus')) $('csOutStatus').textContent = d.msg;
+          return;
+        }
+        if (d.type === 'ready') {
+          pyodideReady = true;
+          updateEngineInfo();
+          // WASM hazırlandı — şimdi gerçek kod yürütme zaman aşımını başlat
+          clearTimeout(timer);
+          timer = startTimer(timeoutMs);
+          if (pyodidePending) pyodidePending.timer = timer;
+          if ($('csOutStatus')) $('csOutStatus').textContent = '🐍 Pyodide ' + (d.version || '0.27.4') + ' kodu çalıştırıyor...';
+          return;
+        }
+        if (d.type === 'boot_error') {
+          clearTimeout(timer);
+          killPyodideWorker();
+          $('csStopBtn').disabled = true;
+          if (id !== runSeq) return;
+          resolve({ ok: false, bootFailed: true, engine: 'pyodide', kind: 'runtime', error: 'Pyodide yüklenemedi: ' + (d.error || 'CDN erişim hatası') });
+          return;
+        }
+        if (d.type === 'result' && d.id === id) {
+          clearTimeout(timer);
+          pyodidePending = null;
+          $('csStopBtn').disabled = true;
+          if (id !== runSeq) return;
+          if (d.ok) resolve({ ok: true, engine: 'pyodide', version: d.version || '0.27.4', out: d.out });
+          else resolve({ ok: false, engine: 'pyodide', version: d.version || '0.27.4', kind: d.kind || 'runtime', error: d.error });
+        }
+      };
+
+      pyodideWorker.onerror = err => {
+        clearTimeout(timer);
+        killPyodideWorker();
+        $('csStopBtn').disabled = true;
+        if (id !== runSeq) return;
+        resolve({ ok: false, bootFailed: true, engine: 'pyodide', kind: 'runtime', error: 'Pyodide Worker hatası: ' + (err.message || 'Bilinmeyen hata') });
+      };
+
+      pyodideWorker.postMessage({ id, code, stdin: stdinText });
+    });
+  }
+
+  // ==================== HIZLI / ÇEVRİMDIŞI EĞİTİM YORUMLAYICISI WORKER ====================
   const PY_WORKER_SRC = `
 'use strict';
 function evalExpr(expr, env, inputs) {
@@ -704,9 +910,15 @@ self.onmessage = function (e) {
 `;
 
   function stopExecution() {
+    runSeq++;
     if (activeWorker) {
       activeWorker.terminate();
       activeWorker = null;
+    }
+    if (pyodidePending) {
+      const rej = pyodidePending.resolve;
+      killPyodideWorker();
+      rej({ ok: false, engine: 'pyodide', kind: 'runtime', error: 'Çalıştırma kullanıcı tarafından durduruldu (Pyodide Worker sonlandırıldı).' });
     }
     $('csStopBtn').disabled = true;
   }
@@ -815,13 +1027,13 @@ self.onmessage = function (e) {
     return out.join('\n');
   }
 
-  function runPythonIsolated(code, stdinText, timeoutMs = 3500) {
+  function runPythonEduWorker(code, stdinText, timeoutMs = 3500) {
     // file:// ortamında tarayıcı Blob Worker'ı engelleyebildiği için adım-sınırlı güvenli motoru kullan
     if (location.protocol === 'file:') {
       try {
-        return Promise.resolve({ ok: true, out: runPythonSafeDirect(code, stdinText) });
+        return Promise.resolve({ ok: true, engine: 'edu', out: runPythonSafeDirect(code, stdinText) });
       } catch (err) {
-        return Promise.resolve({ ok: false, kind: /SyntaxError/i.test(err.message) ? 'syntax' : 'runtime', error: err.message });
+        return Promise.resolve({ ok: false, engine: 'edu', kind: /SyntaxError/i.test(err.message) ? 'syntax' : 'runtime', error: err.message });
       }
     }
     return new Promise(resolve => {
@@ -835,8 +1047,8 @@ self.onmessage = function (e) {
         w = new Worker(url);
       } catch {
         $('csStopBtn').disabled = true;
-        try { resolve({ ok: true, out: runPythonSafeDirect(code, stdinText) }); }
-        catch (err) { resolve({ ok: false, kind: /SyntaxError/i.test(err.message) ? 'syntax' : 'runtime', error: err.message }); }
+        try { resolve({ ok: true, engine: 'edu', out: runPythonSafeDirect(code, stdinText) }); }
+        catch (err) { resolve({ ok: false, engine: 'edu', kind: /SyntaxError/i.test(err.message) ? 'syntax' : 'runtime', error: err.message }); }
         return;
       }
       activeWorker = w;
@@ -844,7 +1056,7 @@ self.onmessage = function (e) {
         if (activeWorker === w) { w.terminate(); activeWorker = null; }
         URL.revokeObjectURL(url);
         $('csStopBtn').disabled = true;
-        resolve({ ok: false, kind: 'runtime', error: 'TimeoutError: Kod 3.5 saniyede tamamlanmadı (sonsuz döngü durduruldu).' });
+        resolve({ ok: false, engine: 'edu', kind: 'runtime', error: 'TimeoutError: Kod 3.5 saniyede tamamlanmadı (sonsuz döngü durduruldu).' });
       }, timeoutMs);
       w.onmessage = ev => {
         clearTimeout(timer);
@@ -853,10 +1065,10 @@ self.onmessage = function (e) {
         URL.revokeObjectURL(url);
         $('csStopBtn').disabled = true;
         if (seq !== runSeq) return;
-        if (ev.data.ok) resolve({ ok: true, out: ev.data.out });
+        if (ev.data.ok) resolve({ ok: true, engine: 'edu', out: ev.data.out });
         else {
           const isSyntax = /SyntaxError/i.test(ev.data.error);
-          resolve({ ok: false, kind: isSyntax ? 'syntax' : 'runtime', error: ev.data.error });
+          resolve({ ok: false, engine: 'edu', kind: isSyntax ? 'syntax' : 'runtime', error: ev.data.error });
         }
       };
       w.onerror = () => {
@@ -865,11 +1077,32 @@ self.onmessage = function (e) {
         if (activeWorker === w) activeWorker = null;
         URL.revokeObjectURL(url);
         $('csStopBtn').disabled = true;
-        try { resolve({ ok: true, out: runPythonSafeDirect(code, stdinText) }); }
-        catch (err) { resolve({ ok: false, kind: /SyntaxError/i.test(err.message) ? 'syntax' : 'runtime', error: err.message }); }
+        try { resolve({ ok: true, engine: 'edu', out: runPythonSafeDirect(code, stdinText) }); }
+        catch (err) { resolve({ ok: false, engine: 'edu', kind: /SyntaxError/i.test(err.message) ? 'syntax' : 'runtime', error: err.message }); }
       };
       w.postMessage({ code, stdin: stdinText });
     });
+  }
+
+  async function runPythonIsolated(code, stdinText, timeoutMs = 6000) {
+    if (st.pyEngine === 'edu') {
+      return runPythonEduWorker(code, stdinText, Math.min(timeoutMs, 3500));
+    }
+    const r = await runPyodideIsolated(code, stdinText, timeoutMs);
+    if (!r.bootFailed) return r;
+    // Pyodide yüklenemediyse asla Pyodide gibi gösterme: ileri Python sözdizimi varsa açıkça bildir; basit kodsaysa şeffaf biçimde Eğitim Yorumlayıcısına düş
+    const needsRealPython = /^\s*(import\s+|from\s+\S+\s+import|def\s+|class\s+)/m.test(code) || /\[[^\]]+\bfor\b[^\]]+\bin\b[^\]]+\]/.test(code) || /\{[^}]*:[^}]*\}/.test(code);
+    if (needsRealPython) {
+      return {
+        ok: false,
+        engine: 'pyodide',
+        kind: 'runtime',
+        error: r.error + '\nBu kod import / def / class / sözlük / list comprehension içerdiği için gerçek Pyodide WASM gerektirir (çevrimdışı Eğitim Yorumlayıcısında çalıştırılmadı).'
+      };
+    }
+    const fb = await runPythonEduWorker(code, stdinText, Math.min(timeoutMs, 3500));
+    fb.fallbackNote = 'Pyodide WASM erişilemediği için Eğitim Yorumlayıcısı (kısıtlı çevrimdışı motor) kullanıldı.';
+    return fb;
   }
 
   function runJsIsolated(code, timeoutMs = 2500) {
@@ -1008,12 +1241,23 @@ self.onmessage = function (e) {
     $('csOutputArea').replaceChildren(f);
   }
 
-  function showConsole(text, isError = false, kind = '') {
+  function showConsole(text, isError = false, kind = '', engineInfo = null) {
+    const frag = document.createDocumentFragment();
+    if (engineInfo && engineInfo.engine) {
+      const pill = document.createElement('div');
+      pill.className = 'cs-engine-pill ' + (engineInfo.engine === 'pyodide' ? 'pyodide' : 'edu');
+      pill.textContent = engineInfo.engine === 'pyodide'
+        ? '🐍 Gerçek Python Motoru: Pyodide ' + (engineInfo.version || '0.27.4') + ' (CPython WASM)'
+        : '⚡ Eğitim Yorumlayıcısı (Hızlı / Çevrimdışı alt küme)' + (engineInfo.fallbackNote ? ' — ' + engineInfo.fallbackNote : '');
+      frag.appendChild(pill);
+    }
     const pre = document.createElement('pre');
     pre.className = 'cs-console' + (isError ? ' invalid' : '');
     pre.textContent = (isError ? '❌ ' + (kind === 'syntax' ? '[Sözdizimi Hatası] ' : kind === 'logic' ? '[Mantık Hatası] ' : '[Çalışma Zamanı Hatası] ') : '') + (text || 'Çıktı yok.');
-    $('csOutputArea').replaceChildren(pre);
-    $('csOutStatus').textContent = isError ? 'Hata — önceki çıktı geçersiz kılındı' : '✓ Başarıyla çalıştırıldı';
+    frag.appendChild(pre);
+    $('csOutputArea').replaceChildren(frag);
+    const engTag = engineInfo?.engine === 'pyodide' ? ' (Pyodide WASM)' : engineInfo?.engine === 'edu' ? ' (Eğitim Yorumlayıcısı)' : '';
+    $('csOutStatus').textContent = isError ? 'Hata — önceki çıktı geçersiz kılındı' + engTag : '✓ Başarıyla çalıştırıldı' + engTag;
     $('csOutStatus').className = 'cs-out-status ' + (isError ? 'err' : 'ok');
     $('csErrSummary').textContent = isError ? '⚠ Hata var' : '✓ Sözdizimi temiz';
   }
@@ -1032,9 +1276,9 @@ self.onmessage = function (e) {
 
     if (st.lang === 'python') {
       const r = await runPythonIsolated(code, $('csStdin').value);
-      if (r.ok) showConsole(r.out, false);
+      if (r.ok) showConsole(r.out, false, '', r);
       else {
-        showConsole(r.error, true, r.kind);
+        showConsole(r.error, true, r.kind, r);
         if (window.LCCodeAssist) window.LCCodeAssist.report($('csCode'), r.error);
       }
       analyzeQuality(code, 'python');
@@ -1448,6 +1692,50 @@ self.onmessage = function (e) {
     if (st.mode === 'free') loadTemplate(st.lang);
     else { updateEngineInfo(); renderEditorState(); }
   };
+  if ($('csPyEngine')) {
+    $('csPyEngine').value = st.pyEngine === 'edu' ? 'edu' : 'pyodide';
+    $('csPyEngine').onchange = () => {
+      st.pyEngine = $('csPyEngine').value;
+      saveStore();
+      updateEngineInfo();
+    };
+  }
+  if ($('csPySampleBtn')) {
+    $('csPySampleBtn').onclick = () => {
+      st.lang = 'python';
+      st.pyEngine = 'pyodide';
+      $('csLang').value = 'python';
+      if ($('csPyEngine')) $('csPyEngine').value = 'pyodide';
+      st.files['pyodide_demo.py'] = [
+        '# LittleCode Code Studio — Gerçek Python (Pyodide WASM) Test Örneği',
+        'import math',
+        '',
+        'def hipotenus(a, b):',
+        '    return round(math.sqrt(a**2 + b**2), 2)',
+        '',
+        'class Ogrenci:',
+        '    def __init__(self, ad, notlar):',
+        '        self.ad = ad',
+        '        self.notlar = notlar',
+        '    def ortalama(self):',
+        '        return round(sum(self.notlar) / len(self.notlar), 1)',
+        '',
+        'ogr = Ogrenci("Ada", [88, 94, 76, 98])',
+        'profil = {"ad": ogr.ad, "ders": "Python", "ortalama": ogr.ortalama()}',
+        'yuksek_notlar = [n for n in ogr.notlar if n >= 85]',
+        '',
+        'print("Hipotenüs (3,4):", hipotenus(3, 4))',
+        'print("5! =", math.factorial(5))',
+        'print("Profil:", profil)',
+        'print("85+ Notlar (comprehension):", yuksek_notlar)'
+      ].join('\n') + '\n';
+      st.activeFile = 'pyodide_demo.py';
+      saveStore();
+      updateEngineInfo();
+      renderFileTreeAndTabs();
+      renderEditorState();
+    };
+  }
   $('csRunBtn').onclick = runActiveCode;
   $('csStopBtn').onclick = () => { stopExecution(); showConsole('Çalıştırma kullanıcı tarafından durduruldu.', true, 'runtime'); };
   $('csTestBtn').onclick = runTaskTests;
