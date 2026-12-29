@@ -156,15 +156,15 @@ const PRO_PAGES = {
     ]
   },
   esp: {
-    url: 'circuit-lab/index.html', name: 'Circuit Lab 4.0', icon: '⚡', color: '#0d9488', storeKey: 'littlecode-circuitlab-v1',
+    url: 'circuit-lab/index.html', name: 'Circuit Lab 4.1', icon: '⚡', color: '#0d9488', storeKey: 'littlecode-circuitlab-v1',
     tasks: [],
-    meta: 'ESP32 · Arduino UNO • 52 bileşen • Şema & Breadboard 4.0',
-    desc: 'ESP32 DevKit V1 ve Arduino Uno R3 sanal elektronik laboratuvarı: 52 bileşen, 30 sütun büyük breadboard, canlı SVG şema görünümü, kablo köşeleri, C++ editör, osiloskop ve seri grafik.',
+    meta: 'ESP32 · Arduino UNO • 52 bileşen • R1/LED1 · Multimetre & Şema',
+    desc: 'ESP32 DevKit V1 ve Arduino Uno R3 sanal elektronik laboratuvarı: 52 bileşen, benzersiz R1/LED1 kodları, 30 sütun büyük breadboard, 3 kademeli multimetre (V/mA/Ω), SVG şema ve osiloskop.',
     links: [
-      { re: /led|pin|dijital|analog|pwm|sensör|servo|seri|wi-fi|mqtt/i, tab: '', text: 'Circuit Lab 4.0: ESP32 ve Arduino Uno üzerinde breadboard kur, şemayı incele ve seri monitörü izle' }
+      { re: /led|pin|dijital|analog|pwm|sensör|servo|seri|wi-fi|mqtt/i, tab: '', text: 'Circuit Lab 4.1: ESP32 ve Arduino Uno üzerinde breadboard kur, multimetreyle ölç ve şemayı incele' }
     ],
     search: [
-      ['Circuit Lab 4.0 (ESP32 & Arduino Sanal Devre Laboratuvarı)', '', 'circuit lab devre esp32 arduino uno breadboard led direnc sensor pwm seri monitor grafik sema'],
+      ['Circuit Lab 4.1 (ESP32 & Arduino Sanal Devre Laboratuvarı)', '', 'circuit lab devre esp32 arduino uno breadboard led direnc sensor pwm seri monitor grafik sema multimetre'],
       ['ESP32 & Arduino C++ Sanal Devre Simülatörü', '', 'elektronik devre simulasyonu kablo baglama deneyler pin gpio']
     ]
   }
@@ -498,7 +498,7 @@ function totalStats() {
   const doneCount = modules.reduce((n, a) => n + a.lessons.filter((_, j) => saved.done[a.id + '-' + j]).length, 0);
   const projDone = PROJECTS.filter(p => saved.done['proj-' + p.id]).length;
   const quizCorrect = Object.values(saved.quiz).filter(Boolean).length;
-  return { totalLessons, totalExamples, totalQuiz, doneCount, projDone, quizCorrect, xp: (doneCount + projDone) * 25 + quizCorrect * 10 };
+  return { totalLessons, totalExamples, totalQuiz, doneCount, projDone, quizCorrect, xp: (doneCount + projDone) * 25 + quizCorrect * 10 + (Number(saved.bonusXp) || 0) };
 }
 
 function openMenu() {
@@ -804,7 +804,7 @@ function home() {
         '<div class="cg-banner-quick-links">' +
           '<a class="cg-banner-circuit" href="circuit-lab/index.html">' +
             '<span class="cg-circuit-ico" aria-hidden="true">' + VECTOR_ICON.esp + '</span>' +
-            '<span><b>Circuit Lab 4.0</b><small>52 bileşen · Şema · Breadboard</small></span>' +
+            '<span><b>Circuit Lab 4.1</b><small>52 bileşen · Multimetre · Şema</small></span>' +
             '<span class="cg-circuit-go" aria-hidden="true">›</span>' +
           '</a>' +
           '<a class="cg-banner-circuit" href="code-studio.html">' +
@@ -1236,7 +1236,7 @@ function studiosView() {
       '<div>' +
         '<div class="eyebrow">Tam Ekran Etkileşimli Laboratuvarlar</div>' +
         '<h1>Pro Stüdyolar</h1>' +
-        '<p>CSS, Android Mobil, Yapay Zekâ ve Circuit Lab 4.0 stüdyoları ilgili derslerin içine bütünleştirilmiştir ve doğrudan buradan da açılabilir.</p>' +
+        '<p>CSS, Android Mobil, Yapay Zekâ ve Circuit Lab 4.1 stüdyoları ilgili derslerin içine bütünleştirilmiştir ve doğrudan buradan da açılabilir.</p>' +
       '</div>' +
       '<div class="progress-wrap"><b>4 Stüdyo</b><div class="bar"><span style="width:100%"></span></div><small>Anında erişilebilir</small></div>' +
     '</section>' +

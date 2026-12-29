@@ -1,35 +1,51 @@
-/* LittleCode v4.0 — Yeni Nesil Etkileşimli Laboratuvarlar
- * 1) C# Formlar Sürükle-Bırak Form Tasarımcısı & Olay Tabanlı Programlama Laboratuvarı
- * 2) Ağ Teknolojileri Laboratuvarı (PC, Switch, Router, IPv4 / CIDR Alt Ağ Hesabı & Ping Simülasyonu)
- * 3) Okul Öncesi & İlkokul Görsel Blok Tabanlı Kodlama Oyunu (3 Seviyeli Robot Labirenti)
- * Not: Tüm modüller eğitim amaçlı tarayıcı içi simülasyonlardır.
+/* LittleCode v4.1 — Derinleştirilmiş C# Formlar, Düzenlenebilir Ağ Laboratuvarı & Çocuklar İçin Blok Kodlama Oyunu
+ * - Tümünde LCStudioStore (otomatik kayıt, kaydet/yeniden aç, geri al/yinele, dışa aktarma)
+ * - C# Formlar: Gerçek sürükle-bırak konumlandırma, genişlik/yükseklik boyutlandırma, olay türü (Click/TextChanged/CheckedChanged) ve .cs dışa aktarma
+ * - Ağ Laboratuvarı: Cihaz ekle (PC/Switch/Router), iki cihaz arasına kablo bağla/kopar, IP/CIDR yapılandır, BFS yol bulucu Ping
+ * - Blok Kodlama Oyunu: 5 yaşa uygun seviye, sürükle-bırak & dokunmatik sıralama, kalıcı seviye kaydı ve gerçek XP senkronizasyonu (+15 XP/seviye)
  */
 (function () {
   'use strict';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  /* ==================== 1. C# FORMLAR SÜRÜKLE-BIRAK TASARIMCI ==================== */
+  function mkStore(key, init) {
+    if (window.LCStudioStore) return window.LCStudioStore.create(key, init);
+    let st = JSON.parse(JSON.stringify(init));
+    return { get: () => st, commit: fn => { fn(st); return st; }, renderBarHtml: () => '', bindBar: () => {} };
+  }
+
+  /* ==================== 1. C# FORMLAR SÜRÜKLE-BIRAK & BOYUTLANDIRMALI TASARIMCI ==================== */
   function renderCSharpDesigner(host) {
     if (!host) return;
-    let controls = [
-      { id: 'label1', type: 'Label', text: 'Öğrenci Kayıt Formu', x: 18, y: 16, color: '#0f172a' },
-      { id: 'textBox1', type: 'TextBox', text: 'Ada Yılmaz', x: 18, y: 54, color: '#ffffff' },
-      { id: 'button1', type: 'Button', text: 'Kaydet', x: 18, y: 98, color: '#6845e5', clickMsg: 'Kayıt başarılı!' }
-    ];
-    let selId = 'button1', statusText = 'Önizlemede düğmeye tıklayarak Click olayını test et.';
+    const store = mkStore('csharp-designer', {
+      selId: 'button1',
+      statusText: 'Kontrolleri sürükleyerek taşı veya düğmeye tıklayarak Click olayını test et.',
+      controls: [
+        { id: 'label1', type: 'Label', text: 'Öğrenci Kayıt Formu', x: 14, y: 12, w: 220, h: 28, color: '#0f172a', eventType: 'Click', eventMsg: 'Etiket tıklandı' },
+        { id: 'textBox1', type: 'TextBox', text: 'Ada Yılmaz', x: 14, y: 50, w: 210, h: 34, color: '#ffffff', eventType: 'TextChanged', eventMsg: 'Metin değişti!' },
+        { id: 'button1', type: 'Button', text: 'Kaydet', x: 14, y: 98, w: 130, h: 38, color: '#6845e5', eventType: 'Click', eventMsg: 'Kayıt başarılı!' }
+      ]
+    });
 
-    const genCode = () => controls.map(c =>
-      c.id + '.Text = "' + c.text + '";' +
-      (c.type === 'Button' ? '\n' + c.id + '.Click += (s, e) => { label1.Text = "' + (c.clickMsg || 'Tıklandı') + '"; };' : '')
+    const genCode = ctrls => ctrls.map(c =>
+      c.id + '.Text = "' + c.text + '"; ' + c.id + '.Location = new Point(' + (c.x || 14) + ', ' + (c.y || 14) + '); ' + c.id + '.Size = new Size(' + (c.w || 130) + ', ' + (c.h || 34) + ');' +
+      (c.type === 'Button' || c.type === 'CheckBox'
+        ? '\n' + c.id + '.' + (c.eventType || 'Click') + ' += (s, e) => { label1.Text = "' + (c.eventMsg || 'Tıklandı') + '"; };'
+        : '')
     ).join('\n');
 
     const draw = () => {
-      const sel = controls.find(c => c.id === selId) || controls[0];
+      const st = store.get();
+      const sel = st.controls.find(c => c.id === st.selId) || st.controls[0];
+      const csCode = genCode(st.controls);
+
       host.innerHTML =
         '<section class="panel" id="v40CSharpDesigner" style="margin-top:18px">' +
           '<div class="section-head" style="margin-bottom:10px">' +
-            '<div><span class="section-kicker">C# Windows Forms Görsel Tasarımcı (v4.0 — Eğitim Laboratuvarı)</span><h2 style="margin:2px 0 0">Bileşen Ekle, Özellik Düzenle &amp; Olayları Canlı Çalıştır</h2></div>' +
+            '<div><span class="section-kicker">C# Windows Forms Görsel Tasarımcı (v4.1 — Sürükle-Bırak &amp; Boyutlandırma)</span><h2 style="margin:2px 0 0">Bileşenleri Sürükle, Boyutlandır, Olay Yaz &amp; .cs İndir</h2></div>' +
+            '<button type="button" class="primary sm" id="csExportCs">↓ Form1.cs İndir</button>' +
           '</div>' +
+          store.renderBarHtml() +
           '<div class="tools" style="margin-bottom:10px">' +
             '<button type="button" class="secondary sm" data-cs-add="Button">＋ Button</button>' +
             '<button type="button" class="secondary sm" data-cs-add="Label">＋ Label</button>' +
@@ -39,62 +55,104 @@
           '</div>' +
           '<div class="v33-anim-grid">' +
             '<div style="border:2px solid #475569;border-radius:12px;overflow:hidden;background:#f8fafc">' +
-              '<div style="background:#1e293b;color:#fff;padding:6px 12px;font-size:12px;font-weight:700;display:flex;justify-content:space-between"><span>Form1.cs [Tasarım &amp; Canlı Test]</span><span>− □ ×</span></div>' +
-              '<div id="csFormCanvas" style="position:relative;min-height:215px;padding:14px;display:grid;gap:10px;align-content:start">' +
-                controls.map(c => {
-                  const active = c.id === selId ? 'outline:2px dashed #6845e5;outline-offset:3px;' : '';
-                  if (c.type === 'Label') return '<div data-cs-sel="' + esc(c.id) + '" style="font-weight:800;color:' + esc(c.color) + ';cursor:pointer;' + active + '">' + esc(c.text) + '</div>';
-                  if (c.type === 'TextBox') return '<input data-cs-sel="' + esc(c.id) + '" value="' + esc(c.text) + '" style="padding:7px 10px;border:1px solid #94a3b8;border-radius:6px;max-width:240px;' + active + '">';
-                  if (c.type === 'CheckBox') return '<label data-cs-sel="' + esc(c.id) + '" style="display:flex;gap:6px;align-items:center;font-size:13.5px;color:#0f172a;' + active + '"><input type="checkbox" checked> ' + esc(c.text) + '</label>';
-                  if (c.type === 'ProgressBar') return '<progress data-cs-sel="' + esc(c.id) + '" value="70" max="100" style="width:220px;height:18px;' + active + '"></progress>';
-                  return '<button type="button" data-cs-sel="' + esc(c.id) + '" data-cs-click="' + esc(c.id) + '" style="width:fit-content;padding:8px 16px;border:0;border-radius:8px;background:' + esc(c.color) + ';color:#fff;font-weight:700;cursor:pointer;' + active + '">' + esc(c.text) + '</button>';
+              '<div style="background:#1e293b;color:#fff;padding:6px 12px;font-size:12px;font-weight:700;display:flex;justify-content:space-between"><span>Form1.cs [Sürükle-Bırak &amp; Canlı Test]</span><span>− □ ×</span></div>' +
+              '<div id="csFormCanvas" style="position:relative;height:240px;overflow:hidden;touch-action:none">' +
+                st.controls.map(c => {
+                  const active = c.id === sel?.id ? 'outline:2px dashed #6845e5;outline-offset:2px;' : '';
+                  const pos = 'position:absolute;left:' + (c.x || 14) + 'px;top:' + (c.y || 14) + 'px;width:' + (c.w || 140) + 'px;height:' + (c.h || 34) + 'px;cursor:grab;' + active;
+                  if (c.type === 'Label') return '<div data-cs-sel="' + esc(c.id) + '" style="' + pos + 'font-weight:800;color:' + esc(c.color) + ';display:flex;align-items:center">' + esc(c.text) + '</div>';
+                  if (c.type === 'TextBox') return '<input data-cs-sel="' + esc(c.id) + '" value="' + esc(c.text) + '" style="' + pos + 'padding:4px 8px;border:1px solid #94a3b8;border-radius:6px">';
+                  if (c.type === 'CheckBox') return '<label data-cs-sel="' + esc(c.id) + '" data-cs-click="' + esc(c.id) + '" style="' + pos + 'display:flex;gap:6px;align-items:center;font-size:13px;color:#0f172a"><input type="checkbox" checked> ' + esc(c.text) + '</label>';
+                  if (c.type === 'ProgressBar') return '<progress data-cs-sel="' + esc(c.id) + '" value="75" max="100" style="' + pos + '"></progress>';
+                  return '<button type="button" data-cs-sel="' + esc(c.id) + '" data-cs-click="' + esc(c.id) + '" style="' + pos + 'border:0;border-radius:8px;background:' + esc(c.color) + ';color:#fff;font-weight:700">' + esc(c.text) + '</button>';
                 }).join('') +
               '</div>' +
-              '<div id="csFormStatus" style="padding:7px 12px;background:#e2e8f0;color:#0f172a;font-size:12px;font-weight:700">⚡ ' + esc(statusText) + '</div>' +
+              '<div id="csFormStatus" style="padding:7px 12px;background:#e2e8f0;color:#0f172a;font-size:12px;font-weight:700">⚡ ' + esc(st.statusText) + '</div>' +
             '</div>' +
             '<div class="v33-anim-vis">' +
               (sel ? '<div class="proj-batch-card"><strong>Özellikler (' + esc(sel.id) + ' · ' + esc(sel.type) + ')</strong>' +
                 '<div class="ex-form-group"><label>Text</label><input id="csPropText" value="' + esc(sel.text) + '"></div>' +
-                (sel.type === 'Button' ? '<div class="ex-form-group"><label>Click Olay Mesajı</label><input id="csPropMsg" value="' + esc(sel.clickMsg || '') + '"></div>' : '') +
-                '<button type="button" class="primary sm" id="csPropSave">✓ Özelliği Uygula</button></div>' : '') +
-              '<pre class="ex-code-box" style="margin:0;max-height:130px;font-size:11.5px">' + esc(genCode()) + '</pre>' +
+                '<div class="ex-grid-2">' +
+                  '<label style="font-size:11.5px;font-weight:700">Genişlik: ' + (sel.w || 140) + 'px <input id="csPropW" type="range" min="70" max="280" value="' + (sel.w || 140) + '"></label>' +
+                  '<label style="font-size:11.5px;font-weight:700">Yükseklik: ' + (sel.h || 34) + 'px <input id="csPropH" type="range" min="24" max="72" value="' + (sel.h || 34) + '"></label>' +
+                '</div>' +
+                '<div class="ex-grid-2">' +
+                  '<div class="ex-form-group"><label>Olay</label><select id="csPropEv"><option value="Click"' + (sel.eventType === 'Click' ? ' selected' : '') + '>Click</option><option value="TextChanged"' + (sel.eventType === 'TextChanged' ? ' selected' : '') + '>TextChanged</option><option value="CheckedChanged"' + (sel.eventType === 'CheckedChanged' ? ' selected' : '') + '>CheckedChanged</option></select></div>' +
+                  '<div class="ex-form-group"><label>Olay Mesajı</label><input id="csPropMsg" value="' + esc(sel.eventMsg || '') + '"></div>' +
+                '</div>' +
+                '<div class="tools"><button type="button" class="primary sm" id="csPropSave">✓ Uygula</button><button type="button" class="secondary sm" id="csPropDel">🗑 Sil</button></div>' +
+              '</div>' : '') +
+              '<pre class="ex-code-box" style="margin:0;max-height:130px;font-size:11px">' + esc(csCode) + '</pre>' +
             '</div>' +
           '</div>' +
         '</section>';
 
+      store.bindBar(host, draw);
+      const canvas = host.querySelector('#csFormCanvas');
+      let dragId = null, dx = 0, dy = 0, moved = false;
+      canvas.querySelectorAll('[data-cs-sel]').forEach(el => {
+        el.onpointerdown = e => {
+          const c = store.get().controls.find(x => x.id === el.dataset.csSel);
+          if (!c) return;
+          dragId = c.id; moved = false;
+          const r = canvas.getBoundingClientRect();
+          dx = (e.clientX - r.left) - (c.x || 14); dy = (e.clientY - r.top) - (c.y || 14);
+          el.setPointerCapture?.(e.pointerId);
+        };
+        el.onpointermove = e => {
+          if (dragId !== el.dataset.csSel) return;
+          const r = canvas.getBoundingClientRect();
+          const nx = Math.max(4, Math.min(260, Math.round((e.clientX - r.left) - dx)));
+          const ny = Math.max(4, Math.min(200, Math.round((e.clientY - r.top) - dy)));
+          const c = store.get().controls.find(x => x.id === dragId);
+          if (c && (Math.abs(nx - c.x) > 2 || Math.abs(ny - c.y) > 2)) { moved = true; c.x = nx; c.y = ny; el.style.left = nx + 'px'; el.style.top = ny + 'px'; }
+        };
+        el.onpointerup = () => {
+          if (dragId !== el.dataset.csSel) return;
+          const id = dragId; dragId = null;
+          store.commit(s => {
+            s.selId = id;
+            if (!moved && el.dataset.csClick) {
+              const c = s.controls.find(x => x.id === id);
+              const lbl = s.controls.find(x => x.type === 'Label');
+              if (lbl && c) lbl.text = c.eventMsg || 'Tıklandı!';
+              s.statusText = c.id + '.' + (c.eventType || 'Click') + ' tetiklendi → "' + (c.eventMsg || 'Tıklandı!') + '"';
+            }
+          });
+          draw();
+        };
+      });
+
       host.querySelectorAll('[data-cs-add]').forEach(b => {
         b.onclick = () => {
           const t = b.dataset.csAdd;
-          const id = t.toLowerCase() + (controls.length + 1);
-          controls.push({ id, type: t, text: t === 'Button' ? 'Yeni Düğme' : t === 'CheckBox' ? 'Onaylıyorum' : 'Yeni ' + t, x: 18, y: 20, color: t === 'Button' ? '#059669' : '#0f172a', clickMsg: id + ' tıklandı!' });
-          selId = id; draw();
+          store.commit(s => {
+            const id = t.toLowerCase() + (s.controls.length + 1);
+            s.controls.push({ id, type: t, text: t === 'Button' ? 'Yeni Düğme' : t === 'CheckBox' ? 'Onaylıyorum' : 'Yeni ' + t, x: 18 + (s.controls.length % 3) * 24, y: 145, w: 145, h: 34, color: t === 'Button' ? '#059669' : '#0f172a', eventType: 'Click', eventMsg: id + ' tıklandı!' });
+            s.selId = id;
+          }); draw();
         };
       });
-      host.querySelectorAll('[data-cs-sel]').forEach(el => {
-        el.onclick = () => {
-          selId = el.dataset.csSel;
-          if (el.dataset.csClick) {
-            const c = controls.find(x => x.id === el.dataset.csClick);
-            const lbl = controls.find(x => x.type === 'Label');
-            if (lbl && c) lbl.text = c.clickMsg || 'Tıklandı!';
-            statusText = c.id + '.Click tetiklendi → "' + (c.clickMsg || 'Tıklandı!') + '"';
-          }
-          draw();
-        };
+      host.querySelector('#csPropSave')?.addEventListener('click', () => {
+        store.commit(s => {
+          const c = s.controls.find(x => x.id === sel.id);
+          if (!c) return;
+          c.text = host.querySelector('#csPropText').value;
+          c.w = +host.querySelector('#csPropW').value;
+          c.h = +host.querySelector('#csPropH').value;
+          c.eventType = host.querySelector('#csPropEv').value;
+          c.eventMsg = host.querySelector('#csPropMsg').value;
+        }); draw();
       });
-      const saveBtn = host.querySelector('#csPropSave');
-      if (saveBtn && sel) {
-        saveBtn.onclick = () => {
-          sel.text = host.querySelector('#csPropText')?.value || sel.text;
-          if (sel.type === 'Button') sel.clickMsg = host.querySelector('#csPropMsg')?.value || sel.clickMsg;
-          draw();
-        };
-      }
+      host.querySelector('#csPropDel')?.addEventListener('click', () => { store.commit(s => { s.controls = s.controls.filter(x => x.id !== sel.id); }); draw(); });
+      host.querySelector('#csExportCs').onclick = () => {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csCode], { type: 'text/plain;charset=utf-8' })); a.download = 'Form1.cs'; a.click();
+      };
     };
     draw();
   }
 
-  /* ==================== 2. AĞ TEKNOLOJİLERİ LABORATUVARI ==================== */
+  /* ==================== 2. DÜZENLENEBİLİR AĞ TEKNOLOJİLERİ LABORATUVARI ==================== */
   function ipToInt(ip) {
     const p = String(ip || '').trim().split('.').map(Number);
     if (p.length !== 4 || p.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return null;
@@ -115,60 +173,151 @@
 
   function renderNetworkLab(host) {
     if (!host) return;
-    let pc1Ip = '192.168.1.10', pc2Ip = '192.168.1.25', cidr = 24, routerOn = true, pingLog = [];
+    const store = mkStore('network-lab', {
+      cidr: 24,
+      srcId: 'pc1', dstId: 'pc2',
+      nodes: [
+        { id: 'pc1', kind: 'pc', name: 'PC-1', ip: '192.168.1.10', x: 70, y: 82, on: true },
+        { id: 'sw1', kind: 'switch', name: 'Switch-1', ip: '', x: 245, y: 82, on: true },
+        { id: 'r1', kind: 'router', name: 'Router-1', ip: '192.168.1.1', x: 405, y: 82, on: true },
+        { id: 'pc2', kind: 'pc', name: 'PC-2', ip: '192.168.1.25', x: 565, y: 82, on: true }
+      ],
+      links: [['pc1', 'sw1'], ['sw1', 'r1'], ['r1', 'pc2']]
+    });
+    let pingLog = [];
+
+    function findPath(nodes, links, fromId, toId) {
+      const adj = new Map();
+      nodes.forEach(n => adj.set(n.id, []));
+      links.forEach(([a, b]) => { if (adj.has(a) && adj.has(b)) { adj.get(a).push(b); adj.get(b).push(a); } });
+      const q = [[fromId]], seen = new Set([fromId]);
+      while (q.length) {
+        const path = q.shift(), last = path[path.length - 1];
+        if (last === toId) return path;
+        for (const nxt of adj.get(last) || []) {
+          const nd = nodes.find(x => x.id === nxt);
+          if (!seen.has(nxt) && nd && nd.on) { seen.add(nxt); q.push([...path, nxt]); }
+        }
+      }
+      return null;
+    }
 
     const draw = () => {
-      const s1 = analyzeSubnet(pc1Ip, cidr), s2 = analyzeSubnet(pc2Ip, cidr);
+      const st = store.get();
+      const src = st.nodes.find(n => n.id === st.srcId) || st.nodes[0];
+      const dst = st.nodes.find(n => n.id === st.dstId) || st.nodes[st.nodes.length - 1];
+      const s1 = analyzeSubnet(src?.ip, st.cidr), s2 = analyzeSubnet(dst?.ip, st.cidr);
       const sameNet = Boolean(s1 && s2 && s1.netInt === s2.netInt);
+      const pcs = st.nodes.filter(n => n.kind === 'pc');
+      const allOpts = st.nodes.map(n => '<option value="' + esc(n.id) + '">' + esc(n.name) + '</option>').join('');
+
       host.innerHTML =
         '<section class="panel" id="v40NetworkLab">' +
-          '<div class="section-head" style="margin-bottom:12px">' +
-            '<div><span class="section-kicker">Ağ Teknolojileri Laboratuvarı (v4.0 — Eğitim Simülasyonu)</span><h2 style="margin:2px 0 0">PC · Switch · Router Topolojisi, Alt Ağ Hesabı &amp; Ping Testi</h2></div>' +
+          '<div class="section-head" style="margin-bottom:10px">' +
+            '<div><span class="section-kicker">Ağ Teknolojileri Laboratuvarı (v4.1 — Düzenlenebilir Topoloji)</span><h2 style="margin:2px 0 0">Cihaz Ekle, Kablo Bağla, IP Yapılandır &amp; Ping İzle</h2></div>' +
+            '<div class="tools">' +
+              '<button type="button" class="secondary sm" data-net-add="pc">＋ PC Ekle</button>' +
+              '<button type="button" class="secondary sm" data-net-add="switch">＋ Switch</button>' +
+              '<button type="button" class="secondary sm" data-net-add="router">＋ Router</button>' +
+            '</div>' +
           '</div>' +
-          '<svg viewBox="0 0 640 165" style="width:100%;background:#0b1520;border-radius:14px;border:1px solid #263f4b;margin-bottom:12px" role="img" aria-label="Ağ topolojisi">' +
-            '<line x1="115" y1="82" x2="255" y2="82" stroke="#38bdf8" stroke-width="3"/>' +
-            '<line x1="335" y1="82" x2="405" y2="82" stroke="' + (routerOn ? '#10b981' : '#ef4444') + '" stroke-width="3" stroke-dasharray="' + (routerOn ? '' : '6 4') + '"/>' +
-            '<line x1="485" y1="82" x2="530" y2="82" stroke="#38bdf8" stroke-width="3"/>' +
-            '<rect x="20" y="48" width="95" height="68" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="67" y="76" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">💻 PC-1</text><text x="67" y="98" fill="#7dd3fc" font-size="10" text-anchor="middle">' + esc(pc1Ip) + '</text>' +
-            '<rect x="255" y="54" width="80" height="56" rx="8" fill="#1e3a5f" stroke="#60a5fa" stroke-width="2"/><text x="295" y="86" fill="#fff" font-size="11.5" font-weight="700" text-anchor="middle">🔀 Switch</text>' +
-            '<rect x="405" y="54" width="80" height="56" rx="28" fill="' + (routerOn ? '#064e3b' : '#450a0a') + '" stroke="' + (routerOn ? '#34d399' : '#f87171') + '" stroke-width="2"/><text x="445" y="86" fill="#fff" font-size="11.5" font-weight="700" text-anchor="middle">🌐 Router</text>' +
-            '<rect x="530" y="48" width="95" height="68" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/><text x="577" y="76" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">💻 PC-2</text><text x="577" y="98" fill="#7dd3fc" font-size="10" text-anchor="middle">' + esc(pc2Ip) + '</text>' +
+          store.renderBarHtml() +
+          '<svg viewBox="0 0 640 190" style="width:100%;background:#0b1520;border-radius:14px;border:1px solid #263f4b;margin-bottom:12px" role="img" aria-label="Düzenlenebilir ağ topolojisi">' +
+            st.links.map(([aId, bId]) => {
+              const a = st.nodes.find(n => n.id === aId), b = st.nodes.find(n => n.id === bId);
+              if (!a || !b) return '';
+              const live = a.on && b.on;
+              return '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + (live ? '#38bdf8' : '#ef4444') + '" stroke-width="3" stroke-dasharray="' + (live ? '' : '5 4') + '"/>';
+            }).join('') +
+            st.nodes.map(n => {
+              const fill = !n.on ? '#450a0a' : n.kind === 'router' ? '#064e3b' : n.kind === 'switch' ? '#1e3a5f' : '#1e293b';
+              const stroke = !n.on ? '#f87171' : n.kind === 'router' ? '#34d399' : '#38bdf8';
+              const ico = n.kind === 'router' ? '🌐' : n.kind === 'switch' ? '🔀' : '💻';
+              return '<g><rect x="' + (n.x - 45) + '" y="' + (n.y - 28) + '" width="90" height="56" rx="' + (n.kind === 'router' ? 28 : 10) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2"/>' +
+                '<text x="' + n.x + '" y="' + (n.y - 4) + '" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">' + ico + ' ' + esc(n.name) + '</text>' +
+                '<text x="' + n.x + '" y="' + (n.y + 15) + '" fill="#7dd3fc" font-size="9.5" text-anchor="middle">' + esc(n.ip || (n.on ? 'L2 Aktif' : 'Kapalı')) + '</text></g>';
+            }).join('') +
           '</svg>' +
           '<div class="ex-grid-2">' +
             '<div class="proj-batch-card">' +
-              '<strong>⚙ IP &amp; Alt Ağ Ayarları</strong>' +
-              '<div class="ex-form-group"><label for="netPc1">PC-1 IPv4</label><input id="netPc1" value="' + esc(pc1Ip) + '"></div>' +
-              '<div class="ex-form-group"><label for="netPc2">PC-2 IPv4</label><input id="netPc2" value="' + esc(pc2Ip) + '"></div>' +
-              '<div class="ex-form-group"><label for="netCidr">Alt Ağ Maskesi (CIDR)</label><select id="netCidr"><option value="24"' + (cidr === 24 ? ' selected' : '') + '>/24 (255.255.255.0 · 254 host)</option><option value="26"' + (cidr === 26 ? ' selected' : '') + '>/26 (255.255.255.192 · 62 host)</option><option value="16"' + (cidr === 16 ? ' selected' : '') + '>/16 (255.255.0.0 · 65534 host)</option></select></div>' +
+              '<strong>🔌 Kablo Bağla &amp; IP Yapılandır (' + st.nodes.length + ' cihaz · ' + st.links.length + ' kablo)</strong>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+                '<select id="netCabA" style="padding:5px;border-radius:8px;border:1px solid var(--line)">' + allOpts + '</select>' +
+                '<span>↔</span>' +
+                '<select id="netCabB" style="padding:5px;border-radius:8px;border:1px solid var(--line)">' + allOpts + '</select>' +
+                '<button type="button" class="secondary sm" id="netLinkBtn">＋ Bağla / Kopar</button>' +
+              '</div>' +
+              '<div class="ex-grid-2">' +
+                '<div class="ex-form-group"><label for="netPc1">Kaynak PC (' + esc(src?.name || '') + ') IPv4</label><input id="netPc1" value="' + esc(src?.ip || '') + '"></div>' +
+                '<div class="ex-form-group"><label for="netPc2">Hedef PC (' + esc(dst?.name || '') + ') IPv4</label><input id="netPc2" value="' + esc(dst?.ip || '') + '"></div>' +
+              '</div>' +
+              '<div class="ex-form-group"><label for="netCidr">Alt Ağ Maskesi (CIDR)</label><select id="netCidr"><option value="24"' + (st.cidr === 24 ? ' selected' : '') + '>/24 (255.255.255.0 · 254 host)</option><option value="26"' + (st.cidr === 26 ? ' selected' : '') + '>/26 (255.255.255.192 · 62 host)</option><option value="16"' + (st.cidr === 16 ? ' selected' : '') + '>/16 (255.255.0.0 · 65534 host)</option></select></div>' +
               '<div class="tools">' +
-                '<button type="button" class="primary sm" id="netPingBtn">📡 PC-1 → PC-2 Ping Gönder</button>' +
-                '<button type="button" class="secondary sm" id="netRouterBtn">' + (routerOn ? '🟢 Router Açık' : '🔴 Router Kapalı') + '</button>' +
+                '<button type="button" class="primary sm" id="netPingBtn">📡 Ping Gönder</button>' +
+                '<button type="button" class="secondary sm" id="netRouterBtn">' + (st.nodes.some(n => n.kind === 'router' && n.on) ? '🟢 Router Açık' : '🔴 Router Kapalı') + '</button>' +
               '</div>' +
             '</div>' +
             '<div class="proj-batch-card">' +
-              '<strong>📊 Alt Ağ Çözümleme &amp; Ping Konsolu</strong>' +
-              (s1 ? '<div style="font-size:12.5px">PC-1 Ağı: <code>' + s1.network + '/' + s1.cidr + '</code> · Maske: <code>' + s1.mask + '</code> · Host: <b>' + s1.hosts + '</b> · Yayın: <code>' + s1.broadcast + '</code></div>' : '<div style="color:#dc2626">Geçersiz PC-1 IPv4 adresi</div>') +
-              '<div style="font-size:12.5px">Aynı Alt Ağda mı?: <strong>' + (sameNet ? '✓ EVET (Doğrudan L2 Switch)' : '✗ HAYIR (L3 Router Gerekli)') + '</strong></div>' +
-              '<pre id="netPingOut" class="ex-code-box" style="margin:0;min-height:92px;font-size:11.5px">' + esc(pingLog.length ? pingLog.join('\n') : 'Ping göndermek için "PC-1 → PC-2 Ping Gönder" düğmesine tıkla.') + '</pre>' +
+              '<strong>📊 Alt Ağ Çözümleme &amp; Ping İzleme</strong>' +
+              (s1 ? '<div style="font-size:12px">Ağ: <code>' + s1.network + '/' + s1.cidr + '</code> · Maske: <code>' + s1.mask + '</code> · Host: <b>' + s1.hosts + '</b> · Yayın: <code>' + s1.broadcast + '</code></div>' : '<div style="color:#dc2626">Geçersiz IPv4</div>') +
+              '<div style="font-size:12px">Aynı Alt Ağ mı?: <strong>' + (sameNet ? '✓ EVET (L2 Switch)' : '✗ HAYIR (L3 Router Gerekli)') + '</strong> · PC Sayısı: <b>' + pcs.length + '</b></div>' +
+              '<pre id="netPingOut" class="ex-code-box" style="margin:0;min-height:95px;font-size:11.5px">' + esc(pingLog.length ? pingLog.join('\n') : 'Ping göndermek için "Ping Gönder" düğmesine tıkla.') + '</pre>' +
             '</div>' +
           '</div>' +
         '</section>';
 
-      host.querySelector('#netPc1').onchange = e => { pc1Ip = e.target.value.trim(); draw(); };
-      host.querySelector('#netPc2').onchange = e => { pc2Ip = e.target.value.trim(); draw(); };
-      host.querySelector('#netCidr').onchange = e => { cidr = Number(e.target.value); draw(); };
-      host.querySelector('#netRouterBtn').onclick = () => { routerOn = !routerOn; draw(); };
+      store.bindBar(host, draw);
+      if (st.nodes.length > 1) host.querySelector('#netCabB').value = st.nodes[st.nodes.length - 1].id;
+      host.querySelectorAll('[data-net-add]').forEach(b => b.onclick = () => {
+        const k = b.dataset.netAdd;
+        store.commit(s => {
+          const idx = s.nodes.length + 1;
+          const id = k + idx;
+          const name = (k === 'pc' ? 'PC-' : k === 'switch' ? 'Switch-' : 'Router-') + idx;
+          const x = Math.min(580, 90 + ((idx - 1) % 4) * 145), y = idx <= 4 ? 82 : 148;
+          s.nodes.push({ id, kind: k, name, ip: k === 'pc' ? ('192.168.1.' + (30 + idx)) : k === 'router' ? ('10.0.' + idx + '.1') : '', x, y, on: true });
+          const sw = s.nodes.find(x => x.kind === 'switch') || s.nodes[0];
+          if (sw) s.links.push([sw.id, id]);
+        }); draw();
+      });
+      host.querySelector('#netLinkBtn').onclick = () => {
+        const a = host.querySelector('#netCabA').value, b = host.querySelector('#netCabB').value;
+        if (!a || !b || a === b) return;
+        store.commit(s => {
+          const idx = s.links.findIndex(([x, y]) => (x === a && y === b) || (x === b && y === a));
+          if (idx >= 0) s.links.splice(idx, 1); else s.links.push([a, b]);
+        }); draw();
+      };
+      host.querySelector('#netPc1').onchange = e => { store.commit(s => { const n = s.nodes.find(x => x.id === s.srcId); if (n) n.ip = e.target.value.trim(); }); draw(); };
+      host.querySelector('#netPc2').onchange = e => { store.commit(s => { const n = s.nodes.find(x => x.id === s.dstId); if (n) n.ip = e.target.value.trim(); }); draw(); };
+      host.querySelector('#netCidr').onchange = e => { store.commit(s => { s.cidr = Number(e.target.value); }); draw(); };
+      host.querySelector('#netRouterBtn').onclick = () => {
+        store.commit(s => { const anyOn = s.nodes.some(n => n.kind === 'router' && n.on); s.nodes.forEach(n => { if (n.kind === 'router') n.on = !anyOn; }); });
+        draw();
+      };
       host.querySelector('#netPingBtn').onclick = () => {
-        pc1Ip = host.querySelector('#netPc1').value.trim();
-        pc2Ip = host.querySelector('#netPc2').value.trim();
-        const a = analyzeSubnet(pc1Ip, cidr), b = analyzeSubnet(pc2Ip, cidr);
-        if (!a || !b) { pingLog = ['❌ Hata: Geçerli IPv4 adresi girin (ör. 192.168.1.10).']; draw(); return; }
-        if (a.netInt === b.netInt) {
-          pingLog = ['PING ' + pc2Ip + ' (32 bayt):', '1) ARP: ' + pc2Ip + ' MAC adresi Switch üzerinden bulundu.', '2) ICMP Reply from ' + pc2Ip + ': time=1ms TTL=64 (Aynı alt ağ ✓)'];
-        } else if (routerOn) {
-          pingLog = ['PING ' + pc2Ip + ' (farklı alt ağ):', '1) PC-1 → Varsayılan Ağ Geçidi (Router)', '2) Router yönlendirme tablosu → ' + b.network + '/' + b.cidr, '3) ICMP Reply from ' + pc2Ip + ': time=3ms TTL=63 (Router üzerinden ulaşıldı ✓)'];
+        store.commit(s => {
+          const n1 = s.nodes.find(x => x.id === s.srcId), n2 = s.nodes.find(x => x.id === s.dstId);
+          if (n1) n1.ip = host.querySelector('#netPc1').value.trim();
+          if (n2) n2.ip = host.querySelector('#netPc2').value.trim();
+        });
+        const cur = store.get();
+        const n1 = cur.nodes.find(x => x.id === cur.srcId), n2 = cur.nodes.find(x => x.id === cur.dstId);
+        const a = analyzeSubnet(n1?.ip, cur.cidr), b = analyzeSubnet(n2?.ip, cur.cidr);
+        if (!a || !b) { pingLog = ['❌ Hata: Geçerli IPv4 adresi girin.']; draw(); return; }
+        const path = findPath(cur.nodes, cur.links, n1.id, n2.id);
+        if (!path) {
+          pingLog = ['PING ' + n2.ip + ':', '❌ Destination Host Unreachable — Aktif kablo veya açık cihaz yolu bulunamadı!'];
         } else {
-          pingLog = ['PING ' + pc2Ip + ' (farklı alt ağ):', '❌ Destination Host Unreachable — Farklı alt ağlar arası iletişim için Router açık olmalıdır!'];
+          const hopNames = path.map(id => cur.nodes.find(x => x.id === id)?.name || id).join(' → ');
+          const hasRouter = path.some(id => cur.nodes.find(x => x.id === id)?.kind === 'router');
+          if (a.netInt === b.netInt) {
+            pingLog = ['PING ' + n2.ip + ' (Yol: ' + hopNames + '):', 'ICMP Reply from ' + n2.ip + ': time=1ms TTL=64 (Aynı alt ağ ✓)'];
+          } else if (hasRouter) {
+            pingLog = ['PING ' + n2.ip + ' (Yol: ' + hopNames + '):', 'ICMP Reply from ' + n2.ip + ': time=3ms TTL=63 (Router üzerinden ulaşıldı ✓)'];
+          } else {
+            pingLog = ['PING ' + n2.ip + ':', '❌ Destination Host Unreachable — Farklı alt ağlar arası iletişim için yol üzerinde açık bir Router gereklidir!'];
+          }
         }
         draw();
       };
@@ -176,23 +325,47 @@
     draw();
   }
 
-  /* ==================== 3. OKUL ÖNCESİ & İLKOKUL GÖRSEL BLOK KODLAMA OYUNU ==================== */
+  /* ==================== 3. OKUL ÖNCESİ & İLKOKUL GÖRSEL BLOK KODLAMA OYUNU (5 SEVİYE, KALICI XP, SÜRÜKLE-BIRAK) ==================== */
+  function syncBlockXpToCatalog(levelIdx) {
+    try {
+      const mainKey = 'littlecode-v2';
+      const raw = JSON.parse(localStorage.getItem(mainKey) || '{}') || {};
+      raw.done = raw.done || {};
+      const dk = 'block-game-lv-' + levelIdx;
+      const already = Boolean(raw.done[dk]);
+      if (!already) {
+        raw.done[dk] = true;
+        raw.bonusXp = (Number(raw.bonusXp) || 0) + 15;
+        localStorage.setItem(mainKey, JSON.stringify(raw));
+        const xpEl = document.getElementById('xp');
+        if (xpEl) xpEl.textContent = String((Number(xpEl.textContent) || 0) + 15);
+      }
+      return !already;
+    } catch { return false; }
+  }
+
   function renderBlockCodingGame(host) {
     if (!host) return;
     const LEVELS = [
-      { name: 'Seviye 1: Yıldızı Topla', size: 4, start: [0, 2, 0], goal: [3, 2], walls: [[1, 1], [2, 1]] },
-      { name: 'Seviye 2: Köşeyi Dön', size: 4, start: [0, 3, 0], goal: [2, 1], walls: [[1, 2], [2, 2]] },
-      { name: 'Seviye 3: Bahçe Labirenti', size: 5, start: [0, 4, 0], goal: [4, 2], walls: [[1, 4], [2, 3], [3, 3]] }
+      { name: 'Seviye 1 (4–6 Yaş): Yıldız Yolu', size: 4, start: [0, 2, 0], goal: [3, 2], walls: [[1, 1], [2, 1]] },
+      { name: 'Seviye 2 (5–7 Yaş): Köşeyi Dön', size: 4, start: [0, 3, 0], goal: [2, 1], walls: [[1, 2], [2, 2]] },
+      { name: 'Seviye 3 (6–8 Yaş): Köprüden Geç', size: 4, start: [0, 0, 0], goal: [3, 3], walls: [[1, 0], [1, 1], [2, 2]] },
+      { name: 'Seviye 4 (7–9 Yaş): Tekrarla Kısayol', size: 5, start: [0, 2, 0], goal: [4, 2], walls: [[2, 1], [2, 3]] },
+      { name: 'Seviye 5 (8–10 Yaş): Büyük Bahçe', size: 5, start: [0, 4, 0], goal: [4, 1], walls: [[1, 4], [2, 3], [3, 3], [1, 1]] }
     ];
-    let lvIdx = 0, prog = [], msg = 'Bloklara tıklayarak robotu ⭐ yıldıza ulaştır!';
-    let rx = LEVELS[0].start[0], ry = LEVELS[0].start[1], rdir = LEVELS[0].start[2], won = false;
+    const store = mkStore('block-coding-game', { lvIdx: 0, prog: [], completed: [] });
+    let msg = 'Blokları sürükle veya tıkla, robotu ⭐ yıldıza ulaştır!';
+    let rx = 0, ry = 2, rdir = 0, won = false;
     const DIRS = [[1, 0, '➡'], [0, 1, '⬇'], [-1, 0, '⬅'], [0, -1, '⬆']];
+    const LABELS = { F: '⬆ İleri', L: '↩ Sol', R: '↪ Sağ', F2: '🔁 2x İleri' };
 
-    const resetPos = () => { const L = LEVELS[lvIdx]; rx = L.start[0]; ry = L.start[1]; rdir = L.start[2]; won = false; };
+    const resetPos = () => { const L = LEVELS[store.get().lvIdx]; rx = L.start[0]; ry = L.start[1]; rdir = L.start[2]; won = false; };
+    resetPos();
 
     const draw = () => {
-      const L = LEVELS[lvIdx];
-      let gridHtml = '<div style="display:grid;grid-template-columns:repeat(' + L.size + ',52px);gap:6px;justify-content:center;padding:12px;background:#f0fdf4;border-radius:16px;border:2px solid #86efac">';
+      const st = store.get();
+      const L = LEVELS[st.lvIdx];
+      let gridHtml = '<div style="display:grid;grid-template-columns:repeat(' + L.size + ',50px);gap:6px;justify-content:center;padding:12px;background:#f0fdf4;border-radius:16px;border:2px solid #86efac">';
       for (let y = 0; y < L.size; y++) {
         for (let x = 0; x < L.size; x++) {
           const isWall = L.walls.some(w => w[0] === x && w[1] === y);
@@ -200,7 +373,7 @@
           const isBot = rx === x && ry === y;
           const bg = isWall ? '#cbd5e1' : isGoal ? '#fef08a' : '#ffffff';
           const ico = isBot ? '🤖' + DIRS[rdir][2] : isGoal ? '⭐' : isWall ? '🧱' : '';
-          gridHtml += '<div style="width:52px;height:52px;border-radius:12px;background:' + bg + ';border:2px solid #bbf7d0;display:grid;place-items:center;font-size:20px">' + ico + '</div>';
+          gridHtml += '<div style="width:50px;height:50px;border-radius:12px;background:' + bg + ';border:2px solid #bbf7d0;display:grid;place-items:center;font-size:19px">' + ico + '</div>';
         }
       }
       gridHtml += '</div>';
@@ -208,38 +381,57 @@
       host.innerHTML =
         '<section class="panel" id="v40BlockGame" style="margin-top:18px">' +
           '<div class="section-head" style="margin-bottom:10px">' +
-            '<div><span class="section-kicker">Okul Öncesi &amp; İlkokul Görsel Blok Kodlama Oyunu (v4.0)</span><h2 style="margin:2px 0 0">🤖 ' + esc(L.name) + '</h2></div>' +
-            '<div class="tools">' + LEVELS.map((x, i) => '<button type="button" class="' + (i === lvIdx ? 'primary' : 'secondary') + ' sm" data-bg-lv="' + i + '">Seviye ' + (i + 1) + '</button>').join('') + '</div>' +
+            '<div><span class="section-kicker">Okul Öncesi &amp; İlkokul Görsel Blok Kodlama Oyunu (v4.1 — Kalıcı XP &amp; 5 Seviye)</span><h2 style="margin:2px 0 0">🤖 ' + esc(L.name) + ' <small class="muted">(' + st.completed.length + '/' + LEVELS.length + ' tamamlandı)</small></h2></div>' +
+            '<div class="tools">' + LEVELS.map((x, i) => '<button type="button" class="' + (i === st.lvIdx ? 'primary' : 'secondary') + ' sm" data-bg-lv="' + i + '">' + (st.completed.includes(i) ? '★ ' : '') + 'S' + (i + 1) + '</button>').join('') + '</div>' +
           '</div>' +
+          store.renderBarHtml() +
           '<div class="v33-anim-grid">' +
             gridHtml +
             '<div class="v33-anim-vis">' +
-              '<div class="tools">' +
-                '<button type="button" class="primary sm" data-bg-add="F">⬆ İleri Git</button>' +
-                '<button type="button" class="secondary sm" data-bg-add="L">↩ Sola Dön</button>' +
-                '<button type="button" class="secondary sm" data-bg-add="R">↪ Sağa Dön</button>' +
-                '<button type="button" class="secondary sm" data-bg-add="F2">🔁 2x İleri</button>' +
+              '<div class="tools" aria-label="Blok paleti">' +
+                Object.entries(LABELS).map(([k, lbl]) => '<button type="button" draggable="true" class="' + (k === 'F' ? 'primary' : 'secondary') + ' sm" style="min-height:44px;font-size:14px" data-bg-add="' + k + '">' + lbl + '</button>').join('') +
               '</div>' +
-              '<div class="proj-batch-card" style="min-height:60px"><strong>🧩 Kod Blokların (' + prog.length + ')</strong>' +
+              '<div id="bgDropZone" class="proj-batch-card" style="min-height:74px;border:2px dashed var(--accent)"><strong>🧩 Program Alanı — Sürükle-Bırak veya Tıkla (' + st.prog.length + '/16)</strong>' +
                 '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-                  (prog.length ? prog.map((b, i) => '<span class="proj-status-pill ok">' + (i + 1) + '. ' + ({ F: '⬆ İleri', L: '↩ Sol', R: '↪ Sağ', F2: '🔁 2x İleri' }[b]) + '</span>').join('') : '<small class="muted">Henüz blok eklenmedi.</small>') +
+                  (st.prog.length ? st.prog.map((b, i) =>
+                    '<span style="display:inline-flex;align-items:center;gap:3px;padding:4px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:12.5px">' +
+                      (i + 1) + '. ' + LABELS[b] +
+                      '<button type="button" data-bg-mv="' + i + ':-1" aria-label="Sola taşı" style="border:0;background:transparent;cursor:pointer;font-weight:800"' + (i === 0 ? ' disabled' : '') + '>◀</button>' +
+                      '<button type="button" data-bg-mv="' + i + ':1" aria-label="Sağa taşı" style="border:0;background:transparent;cursor:pointer;font-weight:800"' + (i === st.prog.length - 1 ? ' disabled' : '') + '>▶</button>' +
+                      '<button type="button" data-bg-rm="' + i + '" aria-label="Kaldır" style="border:0;background:transparent;cursor:pointer;font-weight:800">✕</button>' +
+                    '</span>'
+                  ).join('') : '<small class="muted">Yukarıdaki blokları buraya sürükle veya tıkla.</small>') +
                 '</div>' +
               '</div>' +
               '<div class="tools">' +
-                '<button type="button" class="primary sm" id="bgRunBtn">▶ Robotu Çalıştır</button>' +
-                '<button type="button" class="secondary sm" id="bgClearBtn">↺ Blokları Temizle</button>' +
+                '<button type="button" class="primary sm" style="min-height:44px" id="bgRunBtn">▶ Robotu Çalıştır</button>' +
+                '<button type="button" class="secondary sm" style="min-height:44px" id="bgClearBtn">↺ Blokları Temizle</button>' +
               '</div>' +
               '<div id="bgMsg" style="font-weight:800;font-size:14px;color:' + (won ? '#059669' : 'var(--ink)') + '">' + esc(msg) + '</div>' +
             '</div>' +
           '</div>' +
         '</section>';
 
-      host.querySelectorAll('[data-bg-lv]').forEach(b => b.onclick = () => { lvIdx = +b.dataset.bgLv; prog = []; resetPos(); msg = 'Yeni seviye hazır!'; draw(); });
-      host.querySelectorAll('[data-bg-add]').forEach(b => b.onclick = () => { if (prog.length < 16) { prog.push(b.dataset.bgAdd); draw(); } });
-      host.querySelector('#bgClearBtn').onclick = () => { prog = []; resetPos(); msg = 'Bloklar temizlendi.'; draw(); };
+      store.bindBar(host, () => { resetPos(); draw(); });
+      const addBlock = cmd => { store.commit(s => { if (s.prog.length < 16) s.prog.push(cmd); }); draw(); };
+      host.querySelectorAll('[data-bg-lv]').forEach(b => b.onclick = () => { store.commit(s => { s.lvIdx = +b.dataset.bgLv; s.prog = []; }); resetPos(); msg = 'Yeni seviye hazır!'; draw(); });
+      host.querySelectorAll('[data-bg-add]').forEach(b => {
+        b.onclick = () => addBlock(b.dataset.bgAdd);
+        b.ondragstart = e => e.dataTransfer?.setData('text/plain', b.dataset.bgAdd);
+      });
+      const dz = host.querySelector('#bgDropZone');
+      dz.ondragover = e => e.preventDefault();
+      dz.ondrop = e => { e.preventDefault(); const cmd = e.dataTransfer?.getData('text/plain'); if (LABELS[cmd]) addBlock(cmd); };
+      host.querySelectorAll('[data-bg-rm]').forEach(b => b.onclick = () => { store.commit(s => { s.prog.splice(+b.dataset.bgRm, 1); }); draw(); });
+      host.querySelectorAll('[data-bg-mv]').forEach(b => b.onclick = () => {
+        const [i, d] = b.dataset.bgMv.split(':').map(Number);
+        store.commit(s => { const j = i + d; if (j >= 0 && j < s.prog.length) [s.prog[i], s.prog[j]] = [s.prog[j], s.prog[i]]; }); draw();
+      });
+      host.querySelector('#bgClearBtn').onclick = () => { store.commit(s => { s.prog = []; }); resetPos(); msg = 'Bloklar temizlendi.'; draw(); };
       host.querySelector('#bgRunBtn').onclick = () => {
         resetPos();
-        const expanded = prog.flatMap(b => b === 'F2' ? ['F', 'F'] : [b]);
+        const cur = store.get();
+        const expanded = cur.prog.flatMap(b => b === 'F2' ? ['F', 'F'] : [b]);
         let hitWall = false;
         for (const cmd of expanded) {
           if (cmd === 'L') rdir = (rdir + 3) % 4;
@@ -251,12 +443,18 @@
           }
         }
         won = rx === L.goal[0] && ry === L.goal[1];
-        msg = won ? '🎉 Harika! Robot yıldıza ulaştı! +15 XP' : hitWall ? '🧱 Robot engele veya kenara çarptı, yönünü kontrol et!' : 'Henüz yıldıza ulaşmadın, birkaç blok daha ekle!';
+        if (won) {
+          const newlyAwarded = syncBlockXpToCatalog(cur.lvIdx);
+          if (!cur.completed.includes(cur.lvIdx)) store.commit(s => { if (!s.completed.includes(s.lvIdx)) s.completed.push(s.lvIdx); });
+          msg = newlyAwarded ? '🎉 Harika! Robot yıldıza ulaştı! +15 XP hesabına eklendi!' : '🎉 Harika! Bu seviyeyi tekrar başarıyla tamamladın!';
+        } else {
+          msg = hitWall ? '🧱 Robot engele veya kenara çarptı, yönünü kontrol et!' : 'Henüz yıldıza ulaşmadın, birkaç blok daha ekle!';
+        }
         draw();
       };
     };
     draw();
   }
 
-  window.LCV40Labs = { renderCSharpDesigner, renderNetworkLab, renderBlockCodingGame, analyzeSubnet };
+  window.LCV40Labs = { renderCSharpDesigner, renderNetworkLab, renderBlockCodingGame, analyzeSubnet, syncBlockXpToCatalog };
 })();

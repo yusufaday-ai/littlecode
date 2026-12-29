@@ -58,8 +58,8 @@ function updateAuthUI() {
   if (typeof nav === 'function') nav();
 }
 
-// Çıkışta bu tarayıcıdaki ilerlemeyi temizle: ortak sınıf bilgisayarında bir sonraki öğrenci
-// giriş yaptığında önceki öğrencinin ilerlemesi onun hesabına aktarılmasın. (Veriler bulutta durur.)
+// Çıkışta bu tarayıcıdaki tüm öğrenci ilerlemesini ve stüdyo taslaklarını temizle:
+// ortak okul bilgisayarında bir sonraki öğrenci giriş yaptığında önceki öğrencinin verisi karışmasın.
 function clearLocalProgress() {
   saved.done = {};
   saved.drafts = {};
@@ -67,7 +67,23 @@ function clearLocalProgress() {
   saved.badges = {};
   saved.days = [];
   saved.last = null;
+  saved.bonusXp = 0;
+  saved.projBatchApprovals = {};
+  saved.favorites = [];
   save();
+  try {
+    const exactKeys = [
+      'littlecode-studio-v3', 'littlecode-circuitlab-v1', 'littlecode_circuitlab_v1',
+      'circuitlab_progress_v2', 'littlecode-kademeler-v1', 'littlecode-exams-v3', 'littlecode-teacher-v33'
+    ];
+    exactKeys.forEach(k => localStorage.removeItem(k));
+    const toDrop = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith('littlecode-studio-v41::') || k.startsWith('littlecode-studio-saved-v41::'))) toDrop.push(k);
+    }
+    toDrop.forEach(k => localStorage.removeItem(k));
+  } catch {}
 }
 
 // Modal Yönetimi

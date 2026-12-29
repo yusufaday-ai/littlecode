@@ -173,6 +173,17 @@
             '</div>' +
           '</div>' +
         '</div>' +
+
+        '<div class="proj-batch-card" style="margin-top:14px" id="v41PilotChecklist">' +
+          '<strong>🏫 Gerçek Okul 40 Dakikalık Öğretmen Pilot Test Senaryosu (v4.1)</strong>' +
+          '<div style="display:grid;gap:6px;font-size:13px">' +
+            '<label><input type="checkbox"> 1. Akıllı tahta modu ve MEB hattında erişim / çevrimdışı SW kontrolü (5 dk)</label>' +
+            '<label><input type="checkbox"> 2. Code Studio 3.0 IntelliSense + Hatalarıma Özel Alıştırma denemesi (10 dk)</label>' +
+            '<label><input type="checkbox"> 3. Circuit Lab 4.1 (R1/LED1, 3 kademeli multimetre, SVG şema) uygulaması (10 dk)</label>' +
+            '<label><input type="checkbox"> 4. C#/Mobil sürükle-bırak + Ağ Lab kablo/ping + Blok oyunu XP testi (10 dk)</label>' +
+            '<label><input type="checkbox"> 5. Öğrenci portfolyosu inceleme, geri bildirim gönderme ve CSV rapor indirme (5 dk)</label>' +
+          '</div>' +
+        '</div>' +
       '</section>';
 
     host.querySelector('#tAddAsgBtn').onclick = () => {

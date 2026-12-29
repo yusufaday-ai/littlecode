@@ -1443,7 +1443,7 @@ self.onmessage = function (e) {
       const writes = [...code.matchAll(/digitalWrite\(\s*(\w+)\s*,\s*(HIGH|LOW)\s*\)/g)].map(m => 'GPIO ' + m[1] + ' -> ' + m[2]);
       const msg = '[Eğitim Simülasyonu — Gerçek Donanım Derleyicisi Değil]\n' +
         (writes.length ? 'Pin İşlemleri: ' + writes.join(', ') + '\n' : '') +
-        (logs.length ? 'Seri Monitör:\n' + logs.join('\n') : 'Seri çıktı yok. Tam devre simülasyonu için Circuit Lab 4.0 sayfasını kullan.');
+        (logs.length ? 'Seri Monitör:\n' + logs.join('\n') : 'Seri çıktı yok. Tam devre simülasyonu için Circuit Lab 4.1 sayfasını kullan.');
       showConsole(msg, false);
       return { ok: true, out: msg };
     }
