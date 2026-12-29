@@ -301,6 +301,8 @@ function currentPath() {
   if (view === 'studios') return '#/studyolar';
   if (view === 'animations') return '#/animasyonlar';
   if (view === 'algoritma') return '#/algoritma';
+  if (view === 'aglab') return '#/ag-lab';
+  if (view === 'blok') return '#/blok-kodlama';
   if (view === 'overview') return '#/ilerleme';
   if (view === 'teacher') return '#/ogretmen';
   if (view === 'account') return '#/hesap';
@@ -334,6 +336,8 @@ function openFromHash() {
     } else if (parts[0] === 'studyolar') { studiosView(); }
     else if (parts[0] === 'animasyonlar') { animationsView(parts[1]); }
     else if (parts[0] === 'algoritma') { algoritmaView(); }
+    else if (parts[0] === 'ag-lab') { networkLabView(); }
+    else if (parts[0] === 'blok-kodlama') { blockCodingView(); }
     else if (parts[0] === 'ilerleme') { overview(false); }
     else if (parts[0] === 'ogretmen') { overview(true); }
     else if (parts[0] === 'hesap') {
@@ -1294,6 +1298,22 @@ function algoritmaView() {
     '<div id="v34AlgoAnimHost" style="margin-top:18px"></div>';
   if (window.LCV34Studios) window.LCV34Studios.renderAlgoFlowchart($('v34AlgoPageHost'));
   if (window.LCAnimations) window.LCAnimations.renderStudio($('v34AlgoAnimHost'), 'algorithms');
+}
+
+function networkLabView() {
+  job++; clearInterval(blink); view = 'aglab'; nav(); closeMenu();
+  $('crumb').textContent = 'LittleCode / Ağ Teknolojileri Laboratuvarı';
+  document.title = 'Ağ Teknolojileri Laboratuvarı — LittleCode';
+  $('content').innerHTML = '<div id="v40NetPageHost"></div>';
+  if (window.LCV40Labs) window.LCV40Labs.renderNetworkLab($('v40NetPageHost'));
+}
+
+function blockCodingView() {
+  job++; clearInterval(blink); view = 'blok'; nav(); closeMenu();
+  $('crumb').textContent = 'LittleCode / Görsel Blok Kodlama Oyunu';
+  document.title = 'Görsel Blok Kodlama Oyunu — LittleCode';
+  $('content').innerHTML = '<div id="v40BlockPageHost"></div>';
+  if (window.LCV40Labs) window.LCV40Labs.renderBlockCodingGame($('v40BlockPageHost'));
 }
 
 function proCard(key) {

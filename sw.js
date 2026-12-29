@@ -4,7 +4,7 @@
  *   KESİNLİKLE önbelleğe alınmaz (network-only).
  * - Yalnızca aynı kökenli (same-origin) kamuya açık statik uygulama dosyaları sürümlü önbellekte tutulur.
  */
-const CACHE_NAME = 'littlecode-static-v3.4';
+const CACHE_NAME = 'littlecode-static-v4.0';
 
 const STATIC_SHELL = [
   './',
@@ -21,10 +21,13 @@ const STATIC_SHELL = [
   './projeler-grup4.js?v=3.4',
   './projeler-grup5.js?v=3.4',
   './interaktif-animasyonlar.js?v=3.4',
-  './v34-studios.js?v=3.4',
+  './v34-studios.js?v=4.0',
+  './v40-labs.js?v=4.0',
   './v33-panels.js?v=3.4',
+  './code-assist.js?v=4.0',
+  './app.js?v=4.0',
   './sinav-supabase-client.js?v=3.4',
-  './circuit-lab/v4-tools.js?v=3.4',
+  './circuit-lab/v4-tools.js?v=4.0',
   './auth-admin.js?v=3.3',
   './code-assist.js?v=3.3',
   './littlecode-live-adapter.js?v=3.3',

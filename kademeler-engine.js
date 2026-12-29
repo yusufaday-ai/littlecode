@@ -269,6 +269,8 @@
           '</section>';
         }).join('') +
 
+        ((tier.id === 'okul-oncesi' || tier.id === 'ilkokul') ? '<div id="kBlockGameHost"></div>' : '') +
+
         '<details class="k-notes">' +
           '<summary><span>👩‍🏫 Öğretmen ve veli için uygulama önerileri</span><span aria-hidden="true">▾</span></summary>' +
           '<div class="k-notes-body"><ul>' + tier.guide.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
@@ -288,6 +290,8 @@
     document.querySelectorAll('[data-kgrp]').forEach(b => {
       b.onclick = () => renderTierHub(tier, b.dataset.kgrp);
     });
+    const bgHost = document.getElementById('kBlockGameHost');
+    if (bgHost && window.LCV40Labs) window.LCV40Labs.renderBlockCodingGame(bgHost);
   }
 
   // ==================== 3. ETKİNLİK ÇALIŞMA EKRANI (#/<tier>/<slug>) ====================

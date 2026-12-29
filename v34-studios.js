@@ -321,6 +321,8 @@
     else if (modId === 'drawing') renderCadStudio(host);
     else if (modId === 'photoshop') renderGraphicStudio(host);
     else if (modId === 'mobile') renderMobileDesigner(host);
+    else if (modId === 'csharp' && window.LCV40Labs) window.LCV40Labs.renderCSharpDesigner(host);
+    else if (modId === 'esp' && window.LCV40Labs) window.LCV40Labs.renderNetworkLab(host);
     else if (modId === 'python' || modId === 'js') renderAlgoFlowchart(host);
   }
 
