@@ -123,7 +123,7 @@ function drawPart(g,t,p={},state={},mini=false){
    text(g,'ARDUINO',170,55,17,'#f0fcff','center',true);text(g,'UNO R3',170,77,21,'#f0fcff','center',true);text(g,'DIGITAL  ·  PWM ~',170,40,8.5,'#d0f2ec','center',true);text(g,'POWER',94,164,8,'#d0f2ec','center',true);text(g,'ANALOG IN',226,164,8,'#d0f2ec','center',true);
    rr(g,235,49,21,21,3,'#b1c2c2','#dce7e4');circle(g,245.5,59.5,6,'#a23932','#e0b2a3');text(g,'RESET',245,77,7,'#d0f2ec','center',true);
    for(const [x,label,on,col] of [[133,'ON',state.power,'#74edb1'],[154,'L',active,'#ffc74d'],[175,'TX',0,'#f3b757'],[196,'RX',0,'#f3b757']]){if(on){g.shadowColor=col;g.shadowBlur=12}rr(g,x,93,8,5,1,on?col:'#33564d');g.shadowBlur=0;text(g,label,x+4,88,7,'#e7f4e7','center',true)}
- }else if(t==='bread'){rr(g,0,0,w,h,7,grad(g,0,0,h,'#e9ece9','#bbc5c6'),'#a9b9b8');rr(g,5,84,w-10,24,4,'#c5cecb','#a9b2b0');line(g,16,5,w-16,5,'#d45052',2);line(g,16,h-6,w-16,h-6,'#4a8abd',2);for(const q of d.pins){rr(g,q.x-3,q.y-3,6,6,1,'#45505a','#f4f6f5')}for(let i=0;i<12;i++)text(g,i+1,30+i*24,93,8,'#65706f');text(g,'+',10,12,9,'#b54547');text(g,'−',10,174,9,'#4b739a');
+ }else if(t==='bread'||t==='breadLarge'){const cols=t==='breadLarge'?30:12,x0=t==='breadLarge'?26:30,dx=t==='breadLarge'?18:24;rr(g,0,0,w,h,7,grad(g,0,0,h,'#e9ece9','#bbc5c6'),'#a9b9b8');rr(g,5,84,w-10,24,4,'#c5cecb','#a9b2b0');line(g,16,5,w-16,5,'#d45052',2);line(g,16,h-6,w-16,h-6,'#4a8abd',2);for(const q of d.pins){rr(g,q.x-3,q.y-3,6,6,1,'#45505a','#f4f6f5')}for(let i=0;i<cols;i++)text(g,i+1,x0+i*dx,93,t==='breadLarge'?7:8,'#65706f');text(g,'+',10,12,9,'#b54547');text(g,'−',10,174,9,'#4b739a');
  }else if(t==='led'||t==='rgb'){let col=t==='led'?(p.color||'#ef4444'):(state.rgb||'#e4eff4');let on=active>0.02;for(const q of d.pins)line(g,q.x,48,q.x,q.y,'#b8c4c7',4);g.shadowColor=col;g.shadowBlur=on?4+active*22:0;let bw=w-17;rr(g,8,5,bw,53,24,on?col:grad(g,0,5,50,t==='rgb'?'#adbdc3':col,t==='rgb'?'#596d76':'#602b2f'),'#e3e5e563');g.shadowBlur=0;rr(g,5,48,w-10,12,5,on?col:'#752d36','#b6c0c3');rr(g,17,13,8,24,4,'#ffffff55');if(on){g.globalAlpha=.25+active*.75;circle(g,w/2,26,9,'#fff6d7');g.globalAlpha=1}text(g,t==='led'?'A    K':'R  K  G  B',w/2,h-11,8,'#afbdc3');
  }else if(t==='resistor'){line(g,0,19,w,19,'#b8c6c9',4);rr(g,26,7,68,24,10,grad(g,0,7,24,'#e6cba1','#b18d5d'),'#a7865e');let {bands}=resistorBands(p.ohms,p.tolerance??5,p.bandMode||'auto');let bandX=bands.length===4?[36,49,62,81]:[33,43,53,63,81];bands.forEach((c,i)=>rr(g,bandX[i],7,5,24,1,c[1]));
  }else if(t==='button'){rr(g,8,2,w-16,h-4,7,'#444b50','#84959a');for(let q of d.pins)line(g,q.x,q.y,q.x===0?12:w-12,q.y,'#c6d0d0',5);rr(g,16,8,w-32,h-16,5,'#20272b','#b2bcc0');circle(g,w/2,h/2,p.pressed?14:17,p.pressed?'#344d56':'#141b20','#63727a');circle(g,w/2-5,h/2-5,5,'#ffffff14');
@@ -178,14 +178,15 @@ function getPin(e){let p=getPart(e.id),q=p&&defs[p.t].pins.find(q=>q.id===e.p);r
 function edge(a,b,color='#24c8a4'){return {id:uid(),a,b,color}}
 const key=e=>e.id+':'+e.p;
 function same(a,b){return a&&b&&a.id===b.id&&a.p===b.p}
+const isBread=t=>t==='bread'||t==='breadLarge';
 function breadboardContacts(){
- const breads=parts.filter(p=>p.t==='bread');
+ const breads=parts.filter(p=>isBread(p.t));
  if(!breads.length)return [];
  const hits=[];
  for(let b of breads){
-  const holes=defs.bread.pins.map(q=>({id:q.id,pt:partPoint(b,q.x,q.y)}));
+  const holes=defs[b.t].pins.map(q=>({id:q.id,pt:partPoint(b,q.x,q.y)}));
   for(let p of parts){
-   if(p.t==='bread'||isBoard(p.t))continue;
+   if(isBread(p.t)||isBoard(p.t))continue;
    for(const q of defs[p.t].pins){
     const pt=partPoint(p,q.x,q.y);
     let best=null,bd=10;
@@ -197,15 +198,15 @@ function breadboardContacts(){
  return hits;
 }
 function snapToBreadboard(p){
- if(!p||p.t==='bread'||isBoard(p.t))return false;
- const breads=parts.filter(x=>x.t==='bread');
+ if(!p||isBread(p.t)||isBoard(p.t))return false;
+ const breads=parts.filter(x=>isBread(x.t));
  if(!breads.length)return false;
  const firstPin=defs[p.t].pins[0];
  if(!firstPin)return false;
  const p0=partPoint(p,firstPin.x,firstPin.y);
  let best=null,bd=18;
  for(let b of breads){
-  for(const q of defs.bread.pins){
+  for(const q of defs[b.t].pins){
    const hp=partPoint(b,q.x,q.y);
    const d=Math.hypot(p0.x-hp.x,p0.y-hp.y);
    if(d<bd){bd=d;best=hp}
@@ -224,7 +225,7 @@ function linkGraph(){
  for(let p of parts){const join=(a,b)=>conn(ep(p.id,a),ep(p.id,b));
  if(p.t==='button'){join('1','3');join('2','4');if(p.props.pressed)join('1','2')}
  if(p.t==='switch')join('2',p.props.on?'3':'1');if(p.t==='keypad'&&p.props.key){let idx='123A456B789C*0#D'.indexOf(p.props.key);if(idx>=0)join('R'+(Math.floor(idx/4)+1),'C'+(idx%4+1))}
- if(p.t==='bread'){for(let i=1;i<=12;i++)for(let j=1;j<5;j++){join('A'+i,String.fromCharCode(65+j)+i);join('F'+i,String.fromCharCode(70+j)+i)}for(let i=2;i<=12;i++){join('P1','P'+i);join('N1','N'+i)}}
+ if(isBread(p.t)){const cols=p.t==='breadLarge'?30:12;for(let i=1;i<=cols;i++)for(let j=1;j<5;j++){join('A'+i,String.fromCharCode(65+j)+i);join('F'+i,String.fromCharCode(70+j)+i)}for(let i=2;i<=cols;i++){join('P1','P'+i);join('N1','N'+i)}}
  if(isBoard(p.t))join('GND','GND2');if(p.t==='uno'){join('GND','GND3');join('18','SDA');join('19','SCL');join('5V','IOREF')}
  }
  const br=board();
@@ -310,7 +311,7 @@ function fit(){let minX=0,minY=0,maxX=780,maxY=550;if(parts.length){let bounds=p
  baseScale=Math.min(CW/(maxX-minX),CH/(maxY-minY));baseOrigin={x:(CW-(maxX-minX)*baseScale)/2-minX*baseScale,y:(CH-(maxY-minY)*baseScale)/2-minY*baseScale};zoom=1;pan={x:0,y:0};$('zoomLabel').textContent='100%';draw()}
 function resize(){let r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);CW=r.width;CH=r.height;cv.width=Math.max(1,CW*dpr);cv.height=Math.max(1,CH*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);fit()}
 function pinExit(ref,point){
- const p=ref&&getPart(ref.id),d=p&&defs[p.t],q=d&&d.pins.find(v=>v.id===ref.p);if(!q||p.t==='bread')return point;
+ const p=ref&&getPart(ref.id),d=p&&defs[p.t],q=d&&d.pins.find(v=>v.id===ref.p);if(!q||isBread(p.t))return point;
  let edges=[{dist:q.x,x:-1,y:0},{dist:d.w-q.x,x:1,y:0},{dist:q.y,x:0,y:-1},{dist:d.h-q.y,x:0,y:1}].sort((a,b)=>a.dist-b.dist);let e=edges[0];
  // Board header rows have a fixed outward direction even at the corner pins.
  if(p.t==='uno')e=q.y<d.h/2?{dist:q.y,x:0,y:-1}:{dist:d.h-q.y,x:0,y:1};
@@ -322,7 +323,7 @@ let wireRoutes=new Map(),routeGeometry='';
 function syncWireRoutes(){let stamp=parts.map(p=>[p.id,p.x,p.y,p.rotation].join(':')).join('|')+';'+wires.map(w=>key(w.a)+'>'+key(w.b)+':'+JSON.stringify(w.bends||[])).join('|');if(stamp!==routeGeometry){routeGeometry=stamp;wireRoutes.clear()}}
 function cachedWirePath(w,a,b){if(Array.isArray(w.bends)&&w.bends.length)return [a,...w.bends,b];let k=key(w.a)+'>'+key(w.b);if(!wireRoutes.has(k)){if(wireRoutes.size>1000)wireRoutes.clear();wireRoutes.set(k,wirePath(a,b,w.a,w.b,[...wireRoutes.values()].slice(-24)))}return wireRoutes.get(k)}
 function wirePath(a,b,ar,br,occupied=[]){
- const u=pinExit(ar,a),v=pinExit(br,b),boxes=parts.filter(p=>p.t!=='bread').map(partBounds);
+ const u=pinExit(ar,a),v=pinExit(br,b),boxes=parts.filter(p=>!isBread(p.t)).map(partBounds);
  const candidates=[[u,{x:v.x,y:u.y},v],[u,{x:u.x,y:v.y},v]];
  const xs=[(u.x+v.x)/2,u.x-9,u.x+9,v.x-9,v.x+9],ys=[(u.y+v.y)/2,u.y-9,u.y+9,v.y-9,v.y+9];
  for(let r of boxes){xs.push(r.x-12,r.x+r.w+12);ys.push(r.y-12,r.y+r.h+12)}
@@ -343,9 +344,9 @@ function draw(){if(!CW)return;let dpr=Math.min(2,devicePixelRatio||1);ctx.setTra
  if(showGrid){const step=20*s,ox=(baseOrigin.x+pan.x)%step,oy=(baseOrigin.y+pan.y)%step;ctx.fillStyle=style.getPropertyValue('--grid').trim();for(let x=ox;x<CW;x+=step)for(let y=oy;y<CH;y+=step){ctx.beginPath();ctx.arc(x,y,Math.max(.65,Math.min(1.15,s)),0,Math.PI*2);ctx.fill()}}
  ctx.save();ctx.translate(baseOrigin.x+pan.x,baseOrigin.y+pan.y);ctx.scale(s,s);
  syncWireRoutes();
- const drawPartItem=(p)=>{let d=defs[p.t];ctx.save();ctx.translate(p.x+d.w/2,p.y+d.h/2);ctx.rotate((p.rotation||0)*Math.PI/180);ctx.translate(-d.w/2,-d.h/2);if(p.id===selected){ctx.setLineDash([5,4]);rr(ctx,-8,-8,d.w+16,d.h+16,8,null,'#38d7b2');ctx.setLineDash([])}ctx.shadowBlur=8;ctx.shadowColor='#0005';ctx.shadowOffsetY=3;drawPart(ctx,p.t,p.props,stateFor(p));ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.restore();if(p.t!=='bread'){let b=partBounds(p);text(ctx,p.t==='resistor'?ohmLabel(p.props.ohms):d.name,b.x+b.w/2,b.y+b.h+17,12,style.getPropertyValue('--muted').trim(),'center',true)}};
+ const drawPartItem=(p)=>{let d=defs[p.t];ctx.save();ctx.translate(p.x+d.w/2,p.y+d.h/2);ctx.rotate((p.rotation||0)*Math.PI/180);ctx.translate(-d.w/2,-d.h/2);if(p.id===selected){ctx.setLineDash([5,4]);rr(ctx,-8,-8,d.w+16,d.h+16,8,null,'#38d7b2');ctx.setLineDash([])}ctx.shadowBlur=8;ctx.shadowColor='#0005';ctx.shadowOffsetY=3;drawPart(ctx,p.t,p.props,stateFor(p));ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.restore();if(!isBread(p.t)){let b=partBounds(p);text(ctx,p.t==='resistor'?ohmLabel(p.props.ohms):d.name,b.x+b.w/2,b.y+b.h+17,12,style.getPropertyValue('--muted').trim(),'center',true)}};
  // Katman 1: Breadboardlar (en alt katman)
- for(let p of parts.filter(x=>x.t==='bread'))drawPartItem(p);
+ for(let p of parts.filter(x=>isBread(x.t)))drawPartItem(p);
  // Breadboard delik bağlantı halkaları
  const bbContacts=breadboardContacts();
  for(const c of bbContacts){circle(ctx,c.pt.x,c.pt.y,5.2,'rgba(53,212,166,.3)','#35d4a6')}
@@ -725,7 +726,7 @@ function loadExample(i,confirmChange=true){if(confirmChange&&!confirm('Mevcut de
 function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal()}
 function closeModal(){if($('modal').open)$('modal').close()}
 function exampleDialog(){openModal('Hazır deneyler · '+examples.length,'<div class="example-search"><input id="experimentQuery" placeholder="Deney adı veya konu ara..." aria-label="Deney ara"><select id="experimentBoard" aria-label="Deney kartı"><option value="esp">ESP32</option><option value="uno">Arduino Uno</option><option value="">Tüm kartlar</option></select><select id="experimentLevel"><option value="">Tüm seviyeler</option><option>Başlangıç</option><option>Orta</option><option>İleri</option></select></div><div id="experimentList" class="examples"></div>');let render=()=>{let q=$('experimentQuery').value.toLocaleLowerCase('tr'),level=$('experimentLevel').value,t=$('experimentBoard').value;$('experimentList').innerHTML=examples.map((e,i)=>({e,i})).filter(({e})=>(!t||(e.board||'esp')===t)&&(!level||e.tag===level)&&(e.name+' '+e.desc).toLocaleLowerCase('tr').includes(q)).map(({e,i})=>'<button class="example" data-ex="'+i+'"><strong>'+esc(e.name)+'</strong><small>'+esc(e.desc)+'</small><span>'+boardProfiles[e.board||'esp'].short+' · '+e.tag+' · Yükle</span></button>').join('')||'<p>Deney bulunamadı.</p>';$('experimentList').querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>loadExample(+b.dataset.ex))};$('experimentQuery').oninput=render;$('experimentLevel').onchange=render;$('experimentBoard').value=boardType();$('experimentBoard').onchange=render;render()}
-function guide(){openModal('CircuitLab 3.1 kullanım rehberi','<ol><li><b>Kart seç:</b> Devre alanındaki kart seçicisinden ESP32 veya Arduino Uno R3 seçin. Uno 5 V, 10 bit ADC (A0–A5), D3/5/6/9/10/11 PWM; ESP32 3,3 V ve 12 bit ADC.</li><li><b>Eleman ekle:</b> '+Object.keys(defs).length+' bileşeni arayın, tıklayın veya sürükleyin. Otomatik yerleşim çakışmayı azaltır.</li><li><b>Bağlantı kur:</b> İki pine sırayla tıklayın. Kablo rengini seçin, bir elemanı R ile döndürün.</li><li><b>Kod yaz:</b> Arduino C++ eğitim motoruyla değişken, dizi, yardımcı fonksiyon, koşul ve döngüler kullanın. ✓ ile kontrol edin.</li><li><b>Simüle et:</b> Sensör değerlerini değiştirin. Ölçüm panelinden GPIO, DC gerilim, mantık analizörü ve seri grafik açın.</li><li><b>Görev:</b> '+examples.length+' deneyden birini yükleyin ve yerel görev rubriğini çalıştırın.</li><li><b>Kaydet:</b> Tarayıcıya kaydedin, JSON dışa aktarın ve başka cihazda Aç ile yükleyin.</li></ol><div class="notice"><b>Eğitim modeli:</b> Basit düşük gerilim DC ağ hesabı, yaklaşım RC/LED/diyot modelleri, GPIO, ADC, PWM ve seçili kütüphane davranışları bulunur. Gerçek ESP32 veya ATmega328P işlemci emülatörü veya tam C++ derleyicisi değildir. Wi-Fi, MQTT ve Bluetooth yalnız ESP32 kartında tarayıcı içi sanal senaryolardır. Motorlar gerçek donanımda sürücü ve koruma gerektirir. HC-SR04 ECHO için ESP32 gerçek donanımında uygun seviye dönüştürme gerekir. Uno VIN besleme girişidir; USB besleme modeli 5V pinini kullanır. RC522 ve diğer 3,3 V modüllerin gerçek donanımında uygun lojik seviye dönüştürücü gerekebilir. Gerçek elektriksel güvenlik onayı değildir.</div>')}
+function guide(){openModal('CircuitLab 4.0 kullanım rehberi','<ol><li><b>Kart seç:</b> Devre alanındaki kart seçicisinden ESP32 veya Arduino Uno R3 seçin. Uno 5 V, 10 bit ADC (A0–A5), D3/5/6/9/10/11 PWM; ESP32 3,3 V ve 12 bit ADC.</li><li><b>Eleman ekle:</b> '+Object.keys(defs).length+' bileşeni arayın, tıklayın veya sürükleyin. Otomatik yerleşim çakışmayı azaltır.</li><li><b>Bağlantı kur:</b> İki pine sırayla tıklayın. Kablo rengini seçin, bir elemanı R ile döndürün.</li><li><b>Kod yaz:</b> Arduino C++ eğitim motoruyla değişken, dizi, yardımcı fonksiyon, koşul ve döngüler kullanın. ✓ ile kontrol edin.</li><li><b>Simüle et:</b> Sensör değerlerini değiştirin. Ölçüm panelinden GPIO, DC gerilim, mantık analizörü ve seri grafik açın.</li><li><b>Görev:</b> '+examples.length+' deneyden birini yükleyin ve yerel görev rubriğini çalıştırın.</li><li><b>Kaydet:</b> Tarayıcıya kaydedin, JSON dışa aktarın ve başka cihazda Aç ile yükleyin.</li></ol><div class="notice"><b>Eğitim modeli:</b> Basit düşük gerilim DC ağ hesabı, yaklaşım RC/LED/diyot modelleri, GPIO, ADC, PWM ve seçili kütüphane davranışları bulunur. Gerçek ESP32 veya ATmega328P işlemci emülatörü veya tam C++ derleyicisi değildir. Wi-Fi, MQTT ve Bluetooth yalnız ESP32 kartında tarayıcı içi sanal senaryolardır. Motorlar gerçek donanımda sürücü ve koruma gerektirir. HC-SR04 ECHO için ESP32 gerçek donanımında uygun seviye dönüştürme gerekir. Uno VIN besleme girişidir; USB besleme modeli 5V pinini kullanır. RC522 ve diğer 3,3 V modüllerin gerçek donanımında uygun lojik seviye dönüştürücü gerekebilir. Gerçek elektriksel güvenlik onayı değildir.</div>')}
 function codeGuide(){openModal('Desteklenen Arduino komutları','<div class="notice">'+(isUno()?'Uno: LED_BUILTIN = D13, analogRead(A0–A5) 0–1023, analogWrite 0–255 (PWM D3/5/6/9/10/11), I²C A4/A5; SPI D11–D13. ESP32’ye özgü LEDC, ADC çözünürlüğü ve sanal Wi-Fi desteği Uno’da yoktur.':'ESP32: 3,3 V GPIO, 12 bit ADC, LEDC; I²C varsayılan GPIO21/22.')+'</div><p>Tipli ve sınırlandırılmış C++ eğitim yorumlayıcısı. Her kod gerçek Arduino derleyicisiyle birebir uyumlu değildir.</p><ul><li><code>int, float, bool, const, String, int16_t, uint8_t</code>, tek boyutlu diziler ve parametreli yardımcı fonksiyonlar.</li><li><code>if / else, for, while, do, return, break, continue</code></li><li><code>pinMode, digitalWrite, digitalRead, analogRead, analogWrite</code>. Uno: <code>analogReference</code>; ESP32: <code>analogReadResolution, analogReadMilliVolts, ledcAttach, ledcWrite</code></li><li><code>delay, delayMicroseconds, millis, micros, pulseIn, tone, map, constrain</code></li><li><code>Serial.begin, print, println, read, available, readStringUntil</code></li><li><code>Wire.begin, beginTransmission, write, endTransmission, requestFrom, read</code> ve seçili SPI davranışı.</li><li>DHT, Servo, LCD/OLED, BMP280, MPU6050 (Wire), INA219, RFID, Keypad, LedControl, Stepper ve NeoPixel için örneklerdeki yöntemler.</li><li>ESP32’de WiFi, PubSubClient ve BluetoothSerial: yerel sanal haberleşme.</li></ul><p>Hazır deneyleri açarak desteklenen örnekleri inceleyin. Diğer kütüphaneler ve donanım özellikleri kapsam dışıdır.</p>')}
 function circuitIssues(code=$('code').value){let issues=[],b=board();invalidate();if(!b)issues.push({severity:'error',text:'Kontrol kartı bulunamadı.'});if(!wires.length)issues.push({severity:'warn',text:'Henüz kablo bağlantısı yapılmadı.'});
  const push=(severity,text)=>issues.push({severity,text});
