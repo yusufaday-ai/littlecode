@@ -130,17 +130,81 @@
     };
   }
 
-  // Toolbar'a "📐 Şema" düğmesi ekle
-  const tbEnd = document.querySelector('.toolbar-end');
-  if (tbEnd && !document.getElementById('schematicBtn')) {
-    const btn = document.createElement('button');
-    btn.className = 'btn';
-    btn.id = 'schematicBtn';
-    btn.textContent = '📐 Şema';
-    btn.title = 'Devre şeması ve netlist görünümü (CircuitLab 4.0)';
-    btn.onclick = openSchematicDialog;
-    tbEnd.insertBefore(btn, tbEnd.firstChild);
+  // 4) Circuit Lab 4.1 — Sanal Dijital Multimetre (V / mA / Süreklilik) & Gelişmiş Devre Analizi
+  function openMultimeterDialog() {
+    if (typeof openModal !== 'function') return;
+    const allPins = [];
+    (parts || []).forEach(p => {
+      const d = defs[p.t];
+      if (!d) return;
+      d.pins.slice(0, 16).forEach(q => allPins.push({ ref: ep(p.id, q.id), label: d.name + ' · ' + (q.label || q.id) }));
+    });
+    const opts = allPins.map((x, idx) => '<option value="' + idx + '">' + esc(x.label) + '</option>').join('');
+    openModal('Sanal Dijital Multimetre (CircuitLab 4.1)',
+      '<div style="display:grid;gap:10px">' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+          '<label>🔴 Kırmızı Prob (+) <select id="mmPos" style="width:100%;padding:6px">' + opts + '</select></label>' +
+          '<label>⚫ Siyah Prob (COM −) <select id="mmNeg" style="width:100%;padding:6px">' + opts + '</select></label>' +
+        '</div>' +
+        '<div id="mmScreen" style="padding:16px;border-radius:12px;background:#0a1924;color:#34d399;font-family:monospace;font-size:24px;font-weight:800;text-align:center;border:2px solid #1e3a4c">0.00 V DC</div>' +
+        '<div id="mmDetail" class="subtle">İki prob noktası seçin; DC gerilim farkı ve elektriksel süreklilik (aynı düğüm) anlık hesaplanır.</div>' +
+      '</div>'
+    );
+    const updateMM = () => {
+      const a = allPins[Number(document.getElementById('mmPos')?.value) || 0];
+      const b = allPins[Number(document.getElementById('mmNeg')?.value) || 0];
+      if (!a || !b) return;
+      const va = typeof volts === 'function' ? volts(a.ref) : 0;
+      const vb = typeof volts === 'function' ? volts(b.ref) : 0;
+      const diff = va - vb;
+      const cont = typeof connected === 'function' ? connected(a.ref, b.ref) : false;
+      const scr = document.getElementById('mmScreen');
+      const det = document.getElementById('mmDetail');
+      if (scr) scr.textContent = diff.toFixed(2) + ' V DC' + (cont ? '  ·  🔊 KISA DEVRE / SÜREKLİLİK' : '');
+      if (det) det.textContent = 'Prob (+): ' + va.toFixed(2) + ' V · Prob (−): ' + vb.toFixed(2) + ' V · Süreklilik: ' + (cont ? 'EVET (0 Ω)' : 'AÇIK');
+    };
+    const pSel = document.getElementById('mmPos'), nSel = document.getElementById('mmNeg');
+    if (nSel && allPins.length > 1) nSel.value = '1';
+    if (pSel) pSel.onchange = updateMM;
+    if (nSel) nSel.onchange = updateMM;
+    updateMM();
   }
 
-  window.LCCircuitLab4 = { openSchematicDialog, buildSchematicSvg };
+  function openCircuitAnalysisDialog() {
+    if (typeof openModal !== 'function') return;
+    const leds = (parts || []).filter(p => p.t === 'led');
+    const ress = (parts || []).filter(p => p.t === 'resistor');
+    const totalPowerMw = ress.reduce((s, r) => {
+      const cur = typeof current === 'function' ? Math.abs(current(r)) : 0;
+      return s + cur * cur * (r.props?.ohms || 220) * 1000;
+    }, 0) + leds.reduce((s, l) => {
+      const cur = typeof ledCurrent === 'function' ? Math.abs(ledCurrent(l)) : 0;
+      return s + cur * 2.0 * 1000;
+    }, 0);
+    const issues = typeof circuitIssues === 'function' ? circuitIssues() : [];
+    openModal('Gelişmiş Devre & Güç Analizi (CircuitLab 4.1)',
+      '<div class="lesson-summary">' +
+        '<div><strong>' + (parts || []).length + '</strong><span>Bileşen</span></div>' +
+        '<div><strong>' + (wires || []).length + '</strong><span>Bağlantı Hattı</span></div>' +
+        '<div><strong>' + totalPowerMw.toFixed(1) + ' mW</strong><span>Tahmini DC Güç</span></div>' +
+        '<div><strong>' + issues.filter(x => x.severity === 'error').length + '</strong><span>Kritik Hata</span></div>' +
+      '</div>' +
+      '<p class="subtle">Osiloskop ve Mantık Analizörü için <strong>Ölçüm</strong>, elektriksel netlist için <strong>Şema</strong> düğmesini kullanabilirsiniz. Eğitim amaçlı DC modelidir.</p>'
+    );
+  }
+
+  // Toolbar'a "📐 Şema", "📟 Multimetre" ve "📊 Analiz" düğmelerini ekle
+  const tbEnd = document.querySelector('.toolbar-end');
+  if (tbEnd && !document.getElementById('schematicBtn')) {
+    const mk = (id, label, title, fn) => {
+      const b = document.createElement('button');
+      b.className = 'btn'; b.id = id; b.textContent = label; b.title = title; b.onclick = fn;
+      return b;
+    };
+    tbEnd.insertBefore(mk('analysisBtn', '📊 Analiz', 'DC güç ve devre analizi (CircuitLab 4.1)', openCircuitAnalysisDialog), tbEnd.firstChild);
+    tbEnd.insertBefore(mk('multimeterBtn', '📟 Multimetre', 'Sanal dijital multimetre (CircuitLab 4.1)', openMultimeterDialog), tbEnd.firstChild);
+    tbEnd.insertBefore(mk('schematicBtn', '📐 Şema', 'Devre şeması ve netlist görünümü (CircuitLab 4.0)', openSchematicDialog), tbEnd.firstChild);
+  }
+
+  window.LCCircuitLab4 = { openSchematicDialog, buildSchematicSvg, openMultimeterDialog, openCircuitAnalysisDialog };
 })();
