@@ -1,7 +1,7 @@
 /* LittleCode v4.2 — PWA Service Worker Kaydı, Çevrimdışı Durum & Yavaş Ağ Tanı Kartı */
 (function () {
   'use strict';
-  const SW_CACHE_VERSION = 'littlecode-static-v4.2';
+  const SW_CACHE_VERSION = 'littlecode-static-v4.2.1';
   const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   let swRegistered = false;
 

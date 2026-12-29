@@ -16,8 +16,8 @@
       document.documentElement.setAttribute('data-theme', t);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=3.2">
-  <link rel="stylesheet" href="code-studio.css?v=3.2">
+  <link rel="stylesheet" href="style.css?v=3.4">
+  <link rel="stylesheet" href="code-studio.css?v=4.2.1">
 </head>
 <body data-view="studio">
   <a class="skip-link" href="#csWorkspace">Kodlama alanına geç</a>
@@ -30,7 +30,7 @@
             <img class="brand-svg" src="favicon.svg" width="38" height="38" alt="">
             <span class="top-brand-text"><b>Little<span>Code</span></b></span>
           </a>
-          <span class="cs-brand-pill">Code Studio 3.1</span>
+          <span class="cs-brand-pill">Code Studio 3.2</span>
         </div>
         <div class="header-actions">
           <a class="xp header-xp" href="index.html#/ilerleme" title="Toplam deneyim puanı">⚡ <b id="csXp">0</b> XP</a>
@@ -83,7 +83,35 @@
     </header>
 
     <main id="csWorkspace" class="cs-shell">
-      <!-- IDE Üst Menü Çubuğu (Dosya / Düzenle / Görünüm / Çalıştır / Görevler / Ayarlar) -->
+      <!-- 1. ADIM: MERKEZİ PROGRAMLAMA DİLİ SEÇİMİ (activeLanguage — Tek Doğru Kaynak) -->
+      <div class="cs-langbar" id="csLangBar" role="radiogroup" aria-label="Programlama dili seçimi">
+        <span class="cs-langbar-label">1. DİL SEÇ:</span>
+        <button type="button" class="cs-lang-pill active" data-cs-lang="python" role="radio" aria-checked="true">🐍 Python</button>
+        <button type="button" class="cs-lang-pill" data-cs-lang="html" role="radio" aria-checked="false">🌐 HTML / CSS / JS</button>
+        <button type="button" class="cs-lang-pill" data-cs-lang="js" role="radio" aria-checked="false">⚡ JavaScript</button>
+        <button type="button" class="cs-lang-pill" data-cs-lang="sql" role="radio" aria-checked="false">🗄 SQL</button>
+        <button type="button" class="cs-lang-pill" data-cs-lang="board" role="radio" aria-checked="false">🔌 Arduino / ESP32 <span class="cs-lang-sim-tag">Eğitim</span></button>
+        <button type="button" class="cs-lang-pill" data-cs-lang="forms" role="radio" aria-checked="false">⚙ C# <span class="cs-lang-sim-tag">Simülatör</span></button>
+        <button type="button" class="cs-lang-pill" data-cs-lang="java" role="radio" aria-checked="false">☕ Java <span class="cs-lang-sim-tag">Simülatör</span></button>
+        <button type="button" class="cs-lang-pill" data-cs-lang="kotlin" role="radio" aria-checked="false">🟣 Kotlin <span class="cs-lang-sim-tag">Simülatör</span></button>
+        <button type="button" class="cs-lang-pill" data-cs-lang="php" role="radio" aria-checked="false">🐘 PHP <span class="cs-lang-sim-tag">Simülatör</span></button>
+        <span class="cs-lang-context-pill" id="csLangEngineBadge">🐍 Pyodide WASM / Eğitim</span>
+      </div>
+
+      <!-- 2. ADIM: SEÇİLEN DİLE GÖRE ÇALIŞMA MODLARI -->
+      <div class="cs-modebar" role="tablist" aria-label="Çalışma modları">
+        <button type="button" class="cs-mode-btn active" data-cs-mode="free" role="tab" aria-selected="true">⌨ Serbest Kodlama</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="smart" role="tab" aria-selected="false">🎯 Akıllı Görev</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="visual" role="tab" aria-selected="false">🎨 Görselden Kodlama</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="bug" role="tab" aria-selected="false">🐞 Hata Avı</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="fill" role="tab" aria-selected="false">🧩 Eksik Kod</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="predict" role="tab" aria-selected="false">🔮 Kod Çıktısı</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="project" role="tab" aria-selected="false">📁 Proje Geliştirme</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="exam" role="tab" aria-selected="false">⏱ Sınav Modu</button>
+        <button type="button" class="cs-mode-btn" data-cs-mode="algo" role="tab" aria-selected="false">📊 Algoritma Lab</button>
+      </div>
+
+      <!-- IDE Üst Menü Çubuğu (İkincil Ayarlar & Gelişmiş Araçlar Açılır Menülerde) -->
       <div class="cs-menubar" role="menubar" aria-label="Code Studio menüsü" id="csMenubar">
         <div class="cs-menu-group">
           <button type="button" class="cs-menu-trigger" data-cs-menu="file" aria-haspopup="true" aria-expanded="false">Dosya</button>
@@ -125,20 +153,6 @@
           </div>
         </div>
         <div class="cs-menu-group">
-          <button type="button" class="cs-menu-trigger" data-cs-menu="tasks" aria-haspopup="true" aria-expanded="false">Görevler</button>
-          <div class="cs-menu-drop" data-cs-drop="tasks" role="menu" hidden>
-            <button type="button" role="menuitem" data-cs-mode-pick="free">⌨ Serbest Kodlama</button>
-            <button type="button" role="menuitem" data-cs-mode-pick="smart">🎯 Akıllı Görev</button>
-            <button type="button" role="menuitem" data-cs-mode-pick="visual">🎨 Görselden Kodlama</button>
-            <button type="button" role="menuitem" data-cs-mode-pick="bug">🐞 Hata Avı</button>
-            <button type="button" role="menuitem" data-cs-mode-pick="fill">🧩 Eksik Kod</button>
-            <button type="button" role="menuitem" data-cs-mode-pick="predict">🔮 Kod Çıktısı</button>
-            <button type="button" role="menuitem" data-cs-mode-pick="project">📁 Proje Geliştirme</button>
-            <button type="button" role="menuitem" data-cs-mode-pick="exam">⏱ Sınav Modu</button>
-            <button type="button" role="menuitem" data-cs-mode-pick="algo">📊 Algoritma Lab</button>
-          </div>
-        </div>
-        <div class="cs-menu-group">
           <button type="button" class="cs-menu-trigger" data-cs-menu="settings" aria-haspopup="true" aria-expanded="false">Ayarlar</button>
           <div class="cs-menu-drop" data-cs-drop="settings" role="menu" hidden>
             <button type="button" role="menuitem" data-cs-act="fontUp">A+ Yazı Boyutunu Büyüt</button>
@@ -147,69 +161,55 @@
             <button type="button" role="menuitem" data-cs-act="sandboxInfo">🔒 Yürütme Limitleri ve Güvenlik</button>
           </div>
         </div>
-        <span class="cs-menubar-hint">Satır numarasına tıklayarak kırmızı <b>Breakpoint</b> koyabilirsin</span>
+        <span class="cs-menubar-hint">Her dilin taslağı ayrı saklanır · Satır numarasına tıklayarak Breakpoint ekle</span>
       </div>
 
-      <!-- Stüdyo Mod Çubuğu (9 Çalışma Modu) -->
-      <div class="cs-modebar" role="tablist" aria-label="Çalışma modları">
-        <button type="button" class="cs-mode-btn active" data-cs-mode="free" role="tab" aria-selected="true">⌨ Serbest Kodlama</button>
-        <button type="button" class="cs-mode-btn" data-cs-mode="smart" role="tab" aria-selected="false">🎯 Akıllı Görev</button>
-        <button type="button" class="cs-mode-btn" data-cs-mode="visual" role="tab" aria-selected="false">🎨 Görselden Kodlama</button>
-        <button type="button" class="cs-mode-btn" data-cs-mode="bug" role="tab" aria-selected="false">🐞 Hata Avı</button>
-        <button type="button" class="cs-mode-btn" data-cs-mode="fill" role="tab" aria-selected="false">🧩 Eksik Kod</button>
-        <button type="button" class="cs-mode-btn" data-cs-mode="predict" role="tab" aria-selected="false">🔮 Kod Çıktısı</button>
-        <button type="button" class="cs-mode-btn" data-cs-mode="project" role="tab" aria-selected="false">📁 Proje Geliştirme</button>
-        <button type="button" class="cs-mode-btn" data-cs-mode="exam" role="tab" aria-selected="false">⏱ Sınav Modu</button>
-        <button type="button" class="cs-mode-btn" data-cs-mode="algo" role="tab" aria-selected="false">📊 Algoritma Lab</button>
-      </div>
-
-      <!-- Üst Araç Çubuğu -->
+      <!-- Yalın Birincil Araç Çubuğu (İkincil Araçlar Yukarıdaki Açılır Menülerde) -->
       <div class="cs-toolbar">
         <div class="cs-tool-group">
-          <label class="cs-select-wrap">
-            <span>Dil</span>
-            <select id="csLang" aria-label="Programlama dili">
-              <option value="python">Python (Pyodide WASM / Eğitim)</option>
-              <option value="html">HTML / CSS / JS (Canlı Önizleme)</option>
-              <option value="js">JavaScript (Web Worker)</option>
-              <option value="sql">SQL (İzole Veritabanı)</option>
-              <option value="board">Arduino / ESP32 (Eğitim Motoru)</option>
-              <option value="forms">C# (Eğitim Simülatörü)</option>
-              <option value="java">Java (Eğitim Simülatörü)</option>
-              <option value="kotlin">Kotlin (Eğitim Simülatörü)</option>
-              <option value="php">PHP (Eğitim Simülatörü)</option>
-            </select>
-          </label>
+          <select id="csLang" aria-label="Programlama dili" hidden>
+            <option value="python">Python</option>
+            <option value="html">HTML / CSS / JS</option>
+            <option value="js">JavaScript</option>
+            <option value="sql">SQL</option>
+            <option value="board">Arduino / ESP32</option>
+            <option value="forms">C#</option>
+            <option value="java">Java</option>
+            <option value="kotlin">Kotlin</option>
+            <option value="php">PHP</option>
+          </select>
+          <button type="button" class="primary cs-run-btn" id="csRunBtn">▶ Çalıştır</button>
+          <button type="button" class="cs-stop-btn" id="csStopBtn" disabled>■ Durdur</button>
+          <button type="button" class="secondary sm" id="csTestBtn">✓ Test Et</button>
+          <button type="button" class="secondary sm" id="csDebugBtn" title="Adım adım hata ayıklama ve değişken izleme">🐛 Hata Ayıkla</button>
           <label class="cs-select-wrap" id="csPyEngineWrap" title="Python yürütme motoru seçimi">
             <span>Motor</span>
             <select id="csPyEngine" aria-label="Python yürütme motoru">
               <option value="pyodide">🐍 Gerçek Python (Pyodide WASM)</option>
-              <option value="edu">⚡ Eğitim Yorumlayıcısı (Hızlı / Çevrimdışı)</option>
+              <option value="edu">⚡ Eğitim Yorumlayıcısı (Çevrimdışı)</option>
             </select>
           </label>
-          <button type="button" class="primary cs-run-btn" id="csRunBtn">▶ Çalıştır</button>
-          <button type="button" class="secondary sm" id="csDebugBtn" title="Python / JS adım adım hata ayıklama ve değişken izleme">🐛 Hata Ayıkla</button>
-          <button type="button" class="cs-stop-btn" id="csStopBtn" disabled>■ Durdur</button>
-          <button type="button" class="secondary sm" id="csTestBtn">✓ Test Et</button>
-          <button type="button" class="secondary sm" id="csPersonalBtn" title="Yaptığın kodlama hatalarına ve seviyene göre kişiselleştirilmiş alıştırma üret">🧠 Hatalarıma Özel Alıştırma</button>
+          <a class="primary sm" id="csCircuitLabLink" href="circuit-lab/index.html" style="text-decoration:none" hidden>⚡ Circuit Lab 4.2’de Devreyi Kur →</a>
           <button type="button" class="secondary sm" id="csPySampleBtn" title="import math, fonksiyon, sınıf, liste, sözlük ve list comprehension örneği yükle">🧪 Pyodide Örneği</button>
+          <button type="button" class="secondary sm" id="csPersonalBtn" title="Yaptığın kodlama hatalarına göre alıştırma üret">🧠 Hatalarıma Özel</button>
         </div>
 
         <div class="cs-tool-group">
-          <button type="button" class="secondary sm" id="csFormatBtn" title="Kodu biçimlendir">≡ Biçimlendir</button>
-          <button type="button" class="secondary sm" id="csFindBtn" title="Bul ve Değiştir (Ctrl+F)">⌕ Bul/Değiştir</button>
-          <button type="button" class="secondary sm" id="csFoldBtn" title="Blokları katla/aç">▾ Katla</button>
           <button type="button" class="secondary sm" id="csSaveBtn" title="Projeyi kaydet">▣ Kaydet</button>
-          <button type="button" class="secondary sm" id="csHistoryBtn" title="Sürüm geçmişi">↺ Geçmiş</button>
-          <button type="button" class="secondary sm" id="csImportBtn" title="Dosya içe aktar">↑ İçe Aktar</button>
-          <button type="button" class="secondary sm" id="csExportZipBtn" title="ZIP olarak dışa aktar">↓ ZIP İndir</button>
+          <button type="button" class="secondary sm" id="csExportZipBtn" title="ZIP olarak dışa aktar">↓ ZIP</button>
           <label class="cs-font-wrap" title="Yazı boyutu">
             <span>Aa</span>
             <input id="csFontSize" type="range" min="12" max="24" value="15" aria-label="Editör yazı boyutu">
           </label>
-          <button type="button" class="secondary sm" id="csSplitBtn" title="Bölünmüş görünüm">◫ Böl</button>
-          <button type="button" class="secondary sm" id="csFullscreenBtn" title="Tam ekran">⛶ Tam Ekran</button>
-          <button type="button" class="secondary sm" id="csReportBtn" title="Günlük/Haftalık Gelişim Raporu">📈 Rapor</button>
+          <!-- Menü kısayollarının tetiklediği gizli yardımcı düğmeler -->
+          <button type="button" id="csFormatBtn" hidden></button>
+          <button type="button" id="csFindBtn" hidden></button>
+          <button type="button" id="csFoldBtn" hidden></button>
+          <button type="button" id="csHistoryBtn" hidden></button>
+          <button type="button" id="csImportBtn" hidden></button>
+          <button type="button" id="csSplitBtn" hidden></button>
+          <button type="button" id="csFullscreenBtn" hidden></button>
+          <button type="button" id="csReportBtn" hidden></button>
         </div>
       </div>
 
@@ -362,8 +362,8 @@
   </dialog>
   <input type="file" id="csFileInput" accept=".py,.html,.css,.js,.sql,.ino,.cs,.java,.kt,.php,.txt,.json" hidden>
 
-  <script src="code-assist.js?v=4.2"></script>
-  <script src="code-studio.js?v=4.2"></script>
+  <script src="code-assist.js?v=4.2.1"></script>
+  <script src="code-studio.js?v=4.2.1"></script>
   <script src="pwa-register.js?v=4.2"></script>
 </body>
 </html>

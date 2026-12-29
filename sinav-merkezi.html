@@ -16,8 +16,8 @@
       document.documentElement.setAttribute('data-theme', t);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=3.2">
-  <link rel="stylesheet" href="sinav-style.css?v=3.2">
+  <link rel="stylesheet" href="style.css?v=3.4">
+  <link rel="stylesheet" href="sinav-style.css?v=4.2.1">
 </head>
 <body data-view="exam">
   <a class="skip-link" href="#exContent">Sınav içeriğine geç</a>
@@ -84,21 +84,51 @@
     <main id="exContent" class="ex-main" tabindex="-1"></main>
 
     <footer class="site-footer">
-      <span><strong>LittleCode — Sınav Merkezi 2.0 (v3.2)</strong> • 30 ders, 10 soru türü, öğretmen soru editörü, önizleme, çift teslim koruması ve PDF/Word/Excel.</span>
+      <span><strong>LittleCode — Sınav Merkezi 2.1 (v4.2.1)</strong> • 30 ders, 10 soru türü, hiyerarşik kazanım ağacı, bağımsız A4 baskı önizleme ve gerçek DOCX/PDF.</span>
       <span>Yerel taslak koruma aktif • Sunucu tabanlı RLS &amp; çift teslim şeması doğrulandı (<code>supabase-v3-sinav-schema.sql</code>).</span>
     </footer>
   </div>
 
+  <!-- Bağımsız A4 Baskı Önizleme Modalı -->
+  <dialog id="exA4Modal" class="a4-modal" aria-labelledby="exA4Title">
+    <div class="a4-modal-bar">
+      <strong id="exA4Title">🖨 Bağımsız A4 Baskı &amp; Kitapçık Önizleme</strong>
+      <div class="tools" style="gap:6px">
+        <select id="a4BookletSel" aria-label="Kitapçık seçimi" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);font-weight:700">
+          <option value="A">A Kitapçığı</option>
+          <option value="B">B Kitapçığı (Ters Sıra)</option>
+        </select>
+        <button type="button" class="primary sm" id="a4TabStudent">📄 Öğrenci Kitapçığı</button>
+        <button type="button" class="secondary sm" id="a4TabKey">🔑 Cevap Anahtarı (Ayrı)</button>
+        <button type="button" class="secondary sm" id="a4PrintBtn">🖨 Yazdır / PDF</button>
+        <button type="button" class="secondary sm" id="a4DocxStudentBtn">📘 Öğrenci .DOCX</button>
+        <button type="button" class="secondary sm" id="a4DocxKeyBtn">🔑 Anahtar .DOCX</button>
+        <button type="button" class="secondary sm" id="a4CloseBtn" aria-label="Kapat">✕</button>
+      </div>
+    </div>
+    <div id="exA4Stage" class="a4-stage"></div>
+  </dialog>
+
+  <!-- Soru Düzenleme Modalı -->
+  <dialog id="exEditModal" class="a4-modal" style="max-width:640px" aria-labelledby="exEditTitle">
+    <div class="a4-modal-bar">
+      <strong id="exEditTitle">✎ Soruyu Düzenle</strong>
+      <button type="button" class="secondary sm" id="exEditClose" aria-label="Kapat">✕</button>
+    </div>
+    <div id="exEditBody" style="padding:16px;display:grid;gap:10px;max-height:78vh;overflow:auto"></div>
+  </dialog>
+
   <!-- Gerçek Müfredat Verileri (17 Genel Ders + 13 MEB Mesleki Ders) -->
-  <script src="lessons.js?v=3.3"></script>
-  <script src="extra-lessons.js?v=3.3"></script>
-  <script src="new-lessons.js?v=3.3"></script>
-  <script src="mesleki-data-9.js?v=3.3"></script>
-  <script src="mesleki-data-10.js?v=3.3"></script>
-  <script src="mesleki-data-11.js?v=3.3"></script>
-  <script src="mesleki-data-secmeli.js?v=3.3"></script>
+  <script src="lessons.js?v=3.4"></script>
+  <script src="extra-lessons.js?v=3.4"></script>
+  <script src="new-lessons.js?v=3.4"></script>
+  <script src="mesleki-data-9.js?v=3.4"></script>
+  <script src="mesleki-data-10.js?v=3.4"></script>
+  <script src="mesleki-data-11.js?v=3.4"></script>
+  <script src="mesleki-data-secmeli.js?v=3.4"></script>
   <script src="sinav-supabase-client.js?v=3.4"></script>
-  <script src="sinav-engine.js?v=3.3"></script>
-  <script src="pwa-register.js?v=3.3"></script>
+  <script src="sinav-docx.js?v=4.2.1"></script>
+  <script src="sinav-engine.js?v=4.2.1"></script>
+  <script src="pwa-register.js?v=4.2.1"></script>
 </body>
 </html>

@@ -54,6 +54,31 @@ body.cs-fullscreen .cs-shell{max-width:100%;padding:8px 12px 16px;min-height:100
 .cs-dbg-vars th,.cs-dbg-vars td{border:1px solid var(--line);padding:5px 8px;text-align:left;font-family:ui-monospace,Consolas,monospace}
 .cs-dbg-vars th{background:var(--surface-2);font-family:inherit;font-weight:800}
 
+/* Dil Merkezli Üst Seçim Şeridi (v4.2.1) */
+.cs-langbar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  background:linear-gradient(120deg,var(--accent-soft) 0%,var(--surface) 65%);
+  border:1.5px solid color-mix(in srgb,var(--accent) 30%,var(--line));
+  border-radius:15px;padding:9px 12px;
+}
+.cs-langbar-label{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.3px;margin-right:4px;white-space:nowrap}
+.cs-lang-pill{
+  display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:10px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  font-size:12.8px;font-weight:700;cursor:pointer;transition:all .13s ease;
+}
+.cs-lang-pill:hover{border-color:var(--accent);color:var(--accent)}
+.cs-lang-pill.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 4px 12px rgba(104,69,229,.22)}
+.cs-lang-sim-tag{font-size:10px;font-weight:800;padding:1px 5px;border-radius:999px;background:rgba(245,158,11,.18);color:#92400e}
+.cs-lang-pill.active .cs-lang-sim-tag{background:rgba(255,255,255,.22);color:#fff}
+html[data-theme="dark"] .cs-lang-sim-tag{background:rgba(245,158,11,.24);color:#fde68a}
+.cs-lang-context-pill{
+  margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  font-size:11.8px;font-weight:800;background:var(--surface);border:1px solid var(--line);color:var(--muted);
+}
+.cs-mode-btn:disabled{opacity:.42;cursor:not-allowed;text-decoration:line-through}
+.cs-mode-btn:disabled:hover{background:transparent;color:var(--muted)}
+
 /* Mod Çubuğu */
 .cs-modebar{
   display:flex;align-items:center;gap:6px;flex-wrap:wrap;

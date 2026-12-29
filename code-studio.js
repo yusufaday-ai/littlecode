@@ -4,18 +4,21 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // ==================== KALICI DEPOLAMA ====================
+  // ==================== KALICI DEPOLAMA (v4.2.1 — MERKEZİ activeLanguage & DİL BAZLI TASLAKLAR) ====================
   const STORE_KEY = 'littlecode-studio-v3';
   const MAIN_KEY = 'littlecode-v2';
+  let langSessionSeq = 0;
   let st = {
     projectName: 'Hesap Makinesi Projesi',
     lang: 'python',
+    activeLanguage: 'python',
     pyEngine: 'pyodide', // 'pyodide' (Gerçek CPython WASM) | 'edu' (Hızlı Çevrimdışı Eğitim Yorumlayıcısı)
     mode: 'free',
     activeFile: 'main.py',
     files: {
       'main.py': '# LittleCode Code Studio — Python\nsayi1 = 24\nsayi2 = 8\n\nsonuc = sayi1 + sayi2\nprint("Toplam:", sonuc)\n'
     },
+    langDrafts: {}, // { [lang]: { projectName, activeFile, files } }
     savedProjects: {},
     history: [],
     mastery: {}, // { topic: { pass: 0, fail: 0 } }
@@ -26,8 +29,76 @@
   };
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (raw && typeof raw === 'object') st = { ...st, ...raw };
+    if (raw && typeof raw === 'object') {
+      st = { ...st, ...raw, langDrafts: (raw.langDrafts && typeof raw.langDrafts === 'object') ? raw.langDrafts : {} };
+      st.activeLanguage = st.activeLanguage || st.lang || 'python';
+      st.lang = st.activeLanguage;
+    }
   } catch {}
+
+  // Her dilin desteklediği çalışma modları ve yürütme meta verileri (Tek Doğru Kaynak)
+  const LANG_CONFIG = {
+    python: {
+      name: 'Python', defaultFile: 'main.py', isSimulator: false,
+      badge: '🐍 Gerçek Python (Pyodide WASM / Eğitim)',
+      outTab: '▶ Terminal / Çıktı',
+      modes: ['free', 'smart', 'bug', 'fill', 'predict', 'project', 'exam', 'algo']
+    },
+    html: {
+      name: 'HTML / CSS / JS', defaultFile: 'index.html', isSimulator: false,
+      badge: '🌐 Canlı Sandbox Önizleme (CSP Korumalı)',
+      outTab: '🌐 Canlı Önizleme',
+      modes: ['free', 'smart', 'visual', 'bug', 'fill', 'project', 'exam']
+    },
+    js: {
+      name: 'JavaScript', defaultFile: 'app.js', isSimulator: false,
+      badge: '⚡ İzole JavaScript Web Worker',
+      outTab: '▶ Konsol Çıktısı',
+      modes: ['free', 'smart', 'bug', 'fill', 'predict', 'project', 'exam', 'algo']
+    },
+    sql: {
+      name: 'SQL', defaultFile: 'sorgu.sql', isSimulator: false,
+      badge: '🗄 İzole Tarayıcı İçi SQL Motoru',
+      outTab: '🗄 Tablo Sonuçları',
+      modes: ['free', 'smart', 'bug', 'fill', 'project', 'exam']
+    },
+    board: {
+      name: 'Arduino / ESP32', defaultFile: 'sketch.ino', isSimulator: true,
+      badge: '🔌 Eğitim Motoru (Gerçek Donanım Derleyicisi Değil)',
+      outTab: '🔌 Seri Monitör (Eğitim)',
+      modes: ['free', 'smart', 'bug', 'fill', 'project', 'exam']
+    },
+    forms: {
+      name: 'C#', defaultFile: 'Program.cs', isSimulator: true,
+      badge: '⚙ C# Eğitim Simülatörü (Sunucu derleyicisi değil)',
+      outTab: '⚙ Simülatör Çıktısı',
+      modes: ['free', 'smart', 'bug', 'fill', 'predict', 'project', 'algo']
+    },
+    java: {
+      name: 'Java', defaultFile: 'Main.java', isSimulator: true,
+      badge: '☕ Java Eğitim Simülatörü (Sunucu derleyicisi değil)',
+      outTab: '☕ Simülatör Çıktısı',
+      modes: ['free', 'smart', 'bug', 'fill', 'predict', 'project', 'algo']
+    },
+    kotlin: {
+      name: 'Kotlin', defaultFile: 'Main.kt', isSimulator: true,
+      badge: '🟣 Kotlin Eğitim Simülatörü (Sunucu derleyicisi değil)',
+      outTab: '🟣 Simülatör Çıktısı',
+      modes: ['free', 'smart', 'bug', 'fill', 'predict', 'project', 'algo']
+    },
+    php: {
+      name: 'PHP', defaultFile: 'index.php', isSimulator: true,
+      badge: '🐘 PHP Eğitim Simülatörü (Sunucu derleyicisi değil)',
+      outTab: '🐘 Simülatör Çıktısı',
+      modes: ['free', 'smart', 'bug', 'fill', 'predict', 'project', 'algo']
+    }
+  };
+  const MODE_REASONS = {
+    visual: 'Görselden Kodlama yalnızca HTML / CSS / JS dilinde desteklenir.',
+    predict: 'Kod Çıktısı tahmini bu dilde devre dışıdır; Akıllı Görev veya Hata Avı seçebilirsin.',
+    algo: 'Algoritma Lab yalnızca programlama dillerinde (Python, JS, C#, Java, Kotlin, PHP) aktiftir.',
+    exam: 'Sınav modu gerçek yürütme motoru bulunan dillerde aktiftir.'
+  };
   function saveStore() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch {}
     if ($('csSaveStatus')) $('csSaveStatus').textContent = '● Kaydedildi (' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + ')';
@@ -326,25 +397,306 @@
         const okOrder = rows[0].ad === 'Zeynep' && rows[0].notu === 96 && rows[rows.length - 1].notu >= 80;
         return { ok: okOrder, detail: okOrder ? 'Tüm kayıtlar ve azalan sıralama doğru!' : 'Sonuçlar notu büyükten küçüğe sıralı olmalı (ilk kayıt Zeynep, 96).' };
       }
+    },
+    // SQL Hata Avı & Eksik Kod
+    {
+      id: 'sql-bug-1', lang: 'sql', level: 'Başlangıç', mode: 'bug', topic: 'SQL Sözdizimi',
+      title: 'SQL Hata Avı: Tablo Adı ve Sıralama Hatası',
+      desc: 'Aşağıdaki sorgudaki yazım hatasını düzeltip notu 80 üstü öğrencileri büyükten küçüğe (DESC) sırala.',
+      starter: 'SELEC ad, notu\nFROM ogrenciler\nWHERE notu >= 80\nORDER BY notu DESC;\n',
+      solution: 'SELECT ad, notu\nFROM ogrenciler\nWHERE notu >= 80\nORDER BY notu DESC;\n',
+      hints: ['İlk anahtar sözcük SELEC değil SELECT olmalıdır.', 'SELECT ad, notu FROM ogrenciler WHERE notu >= 80 ORDER BY notu DESC;', 'SELECT ad, notu\nFROM ogrenciler\nWHERE notu >= 80\nORDER BY notu DESC;'],
+      sqlCheck(rows) {
+        const ok = Array.isArray(rows) && rows.length === 4 && rows[0].notu === 96;
+        return { ok, detail: ok ? 'SQL sorgusu hatasız çalıştı!' : '4 kayıt ve azalan not sırası bekleniyor.' };
+      }
+    },
+    {
+      id: 'sql-fill-1', lang: 'sql', level: 'Orta', mode: 'fill', topic: 'SQL Gruplama',
+      title: 'SQL Eksik Kod: Sınıf Ortalamaları',
+      desc: 'Eksik ___ bölümlerini tamamlayarak her sınıfın ortalama notunu (AVG) hesapla.',
+      starter: 'SELECT sinif, ___(notu) AS ortalama\nFROM ogrenciler\nGROUP BY ___;\n',
+      solution: 'SELECT sinif, AVG(notu) AS ortalama\nFROM ogrenciler\nGROUP BY sinif;\n',
+      hints: ['Ortalama fonksiyonu AVG(notu) şeklindedir.', 'Sınıflara göre gruplamak için GROUP BY sinif yaz.', 'SELECT sinif, AVG(notu) AS ortalama FROM ogrenciler GROUP BY sinif;'],
+      sqlCheck(rows) {
+        const ok = Array.isArray(rows) && rows.length === 3 && rows.every(r => r.sinif && r.ortalama);
+        return { ok, detail: ok ? '3 sınıfın ortalaması doğru hesaplandı!' : '3 sınıf grubu ve ortalama sütunu bekleniyor.' };
+      }
+    },
+    // HTML Smart, Bug, Fill
+    {
+      id: 'html-smart-1', lang: 'html', level: 'Başlangıç', mode: 'smart', topic: 'Semantik HTML',
+      title: 'HTML Akıllı Görev: Okul Duyuru Kutusu',
+      desc: '<h1> başlık, <p> açıklama ve <button> içeren temiz bir duyuru kutusu oluştur.',
+      starter: '<section class="kart">\n  <h1></h1>\n  <p></p>\n  <button type="button"></button>\n</section>\n',
+      solution: '<section class="kart">\n  <h1>Bilişim Haftası</h1>\n  <p>Cuma günü konferans salonunda proje sergisi var.</p>\n  <button type="button">Detayları Gör</button>\n</section>\n',
+      hints: ['<h1>, <p> ve <button> etiketlerinin içine anlamlı metinler yaz.', 'Kapsayıcı olarak <section> veya <article> kullan.', 'Örnek çözümü inceleyebilirsin.'],
+      visualChecks(code) {
+        const doc = new DOMParser().parseFromString(code, 'text/html');
+        return [
+          { name: 'Başlık (<h1>)', ok: (doc.querySelector('h1')?.textContent.trim().length || 0) >= 3, detail: 'En az 3 karakterlik başlık.' },
+          { name: 'Paragraf (<p>)', ok: (doc.querySelector('p')?.textContent.trim().length || 0) >= 8, detail: 'Kısa duyuru metni.' },
+          { name: 'Düğme (<button>)', ok: (doc.querySelector('button')?.textContent.trim().length || 0) >= 2, detail: 'Eylem düğmesi metni.' }
+        ];
+      }
+    },
+    {
+      id: 'html-bug-1', lang: 'html', level: 'Başlangıç', mode: 'bug', topic: 'HTML Hata Avı',
+      title: 'HTML Hata Avı: Kapanmayan Etiket & Alt Metni',
+      desc: 'Kapanmamış <h1> etiketini düzelt ve <img> etiketine erişilebilir alt="..." açıklaması ekle.',
+      starter: '<h1>LittleCode Sergisi\n<img src="data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'60\' height=\'60\'><rect width=\'60\' height=\'60\' fill=\'%236845e5\'/></svg>">\n<p>Hoş geldiniz.</p>\n',
+      solution: '<h1>LittleCode Sergisi</h1>\n<img src="data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'60\' height=\'60\'><rect width=\'60\' height=\'60\' fill=\'%236845e5\'/></svg>" alt="LittleCode logosu">\n<p>Hoş geldiniz.</p>\n',
+      hints: ['<h1> etiketini </h1> ile kapat.', '<img> içine alt="LittleCode logosu" özniteliğini ekle.', '<h1>LittleCode Sergisi</h1>'],
+      visualChecks(code) {
+        const doc = new DOMParser().parseFromString(code, 'text/html');
+        const img = doc.querySelector('img');
+        return [
+          { name: '</h1> kapanış etiketi', ok: /<\/h1>/i.test(code), detail: '<h1> düzgün kapatılmalı.' },
+          { name: '<img> erişilebilir alt niteliği', ok: Boolean(img && (img.getAttribute('alt') || '').trim().length >= 3), detail: 'alt="..." açıklaması bulunmalı.' }
+        ];
+      }
+    },
+    {
+      id: 'html-fill-1', lang: 'html', level: 'Başlangıç', mode: 'fill', topic: 'HTML Listeler',
+      title: 'HTML Eksik Kod: Ders Listesi',
+      desc: '___ etiketlerini tamamlayarak 3 maddelik sırasız liste (<ul> ve <li>) oluştur.',
+      starter: '<___>\n  <___>Python</___>\n  <li>HTML</li>\n  <li>SQL</li>\n</___>\n',
+      solution: '<ul>\n  <li>Python</li>\n  <li>HTML</li>\n  <li>SQL</li>\n</ul>\n',
+      hints: ['Sırasız liste <ul> ile açılır, </ul> ile kapanır.', 'Liste maddesi <li>...</li> etiketidir.', '<ul><li>Python</li>...</ul>'],
+      visualChecks(code) {
+        const doc = new DOMParser().parseFromString(code, 'text/html');
+        return [
+          { name: '<ul> kapsayıcısı', ok: !!doc.querySelector('ul'), detail: '<ul> etiketi bulunmalı.' },
+          { name: 'En az 3 <li> maddesi', ok: doc.querySelectorAll('ul li').length >= 3, detail: '3 liste öğesi bekleniyor.' }
+        ];
+      }
+    },
+    // JAVASCRIPT (Smart, Bug, Fill, Predict)
+    {
+      id: 'js-smart-1', lang: 'js', level: 'Başlangıç', mode: 'smart', topic: 'JavaScript Diziler',
+      title: 'JS Akıllı Görev: Çift Sayıların Toplamı',
+      desc: '[4, 7, 10, 3, 6] dizisindeki çift sayıların toplamını (20) console.log() ile yazdır.',
+      starter: 'const sayilar = [4, 7, 10, 3, 6];\n// Çift sayıların toplamını hesaplayıp console.log ile yazdır\n',
+      solution: 'const sayilar = [4, 7, 10, 3, 6];\nconst toplam = sayilar.filter(x => x % 2 === 0).reduce((a, b) => a + b, 0);\nconsole.log(toplam);\n',
+      hints: ['x % 2 === 0 ile çift sayıları seçebilirsin.', 'for döngüsü veya .filter().reduce() ikisi de geçerlidir.', 'console.log(20) üretecek toplamı yazdır.'],
+      expectedOut: '20'
+    },
+    {
+      id: 'js-bug-1', lang: 'js', level: 'Başlangıç', mode: 'bug', topic: 'JS Hata Avı',
+      title: 'JS Hata Avı: const Yeniden Atama Hatası',
+      desc: 'Aşağıdaki koddaki const hatasını düzeltip sonucun 15 olarak yazdırılmasını sağla.',
+      starter: 'const puan = 10;\npuan = puan + 5;\nconsole.log(puan);\n',
+      solution: 'let puan = 10;\npuan = puan + 5;\nconsole.log(puan);\n',
+      hints: ['const ile tanımlanan değişkene sonradan değer atanamaz.', 'const yerine let kullan.', 'let puan = 10;\npuan = puan + 5;\nconsole.log(puan);'],
+      expectedOut: '15'
+    },
+    {
+      id: 'js-fill-1', lang: 'js', level: 'Başlangıç', mode: 'fill', topic: 'JS Fonksiyonlar',
+      title: 'JS Eksik Kod: Kare Hesaplama Fonksiyonu',
+      desc: '___ bölümlerini tamamlayarak kare(6) sonucunu (36) konsola yazdır.',
+      starter: 'function kare(x) {\n  ___ x * x;\n}\nconsole.___(kare(6));\n',
+      solution: 'function kare(x) {\n  return x * x;\n}\nconsole.log(kare(6));\n',
+      hints: ['Fonksiyondan değer döndürmek için return kullanılır.', 'Konsola yazdırmak için console.log(...) kullanılır.', 'return x * x; / console.log(kare(6));'],
+      expectedOut: '36'
+    },
+    {
+      id: 'js-predict-1', lang: 'js', level: 'Orta', mode: 'predict', topic: 'JS Çıktı Tahmini',
+      title: 'JavaScript Çıktısını Tahmin Et',
+      desc: 'Aşağıdaki JS kodunun konsola yazacağı sayıyı tahmin et:',
+      starter: 'const a = [2, 4, 6];\nconsole.log(a.map(x => x + 1)[1]);\n',
+      solution: '5', expectedPredict: '5',
+      hints: ['map her elemana 1 ekler: [3, 5, 7].', 'İndeks 1 ikinci elemandır: 5.', 'Doğru çıktı: 5']
+    },
+    // ARDUINO / ESP32 (Smart, Bug, Fill)
+    {
+      id: 'board-smart-1', lang: 'board', level: 'Başlangıç', mode: 'smart', topic: 'Arduino Dijital Çıkış',
+      title: 'Arduino/ESP32 Görev: LED Yak ve Seri Bildir',
+      desc: 'GPIO 2 pinini OUTPUT yap, HIGH ile yak ve Seri Monitöre "LED HAZIR" yazdır.',
+      starter: 'void setup() {\n  Serial.begin(115200);\n  // pinMode ve digitalWrite ekle\n}\nvoid loop() {}\n',
+      solution: 'void setup() {\n  Serial.begin(115200);\n  pinMode(2, OUTPUT);\n  digitalWrite(2, HIGH);\n  Serial.println("LED HAZIR");\n}\nvoid loop() {}\n',
+      hints: ['setup() içinde pinMode(2, OUTPUT); yaz.', 'digitalWrite(2, HIGH); ve Serial.println("LED HAZIR"); ekle.', 'Örnek çözümü inceleyebilirsin.'],
+      simChecks: [/pinMode\s*\(\s*\w+\s*,\s*OUTPUT\s*\)/, /digitalWrite\s*\(\s*\w+\s*,\s*HIGH\s*\)/, /Serial\.println?\s*\(\s*"LED HAZIR"\s*\)/]
+    },
+    {
+      id: 'board-bug-1', lang: 'board', level: 'Başlangıç', mode: 'bug', topic: 'Arduino Hata Avı',
+      title: 'Arduino Hata Avı: Büyük/Küçük Harf & Noktalı Virgül',
+      desc: 'Yanlış yazılmış digitalwrite komutunu ve eksik ";" işaretini düzelt.',
+      starter: 'void setup() {\n  pinMode(13, OUTPUT)\n  digitalwrite(13, HIGH);\n  Serial.println("OK");\n}\nvoid loop() {}\n',
+      solution: 'void setup() {\n  pinMode(13, OUTPUT);\n  digitalWrite(13, HIGH);\n  Serial.println("OK");\n}\nvoid loop() {}\n',
+      hints: ['pinMode satırının sonuna ";" ekle.', 'digitalwrite yerine digitalWrite yaz (büyük W).', 'pinMode(13, OUTPUT);\ndigitalWrite(13, HIGH);'],
+      simChecks: [/pinMode\s*\(\s*13\s*,\s*OUTPUT\s*\)\s*;/, /digitalWrite\s*\(\s*13\s*,\s*HIGH\s*\)\s*;/]
+    },
+    {
+      id: 'board-fill-1', lang: 'board', level: 'Başlangıç', mode: 'fill', topic: 'Arduino Zamanlama',
+      title: 'Arduino Eksik Kod: 500 ms Blink',
+      desc: '___ bölümlerini tamamlayarak LED’i yakıp 500 ms beklet.',
+      starter: 'void setup() {\n  ___(2, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(2, HIGH);\n  ___(500);\n}\n',
+      solution: 'void setup() {\n  pinMode(2, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(2, HIGH);\n  delay(500);\n}\n',
+      hints: ['Pin yönü pinMode(2, OUTPUT) ile ayarlanır.', 'Milisaniye bekleme komutu delay(500) şeklindedir.', 'pinMode(2, OUTPUT); / delay(500);'],
+      simChecks: [/pinMode\s*\(\s*2\s*,\s*OUTPUT\s*\)/, /delay\s*\(\s*500\s*\)/]
+    },
+    // C# (Smart, Bug, Fill, Predict)
+    {
+      id: 'cs-smart-1', lang: 'forms', level: 'Başlangıç', mode: 'smart', topic: 'C# Konsol & Değişken',
+      title: 'C# Görev (Simülatör): Merhaba ve Sınıf Çıktısı',
+      desc: 'Console.WriteLine kullanarak "Merhaba C#" satırını yazdıran temiz C# kodunu tamamla.',
+      starter: 'using System;\nclass Program {\n  static void Main() {\n    // Console.WriteLine ile "Merhaba C#" yazdır\n  }\n}\n',
+      solution: 'using System;\nclass Program {\n  static void Main() {\n    Console.WriteLine("Merhaba C#");\n  }\n}\n',
+      hints: ['C# dilinde satır yazdırma metodu Console.WriteLine(...) şeklindedir.', 'Satır sonuna noktalı virgül (;) koymayı unutma.', 'Console.WriteLine("Merhaba C#");'],
+      simChecks: [/Console\.WriteLine\s*\(\s*"Merhaba C#"\s*\)\s*;/]
+    },
+    {
+      id: 'cs-bug-1', lang: 'forms', level: 'Başlangıç', mode: 'bug', topic: 'C# Hata Avı',
+      title: 'C# Hata Avı: Eksik Noktalı Virgül',
+      desc: 'Console.WriteLine satırındaki yazım ve noktalı virgül hatasını düzelt.',
+      starter: 'Console.writeline("LittleCode C#")\n',
+      solution: 'Console.WriteLine("LittleCode C#");\n',
+      hints: ['C# büyük/küçük harfe duyarlıdır: WriteLine.', 'Komutun sonuna ";" ekle.', 'Console.WriteLine("LittleCode C#");'],
+      simChecks: [/Console\.WriteLine\s*\(\s*"LittleCode C#"\s*\)\s*;/]
+    },
+    {
+      id: 'cs-fill-1', lang: 'forms', level: 'Başlangıç', mode: 'fill', topic: 'C# Metotlar',
+      title: 'C# Eksik Kod: Tam Sayı Dönüşümü',
+      desc: '___ kısmını int.Parse veya int.TryParse ile tamamla.',
+      starter: 'string metin = "42";\nint sayi = int.___(metin);\nConsole.WriteLine("Tamam");\n',
+      solution: 'string metin = "42";\nint sayi = int.Parse(metin);\nConsole.WriteLine("Tamam");\n',
+      hints: ['Metni tam sayıya çevirmek için int.Parse(metin) kullanılır.', 'int sayi = int.Parse(metin);', 'int sayi = int.Parse(metin);'],
+      simChecks: [/int\.(?:Parse|TryParse)\s*\(/]
+    },
+    {
+      id: 'cs-predict-1', lang: 'forms', level: 'Başlangıç', mode: 'predict', topic: 'C# Çıktı',
+      title: 'C# Çıktısını Tahmin Et',
+      desc: 'Aşağıdaki C# kodunun üreteceği tam çıktıyı tahmin et:',
+      starter: 'int a = 7, b = 3;\nConsole.WriteLine(a * b);\n',
+      solution: '21', expectedPredict: '21',
+      hints: ['7 * 3 çarpımı hesaplanır.', 'Doğru çıktı: 21', '21']
+    },
+    // JAVA (Smart, Bug, Fill, Predict)
+    {
+      id: 'java-smart-1', lang: 'java', level: 'Başlangıç', mode: 'smart', topic: 'Java Temelleri',
+      title: 'Java Görev (Simülatör): Main Sınıfı ve Çıktı',
+      desc: 'System.out.println kullanarak ekrana "Merhaba Java" yazdıran Java kodunu yaz.',
+      starter: 'public class Main {\n  public static void main(String[] args) {\n    // Ekrana "Merhaba Java" yazdır\n  }\n}\n',
+      solution: 'public class Main {\n  public static void main(String[] args) {\n    System.out.println("Merhaba Java");\n  }\n}\n',
+      hints: ['Java’da konsola yazdırmak için System.out.println(...) kullanılır.', 'Satır sonuna ";" ekle.', 'System.out.println("Merhaba Java");'],
+      simChecks: [/System\.out\.println\s*\(\s*"Merhaba Java"\s*\)\s*;/]
+    },
+    {
+      id: 'java-bug-1', lang: 'java', level: 'Başlangıç', mode: 'bug', topic: 'Java Hata Avı',
+      title: 'Java Hata Avı: System Büyük Harf Hatası',
+      desc: 'system.out.println satırındaki büyük/küçük harf ve ";" hatasını düzelt.',
+      starter: 'system.out.println("Java Hazir")\n',
+      solution: 'System.out.println("Java Hazir");\n',
+      hints: ['System sınıfı büyük "S" ile başlar.', 'Satır sonuna ";" ekle.', 'System.out.println("Java Hazir");'],
+      simChecks: [/System\.out\.println\s*\(\s*"Java Hazir"\s*\)\s*;/]
+    },
+    {
+      id: 'java-fill-1', lang: 'java', level: 'Başlangıç', mode: 'fill', topic: 'Java Döngü',
+      title: 'Java Eksik Kod: for Döngüsü',
+      desc: '___ bölümlerini tamamlayarak 0’dan 4’e kadar dönen Java for döngüsünü tamamla.',
+      starter: '___ (int i = 0; i < 5; i++) {\n  System.out.___("Adim");\n}\n',
+      solution: 'for (int i = 0; i < 5; i++) {\n  System.out.println("Adim");\n}\n',
+      hints: ['Döngü anahtar sözcüğü for şeklindedir.', 'Yazdırma metodu println şeklindedir.', 'for (int i = 0; i < 5; i++) { System.out.println("Adim"); }'],
+      simChecks: [/\bfor\s*\(\s*int\s+i/, /System\.out\.println\s*\(/]
+    },
+    {
+      id: 'java-predict-1', lang: 'java', level: 'Başlangıç', mode: 'predict', topic: 'Java Çıktı',
+      title: 'Java Çıktısını Tahmin Et',
+      desc: 'Aşağıdaki Java kodunun üreteceği tam sayı çıktısı nedir?',
+      starter: 'int x = 10, y = 4;\nSystem.out.println(x + y * 2);\n',
+      solution: '18', expectedPredict: '18',
+      hints: ['Çarpma toplama işleminden önceliklidir: 4 * 2 = 8.', '10 + 8 = 18.', '18']
+    },
+    // KOTLIN (Smart, Bug, Fill, Predict)
+    {
+      id: 'kt-smart-1', lang: 'kotlin', level: 'Başlangıç', mode: 'smart', topic: 'Kotlin Temelleri',
+      title: 'Kotlin Görev (Simülatör): fun main() ve println',
+      desc: 'Kotlin main fonksiyonu içinde "Merhaba Kotlin" yazdır.',
+      starter: 'fun main() {\n  // println ile "Merhaba Kotlin" yazdır\n}\n',
+      solution: 'fun main() {\n  println("Merhaba Kotlin")\n}\n',
+      hints: ['Kotlin’de ekrana yazdırmak için println("...") kullanılır.', 'Noktalı virgül zorunlu değildir.', 'println("Merhaba Kotlin")'],
+      simChecks: [/println\s*\(\s*"Merhaba Kotlin"\s*\)/]
+    },
+    {
+      id: 'kt-bug-1', lang: 'kotlin', level: 'Başlangıç', mode: 'bug', topic: 'Kotlin Hata Avı',
+      title: 'Kotlin Hata Avı: val Değiştirilemez Hatası',
+      desc: 'Yeniden atanan sayac değişkenini val yerine var olarak düzelt.',
+      starter: 'fun main() {\n  val sayac = 1\n  sayac = 2\n  println("Hazir")\n}\n',
+      solution: 'fun main() {\n  var sayac = 1\n  sayac = 2\n  println("Hazir")\n}\n',
+      hints: ['val salt okunurdur; değişen değerler için var kullanılır.', 'var sayac = 1 yaz.', 'var sayac = 1'],
+      simChecks: [/\bvar\s+sayac\s*=\s*1/]
+    },
+    {
+      id: 'kt-fill-1', lang: 'kotlin', level: 'Başlangıç', mode: 'fill', topic: 'Kotlin Fonksiyon',
+      title: 'Kotlin Eksik Kod: fun Tanımı',
+      desc: '___ kısmını Kotlin fonksiyon anahtar sözcüğü ile tamamla.',
+      starter: '___ main() {\n  ___("Kotlin Tamam")\n}\n',
+      solution: 'fun main() {\n  println("Kotlin Tamam")\n}\n',
+      hints: ['Kotlin’de fonksiyonlar fun ile tanımlanır.', 'Yazdırma fonksiyonu println şeklindedir.', 'fun main() { println("Kotlin Tamam") }'],
+      simChecks: [/\bfun\s+main\s*\(/, /println\s*\(/]
+    },
+    {
+      id: 'kt-predict-1', lang: 'kotlin', level: 'Başlangıç', mode: 'predict', topic: 'Kotlin Çıktı',
+      title: 'Kotlin Çıktısını Tahmin Et',
+      desc: 'Aşağıdaki Kotlin kodunun çıktısı nedir?',
+      starter: 'val liste = listOf(3, 6, 9)\nprintln(liste.size)\n',
+      solution: '3', expectedPredict: '3',
+      hints: ['listOf(3, 6, 9) içinde 3 eleman vardır.', 'liste.size eleman sayısını verir.', '3']
+    },
+    // PHP (Smart, Bug, Fill, Predict)
+    {
+      id: 'php-smart-1', lang: 'php', level: 'Başlangıç', mode: 'smart', topic: 'PHP Temelleri',
+      title: 'PHP Görev (Simülatör): echo Çıktısı',
+      desc: 'PHP echo komutuyla ekrana "Merhaba PHP" yazdır.',
+      starter: '<?php\n// echo ile "Merhaba PHP" yazdır\n?>\n',
+      solution: '<?php\necho "Merhaba PHP";\n?>\n',
+      hints: ['PHP’de çıktı için echo "..."; kullanılır.', 'Satır sonuna ";" ekle.', 'echo "Merhaba PHP";'],
+      simChecks: [/echo\s+"Merhaba PHP"\s*;/]
+    },
+    {
+      id: 'php-bug-1', lang: 'php', level: 'Başlangıç', mode: 'bug', topic: 'PHP Hata Avı',
+      title: 'PHP Hata Avı: Eksik $ ve Noktalı Virgül',
+      desc: 'PHP değişkeninin başına "$" koy ve satır sonuna ";" ekle.',
+      starter: '<?php\nad = "Ada"\necho "Hazir";\n?>\n',
+      solution: '<?php\n$ad = "Ada";\necho "Hazir";\n?>\n',
+      hints: ['PHP’de tüm değişkenler $ ile başlar: $ad.', 'Satır sonuna ";" ekle.', '$ad = "Ada";'],
+      simChecks: [/\$ad\s*=\s*"Ada"\s*;/]
+    },
+    {
+      id: 'php-fill-1', lang: 'php', level: 'Başlangıç', mode: 'fill', topic: 'PHP Fonksiyon',
+      title: 'PHP Eksik Kod: echo ve Değişken',
+      desc: '___ bölümlerini tamamlayarak PHP çıktısını üret.',
+      starter: '<?php\n___mesaj = "PHP Tamam";\n___ "PHP Tamam";\n?>\n',
+      solution: '<?php\n$mesaj = "PHP Tamam";\necho "PHP Tamam";\n?>\n',
+      hints: ['Değişken öneki $ işaretidir.', 'Ekrana yazdırma komutu echo şeklindedir.', '$mesaj = "PHP Tamam"; echo "PHP Tamam";'],
+      simChecks: [/\$mesaj\s*=/, /\becho\b/]
+    },
+    {
+      id: 'php-predict-1', lang: 'php', level: 'Başlangıç', mode: 'predict', topic: 'PHP Çıktı',
+      title: 'PHP Çıktısını Tahmin Et',
+      desc: 'Aşağıdaki PHP kodunun çıktısı nedir?',
+      starter: '<?php\n$a = 5; $b = 4;\necho $a + $b;\n?>\n',
+      solution: '9', expectedPredict: '9',
+      hints: ['5 + 4 toplanır.', 'Doğru çıktı: 9', '9']
     }
   ];
 
-  // ==================== ÇOK DOSYALI PROJE ŞABLONLARI ====================
+  // ==================== ÇOK DOSYALI PROJE ŞABLONLARI (9 DİLİN TAMAMI) ====================
   const PROJECT_TEMPLATES = {
     python: {
-      name: 'Hesap Makinesi Projesi',
+      name: 'Python Projesi',
       active: 'main.py',
       files: {
-        'main.py': '# Çok Dosyalı Python Projesi\nsayi1 = 24\nsayi2 = 8\n\nsonuc = sayi1 + sayi2\nprint("Toplam:", sonuc)\nprint("Çarpım:", sayi1 * sayi2)\n',
-        'notlar.txt': 'Proje Notları:\n- sayi1 ve sayi2 değerlerini değiştirip deneyebilirsin.\n- ZIP İndir ile tüm dosyaları paketleyebilirsin.\n'
+        'main.py': '# LittleCode Code Studio — Python\nsayi1 = 24\nsayi2 = 8\n\nsonuc = sayi1 + sayi2\nprint("Toplam:", sonuc)\nprint("Çarpım:", sayi1 * sayi2)\n',
+        'notlar.txt': 'Proje Notları:\n- sayi1 ve sayi2 değerlerini değiştirip deneyebilirsin.\n'
       }
     },
     html: {
       name: 'Mini Web Sitesi Projesi',
       active: 'index.html',
       files: {
-        'index.html': '<!DOCTYPE html>\n<html lang="tr">\n<head>\n  <meta charset="utf-8">\n  <link rel="stylesheet" href="stil.css">\n</head>\n<body>\n  <main class="kutu">\n    <h1>LittleCode Web Stüdyosu</h1>\n    <p id="mesaj">Düğmeye tıklayarak etkileşimi dene.</p>\n    <button id="btn" type="button">Selamla</button>\n  </main>\n  <script src="script.js"></script>\n</body>\n</html>\n',
-        'stil.css': 'body {\n  font-family: system-ui, sans-serif;\n  background: #f3f1ff;\n  padding: 28px;\n  color: #1a203a;\n}\n.kutu {\n  max-width: 420px;\n  margin: auto;\n  background: #fff;\n  padding: 24px;\n  border-radius: 18px;\n  box-shadow: 0 10px 25px rgba(104,69,229,.12);\n}\nbutton {\n  background: #6845e5;\n  color: #fff;\n  border: 0;\n  padding: 10px 18px;\n  border-radius: 10px;\n  font-weight: 700;\n  cursor: pointer;\n}\n',
+        'index.html': '<!DOCTYPE html>\n<html lang="tr">\n<head>\n  <meta charset="utf-8">\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <main class="kutu">\n    <h1>LittleCode Web Stüdyosu</h1>\n    <p id="mesaj">Düğmeye tıklayarak etkileşimi dene.</p>\n    <button id="btn" type="button">Selamla</button>\n  </main>\n  <script src="script.js"></script>\n</body>\n</html>\n',
+        'style.css': 'body {\n  font-family: system-ui, sans-serif;\n  background: #f3f1ff;\n  padding: 28px;\n  color: #1a203a;\n}\n.kutu {\n  max-width: 420px;\n  margin: auto;\n  background: #fff;\n  padding: 24px;\n  border-radius: 18px;\n  box-shadow: 0 10px 25px rgba(104,69,229,.12);\n}\nbutton {\n  background: #6845e5;\n  color: #fff;\n  border: 0;\n  padding: 10px 18px;\n  border-radius: 10px;\n  font-weight: 700;\n  cursor: pointer;\n}\n',
         'script.js': 'let sayac = 0;\ndocument.getElementById("btn").onclick = function () {\n  sayac++;\n  document.getElementById("mesaj").textContent = "Tıklama sayısı: " + sayac;\n};\n'
       }
     },
@@ -366,7 +718,35 @@
       name: 'Arduino / ESP32 LED Projesi',
       active: 'sketch.ino',
       files: {
-        'sketch.ino': '// Eğitim Amaçlı Arduino/ESP32 Simülasyonu\nconst int LED_PIN = 2;\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(115200);\n}\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  Serial.println("LED acik");\n  delay(500);\n}\n'
+        'sketch.ino': '// Eğitim Amaçlı Arduino/ESP32 Simülasyonu (Tam devre için Circuit Lab 4.2)\nconst int LED_PIN = 2;\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(115200);\n}\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  Serial.println("LED acik");\n  delay(500);\n}\n'
+      }
+    },
+    forms: {
+      name: 'C# Konsol Projesi (Simülatör)',
+      active: 'Program.cs',
+      files: {
+        'Program.cs': '// C# Eğitim Simülatörü (Sunucu derleyicisi değil)\nusing System;\nclass Program {\n  static void Main() {\n    Console.WriteLine("Merhaba LittleCode C#");\n  }\n}\n'
+      }
+    },
+    java: {
+      name: 'Java Konsol Projesi (Simülatör)',
+      active: 'Main.java',
+      files: {
+        'Main.java': '// Java Eğitim Simülatörü (Sunucu derleyicisi değil)\npublic class Main {\n  public static void main(String[] args) {\n    System.out.println("Merhaba LittleCode Java");\n  }\n}\n'
+      }
+    },
+    kotlin: {
+      name: 'Kotlin Projesi (Simülatör)',
+      active: 'Main.kt',
+      files: {
+        'Main.kt': '// Kotlin Eğitim Simülatörü (Sunucu derleyicisi değil)\nfun main() {\n  println("Merhaba LittleCode Kotlin")\n}\n'
+      }
+    },
+    php: {
+      name: 'PHP Projesi (Simülatör)',
+      active: 'index.php',
+      files: {
+        'index.php': '<?php\n// PHP Eğitim Simülatörü (Sunucu derleyicisi değil)\necho "Merhaba LittleCode PHP";\n?>\n'
       }
     }
   };
@@ -515,28 +895,107 @@
   }
 
   function updateEngineInfo() {
+    const lang = st.activeLanguage || st.lang || 'python';
+    const cfg = LANG_CONFIG[lang] || LANG_CONFIG.python;
     const pyMode = st.pyEngine === 'edu'
       ? '⚡ Eğitim Yorumlayıcısı (Hızlı / Çevrimdışı — kısıtlı Python alt kümesi)'
       : (pyodideReady
         ? '🐍 Gerçek Pyodide 0.27.4 (CPython WASM — Web Worker hazır)'
         : '🐍 Gerçek Pyodide 0.27.4 (CPython WASM — ilk çalıştırmada yüklenir)');
-    const map = {
-      python: pyMode,
-      html: 'Kısıtlı Sandbox iframe (CSP korumalı)',
-      js: 'İzole JavaScript Web Worker (eval yok)',
-      sql: 'İzole Tarayıcı İçi SQL Motoru',
-      board: 'Eğitim Amaçlı Arduino/ESP32 Simülasyonu',
-      forms: 'Eğitim Simülatörü (Sunucu derleyicisi değil)',
-      java: 'Eğitim Simülatörü (Sunucu derleyicisi değil)',
-      kotlin: 'Eğitim Simülatörü (Sunucu derleyicisi değil)',
-      php: 'Eğitim Simülatörü (Sunucu derleyicisi değil)'
-    };
-    $('csEngineLabel').textContent = map[st.lang] || 'İzole Çalışma Alanı';
-    $('csStdinWrap').hidden = st.lang !== 'python';
-    $('csPreviewDevices').hidden = st.lang !== 'html';
-    if ($('csPyEngineWrap')) $('csPyEngineWrap').hidden = st.lang !== 'python';
-    if ($('csPySampleBtn')) $('csPySampleBtn').hidden = st.lang !== 'python';
+    $('csEngineLabel').textContent = lang === 'python' ? pyMode : cfg.badge;
+    if ($('csLangEngineBadge')) $('csLangEngineBadge').textContent = lang === 'python' ? (st.pyEngine === 'edu' ? '⚡ Python Eğitim Motoru' : '🐍 Python (Pyodide WASM)') : cfg.badge;
+    $('csStdinWrap').hidden = lang !== 'python';
+    $('csPreviewDevices').hidden = lang !== 'html';
+    if ($('csPyEngineWrap')) $('csPyEngineWrap').hidden = lang !== 'python';
+    if ($('csPySampleBtn')) $('csPySampleBtn').hidden = lang !== 'python';
+    if ($('csCircuitLabLink')) $('csCircuitLabLink').hidden = lang !== 'board';
+    if ($('csPersonalBtn')) $('csPersonalBtn').hidden = lang !== 'python';
+    if ($('csDebugBtn')) $('csDebugBtn').hidden = !['python', 'js'].includes(lang);
     if ($('csPyEngine')) $('csPyEngine').value = st.pyEngine === 'edu' ? 'edu' : 'pyodide';
+    const outTabBtn = document.querySelector('.cs-rtab[data-rtab="output"]');
+    if (outTabBtn) outTabBtn.textContent = cfg.outTab;
+    if ($('csLang')) $('csLang').value = lang;
+    document.querySelectorAll('[data-cs-lang]').forEach(btn => {
+      const on = btn.dataset.csLang === lang;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-checked', String(on));
+    });
+    document.querySelectorAll('.cs-mode-btn').forEach(btn => {
+      const m = btn.dataset.csMode;
+      const supported = cfg.modes.includes(m);
+      btn.disabled = !supported;
+      btn.title = supported ? '' : (MODE_REASONS[m] || (cfg.name + ' dilinde bu mod desteklenmiyor.'));
+    });
+  }
+
+  function saveCurrentLangDraft() {
+    if (st.mode !== 'free' && st.mode !== 'project') return;
+    const lang = st.activeLanguage || st.lang || 'python';
+    st.langDrafts = st.langDrafts || {};
+    st.langDrafts[lang] = {
+      projectName: st.projectName,
+      activeFile: st.activeFile,
+      files: { ...st.files }
+    };
+  }
+
+  function resetTransientPanelsForLanguage(lang) {
+    const cfg = LANG_CONFIG[lang] || LANG_CONFIG.python;
+    curTask = null;
+    curTaskFails = 0;
+    dbgSteps = [];
+    dbgIndex = -1;
+    if ($('csDebugBadge')) $('csDebugBadge').textContent = '0';
+    if ($('csDbgLineBox')) $('csDbgLineBox').textContent = 'Hata ayıklamak için ▶ İzlemeyi Başlat düğmesine bas.';
+    if ($('csDbgVars')) $('csDbgVars').innerHTML = '';
+    if ($('csTestBadge')) $('csTestBadge').textContent = '0';
+    if ($('csTestsBody')) $('csTestsBody').innerHTML = '<p class="muted">' + esc(cfg.name) + ' görev test sonuçları burada listelenir.</p>';
+    if ($('csHintOut')) $('csHintOut').textContent = '';
+    if ($('csQualityOut')) $('csQualityOut').innerHTML = '';
+    if ($('csTargetTab')) $('csTargetTab').hidden = true;
+    if ($('csTargetBody')) $('csTargetBody').innerHTML = '';
+    if ($('csErrSummary')) $('csErrSummary').textContent = '✓ Sözdizimi temiz';
+    if ($('csOutStatus')) { $('csOutStatus').textContent = 'Hazır (' + cfg.name + ')'; $('csOutStatus').className = 'cs-out-status'; }
+    if ($('csOutputArea')) {
+      $('csOutputArea').innerHTML = '<pre class="cs-console">' + esc(cfg.name) + ' çalışma alanı hazır. Çalıştırmak için ▶ Çalıştır (Ctrl+Enter) düğmesine bas.' + (cfg.isSimulator ? '\n[Not: ' + cfg.badge + ']' : '') + '</pre>';
+    }
+    if (window.LCCodeAssist && $('csCode')) {
+      window.LCCodeAssist.attach($('csCode'), lang, () => 'esp');
+    }
+  }
+
+  function switchLanguage(nextLang) {
+    if (!LANG_CONFIG[nextLang]) return;
+    const prevLang = st.activeLanguage || st.lang || 'python';
+    langSessionSeq++;
+    stopExecution(true);
+    if (prevLang !== nextLang) saveCurrentLangDraft();
+    st.activeLanguage = nextLang;
+    st.lang = nextLang;
+    const savedDraft = st.langDrafts && st.langDrafts[nextLang];
+    if (savedDraft && savedDraft.files && Object.keys(savedDraft.files).length) {
+      st.projectName = savedDraft.projectName || (PROJECT_TEMPLATES[nextLang]?.name || nextLang);
+      st.files = { ...savedDraft.files };
+      st.activeFile = savedDraft.activeFile && st.files[savedDraft.activeFile] !== undefined ? savedDraft.activeFile : Object.keys(st.files)[0];
+    } else {
+      const tpl = PROJECT_TEMPLATES[nextLang] || PROJECT_TEMPLATES.python;
+      st.projectName = tpl.name;
+      st.files = { ...tpl.files };
+      st.activeFile = tpl.active;
+    }
+    resetTransientPanelsForLanguage(nextLang);
+    updateEngineInfo();
+    renderFileTreeAndTabs();
+    renderEditorState();
+    saveStore();
+    const cfg = LANG_CONFIG[nextLang];
+    const targetMode = cfg.modes.includes(st.mode) ? st.mode : 'free';
+    setMode(targetMode);
+    if (nextLang === 'html' && (targetMode === 'free' || targetMode === 'project')) {
+      renderHtmlPreview(buildHtmlBundle());
+      $('csOutStatus').textContent = '✓ Canlı HTML/CSS/JS önizleme hazır';
+      $('csOutStatus').className = 'cs-out-status ok';
+    }
   }
 
   // ==================== GERÇEK PYODIDE 0.27.4 (CPYTHON WASM) WEB WORKER ====================
@@ -1044,7 +1503,7 @@ self.onmessage = function (e) {
 };
 `;
 
-  function stopExecution() {
+  function stopExecution(silent = false) {
     runSeq++;
     if (activeWorker) {
       activeWorker.terminate();
@@ -1053,9 +1512,9 @@ self.onmessage = function (e) {
     if (pyodidePending) {
       const rej = pyodidePending.resolve;
       killPyodideWorker();
-      rej({ ok: false, engine: 'pyodide', kind: 'runtime', error: 'Çalıştırma kullanıcı tarafından durduruldu (Pyodide Worker sonlandırıldı).' });
+      rej({ ok: false, cancelled: silent, engine: 'pyodide', kind: 'runtime', error: 'Çalıştırma durduruldu (Pyodide Worker sonlandırıldı).' });
     }
-    $('csStopBtn').disabled = true;
+    if ($('csStopBtn')) $('csStopBtn').disabled = true;
   }
 
   // Yerel file:// bağlamında Worker kısıtlıysa çalışan, eval'siz adım-sınırlı güvenli Python motoru
@@ -1398,9 +1857,12 @@ self.onmessage = function (e) {
   }
 
   async function runActiveCode() {
+    const mySession = langSessionSeq;
+    const activeLang = st.activeLanguage || st.lang || 'python';
     switchRightTab('output');
     const code = $('csCode').value;
     st.files[st.activeFile] = code;
+    saveCurrentLangDraft();
     saveStore();
     trackActivity(false);
     // Hata durumunda eski başarılı çıktıyı anında temizle!
@@ -1409,8 +1871,9 @@ self.onmessage = function (e) {
     $('csOutputArea').innerHTML = '<pre class="cs-console">Çalıştırılıyor...</pre>';
     if (window.LCCodeAssist) window.LCCodeAssist.report($('csCode'));
 
-    if (st.lang === 'python') {
+    if (activeLang === 'python') {
       const r = await runPythonIsolated(code, $('csStdin').value);
+      if (mySession !== langSessionSeq || r.cancelled) return { ok: false, cancelled: true };
       if (r.ok) showConsole(r.out, false, '', r);
       else {
         recordErrorCategory(r.error, curTask?.topic || '');
@@ -1420,15 +1883,16 @@ self.onmessage = function (e) {
       analyzeQuality(code, 'python');
       return r;
     }
-    if (st.lang === 'html') {
+    if (activeLang === 'html') {
       renderHtmlPreview(buildHtmlBundle());
       $('csOutStatus').textContent = '✓ Kısıtlı Sandbox önizleme güncellendi';
       $('csOutStatus').className = 'cs-out-status ok';
       analyzeQuality(code, 'html');
       return { ok: true, out: code };
     }
-    if (st.lang === 'js') {
+    if (activeLang === 'js') {
       const r = await runJsIsolated(code);
+      if (mySession !== langSessionSeq) return { ok: false, cancelled: true };
       if (r.ok) showConsole(r.out, false);
       else {
         showConsole(r.error, true, r.kind);
@@ -1437,7 +1901,7 @@ self.onmessage = function (e) {
       analyzeQuality(code, 'js');
       return r;
     }
-    if (st.lang === 'sql') {
+    if (activeLang === 'sql') {
       try {
         const rows = runSqlEngine(code);
         if (!rows.length) {
@@ -1458,7 +1922,7 @@ self.onmessage = function (e) {
         return { ok: false, kind: 'syntax', error: err.message };
       }
     }
-    if (st.lang === 'board') {
+    if (activeLang === 'board') {
       const logs = [...code.matchAll(/Serial\.println?\(\s*"([^"]*)"\s*\)/g)].map(m => m[1]);
       const writes = [...code.matchAll(/digitalWrite\(\s*(\w+)\s*,\s*(HIGH|LOW)\s*\)/g)].map(m => 'GPIO ' + m[1] + ' -> ' + m[2]);
       const msg = '[Eğitim Simülasyonu — Gerçek Donanım Derleyicisi Değil]\n' +
@@ -1467,9 +1931,9 @@ self.onmessage = function (e) {
       showConsole(msg, false);
       return { ok: true, out: msg };
     }
-    // C#, Java, Kotlin, PHP (static GitHub Pages şeffaf eğitim simülasyonu)
     const prints = [...code.matchAll(/(?:Console\.WriteLine|System\.out\.println|println|echo)\s*\(?\s*"([^"]*)"\s*\)?/g)].map(m => m[1]);
-    showConsole('[Eğitim Simülatörü — GitHub Pages statik barındırmadır; tam sunucu derlemesi için Judge0 / izole konteyner servisi planlanmalıdır]\n' + (prints.length ? prints.join('\n') : 'Çıktı komutu bulunamadı.'), false);
+    const simName = LANG_CONFIG[activeLang]?.name || activeLang;
+    showConsole('[' + simName + ' Eğitim Simülatörü — Gerçek sunucu derleyicisi değil]\n' + (prints.length ? prints.join('\n') : 'Çıktı komutu bulunamadı.'), false);
     return { ok: true, out: prints.join('\n') };
   }
 
@@ -1534,11 +1998,37 @@ self.onmessage = function (e) {
       }
       return;
     }
+    if (curTask.expectedOut !== undefined) {
+      const mySession = langSessionSeq;
+      const r = await runJsIsolated(code);
+      if (mySession !== langSessionSeq) return;
+      const ok = r.ok && String(r.out || '').trim() === String(curTask.expectedOut).trim();
+      $('csTestBadge').textContent = ok ? '1/1' : '0/1';
+      const hintBanner = updateAdaptiveAndProgressiveHint(ok);
+      body.innerHTML = '<div class="cs-test-row ' + (ok ? 'pass' : 'fail') + '"><span>' + (ok ? '✓' : '✕') + '</span><div><b>JavaScript Çıktı Testi</b><div>' + esc(ok ? 'Beklenen çıktı (' + curTask.expectedOut + ') ile eşleşti! (+30 XP)' : (r.ok ? 'Beklenen: ' + curTask.expectedOut + ' — Üretilen: ' + (r.out || '(boş)') : r.error)) + '</div></div></div>' + hintBanner;
+      recordMastery(curTask.topic, ok);
+      if (ok) { trackActivity(true); addMainXp(30); }
+      return;
+    }
+    if (Array.isArray(curTask.simChecks)) {
+      const results = curTask.simChecks.map((rx, i) => ({ name: 'Yapı / Çıktı Kontrolü ' + (i + 1), ok: rx.test(code) }));
+      const passed = results.filter(x => x.ok).length;
+      const allOk = passed === results.length;
+      $('csTestBadge').textContent = passed + '/' + results.length;
+      const hintBanner = updateAdaptiveAndProgressiveHint(allOk);
+      body.innerHTML = '<div class="cs-test-row ' + (allOk ? 'pass' : 'fail') + '"><strong>' + (allOk ? '🎉 Tüm simülasyon kontrolleri geçti! (+30 XP)' : '⚠ ' + passed + ' / ' + results.length + ' kontrol geçti') + '</strong></div>' + hintBanner +
+        results.map(x => '<div class="cs-test-row ' + (x.ok ? 'pass' : 'fail') + '"><span>' + (x.ok ? '✓' : '✕') + '</span><div><b>' + esc(x.name) + '</b></div></div>').join('');
+      recordMastery(curTask.topic, allOk);
+      if (allOk) { trackActivity(true); addMainXp(30); }
+      return;
+    }
     if (!curTask.tests || !curTask.tests.length) return;
+    const mySession = langSessionSeq;
     body.innerHTML = '<p class="muted">Görünür ve gizli test senaryoları çalıştırılıyor...</p>';
     const rows = [];
     for (const tc of curTask.tests) {
       const r = await runPythonIsolated(code, tc.stdin);
+      if (mySession !== langSessionSeq || r.cancelled) return;
       if (!r.ok) {
         rows.push({ name: tc.name, ok: false, kind: r.kind, detail: r.error, hidden: tc.hidden });
       } else {
@@ -1584,11 +2074,13 @@ self.onmessage = function (e) {
   }
 
   function loadTask(task) {
+    if (!task) return;
     curTask = task;
     curTaskFails = 0;
-    st.lang = task.lang;
-    $('csLang').value = st.lang;
-    const fname = task.lang === 'html' ? 'index.html' : task.lang === 'sql' ? 'sorgu.sql' : 'main.py';
+    const lang = task.lang || st.activeLanguage || 'python';
+    st.activeLanguage = lang;
+    st.lang = lang;
+    const fname = LANG_CONFIG[lang]?.defaultFile || 'main.py';
     st.files = { [fname]: task.starter };
     st.activeFile = fname;
     updateEngineInfo();
@@ -1610,11 +2102,11 @@ self.onmessage = function (e) {
   }
 
   function pickAdaptiveTask(lang, level, mode) {
-    let pool = TASKS.filter(t => (!mode || mode === 'smart' ? t.mode === 'smart' : t.mode === mode));
-    if (lang) { const lp = pool.filter(t => t.lang === lang); if (lp.length) pool = lp; }
+    const byLang = TASKS.filter(t => t.lang === lang);
+    let pool = byLang.filter(t => (!mode || mode === 'smart' ? t.mode === 'smart' : t.mode === mode));
     if (level && level !== 'Tümü') { const lv = pool.filter(t => t.level === level); if (lv.length) pool = lv; }
-    if (!pool.length) pool = TASKS;
-    // Öğrencinin zorlandığı konuyu önceliklendir
+    if (!pool.length) pool = byLang;
+    if (!pool.length) return null;
     pool.sort((a, b) => {
       const ma = st.mastery[a.topic] || { pass: 0, fail: 0 };
       const mb = st.mastery[b.topic] || { pass: 0, fail: 0 };
@@ -1629,6 +2121,12 @@ self.onmessage = function (e) {
   }
 
   function setMode(mode) {
+    const lang = st.activeLanguage || st.lang || 'python';
+    const cfg = LANG_CONFIG[lang] || LANG_CONFIG.python;
+    if (!cfg.modes.includes(mode)) mode = 'free';
+    if ((st.mode === 'free' || st.mode === 'project') && mode !== 'free' && mode !== 'project') {
+      saveCurrentLangDraft();
+    }
     st.mode = mode;
     stopExamTimer();
     examLocks = { hints: false, intellisense: false, solution: false };
@@ -1644,8 +2142,17 @@ self.onmessage = function (e) {
     if (mode === 'free') {
       curTask = null;
       tb.hidden = true;
+      tb.innerHTML = '';
       $('csTargetTab').hidden = true;
       $('csHintSteps').hidden = true;
+      const savedDraft = st.langDrafts && st.langDrafts[lang];
+      if (savedDraft && savedDraft.files && Object.keys(savedDraft.files).length) {
+        st.projectName = savedDraft.projectName || (PROJECT_TEMPLATES[lang]?.name || lang);
+        st.files = { ...savedDraft.files };
+        st.activeFile = savedDraft.activeFile && st.files[savedDraft.activeFile] !== undefined ? savedDraft.activeFile : Object.keys(st.files)[0];
+        renderFileTreeAndTabs();
+        renderEditorState();
+      }
       return;
     }
     if (mode === 'algo') {
@@ -1657,21 +2164,21 @@ self.onmessage = function (e) {
       curTask = null;
       tb.hidden = false;
       tb.innerHTML =
-        '<div class="cs-task-desc-row"><div><h3>📁 Çok Dosyalı Proje Geliştirme</h3><p>Birden fazla dosyadan oluşan web veya Python projeleri oluştur, tarayıcıda kaydet, yeniden aç veya tek tıkla <strong>ZIP</strong> olarak indir.</p></div>' +
+        '<div class="cs-task-desc-row"><div><h3>📁 ' + esc(cfg.name) + ' — Çok Dosyalı Proje Geliştirme</h3><p>Aktif dil (<strong>' + esc(cfg.name) + '</strong>) için dosyalarını düzenle, kaydet veya tek tıkla <strong>ZIP</strong> olarak indir.</p></div>' +
         '<div class="cs-task-controls">' +
-          '<button type="button" class="primary sm" id="csTplWeb">🌐 Web Projesi (HTML+CSS+JS)</button>' +
-          '<button type="button" class="secondary sm" id="csTplPy">🐍 Python Projesi</button>' +
+          '<button type="button" class="primary sm" id="csTplActiveLang">📦 ' + esc(cfg.name) + ' Başlangıç Şablonunu Yükle</button>' +
+          (lang === 'board' ? '<a class="secondary sm" href="circuit-lab/index.html" style="text-decoration:none">⚡ Circuit Lab 4.2’yi Aç →</a>' : '') +
         '</div></div>';
-      $('csTplWeb').onclick = () => loadTemplate('html');
-      $('csTplPy').onclick = () => loadTemplate('python');
+      $('csTplActiveLang').onclick = () => loadTemplate(lang);
       return;
     }
     if (mode === 'predict') {
-      const t = TASKS.find(x => x.mode === 'predict');
+      const t = TASKS.find(x => x.lang === lang && x.mode === 'predict');
+      if (!t) { setMode('free'); return; }
       loadTask(t);
       tb.hidden = false;
       tb.innerHTML =
-        '<div class="cs-task-desc-row"><div><h3>🔮 ' + esc(t.title) + '</h3><p>' + esc(t.desc) + '</p></div>' +
+        '<div class="cs-task-desc-row"><div><h3>🔮 ' + esc(cfg.name) + ' — ' + esc(t.title) + '</h3><p>' + esc(t.desc) + '</p></div>' +
         '<div class="cs-task-controls"><input id="csPredictIn" type="text" placeholder="Tahmin ettiğin çıktı..." aria-label="Çıktı tahmini"><button type="button" class="primary sm" id="csPredictCheck">✓ Tahmini Kontrol Et</button><span id="csPredictRes" style="font-weight:700"></span></div></div>';
       $('csPredictCheck').onclick = () => {
         const ok = $('csPredictIn').value.trim() === t.expectedPredict;
@@ -1684,7 +2191,8 @@ self.onmessage = function (e) {
     }
     if (mode === 'exam') {
       examLocks = { hints: true, intellisense: true, solution: true };
-      const t = pickAdaptiveTask('python', 'Başlangıç', 'smart');
+      const t = pickAdaptiveTask(lang, 'Başlangıç', 'smart');
+      if (!t) { setMode('free'); return; }
       loadTask(t);
       examSecondsLeft = 15 * 60;
       $('csExamTimer').hidden = false;
@@ -1698,38 +2206,39 @@ self.onmessage = function (e) {
       examTimerInt = setInterval(tick, 1000);
       tb.hidden = false;
       tb.innerHTML =
-        '<div class="cs-task-desc-row"><div><h3>⏱ Sınav Modu — ' + esc(t.title) + '</h3><p>' + esc(t.desc) + '</p>' +
+        '<div class="cs-task-desc-row"><div><h3>⏱ Sınav Modu (' + esc(cfg.name) + ') — ' + esc(t.title) + '</h3><p>' + esc(t.desc) + '</p>' +
         '<div class="cs-task-badges"><span class="cs-badge accent">🔒 İpuçları ve Örnek Çözüm Kapalı</span><span class="cs-badge">Süre: 15 dk</span></div></div>' +
         '<a class="secondary sm" href="sinav-merkezi.html" style="text-decoration:none">Sınav Merkezine Git →</a></div>';
       return;
     }
 
-    // smart / visual / bug / fill
-    const task = pickAdaptiveTask(mode === 'visual' ? 'html' : st.lang, 'Tümü', mode);
+    const task = pickAdaptiveTask(lang, 'Tümü', mode);
+    if (!task) { setMode('free'); return; }
     loadTask(task);
     tb.hidden = false;
     const weakest = Object.entries(st.mastery).sort((a, b) => (b[1].fail - b[1].pass) - (a[1].fail - a[1].pass))[0];
     tb.innerHTML =
       (mode === 'smart'
         ? '<div class="cs-task-controls">' +
-            '<select id="csGenLang" aria-label="Görev dili"><option value="python"' + (task.lang === 'python' ? ' selected' : '') + '>Python</option><option value="sql"' + (task.lang === 'sql' ? ' selected' : '') + '>SQL</option></select>' +
+            '<span class="cs-badge accent">Aktif Dil: ' + esc(cfg.name) + '</span>' +
             '<select id="csGenLevel" aria-label="Seviye"><option value="Tümü">Tüm Seviyeler</option><option value="Başlangıç">Başlangıç</option><option value="Orta">Orta</option><option value="İleri">İleri</option></select>' +
-            '<button type="button" class="primary sm" id="csGenBtn">✦ Yeni Akıllı Görev Oluştur</button>' +
-            (weakest ? '<span class="cs-badge accent">Uyarlamalı öneri: ' + esc(weakest[0]) + '</span>' : '') +
+            '<button type="button" class="primary sm" id="csGenBtn">✦ Sonraki ' + esc(cfg.name) + ' Görevi</button>' +
+            (weakest ? '<span class="cs-badge">Uyarlamalı öneri: ' + esc(weakest[0]) + '</span>' : '') +
           '</div>'
         : '') +
-      '<div class="cs-task-desc-row"><div><h3>🎯 ' + esc(task.title) + '</h3><p>' + esc(task.desc) + '</p>' +
-      '<div class="cs-task-badges"><span class="cs-badge accent">' + esc(task.level) + '</span><span class="cs-badge">' + esc(task.topic) + '</span><span class="cs-badge">' + (task.visualChecks ? '6 görsel/erişilebilirlik kontrolü' : task.sqlCheck ? 'SQL doğrulama' : task.tests.length + ' test senaryosu') + '</span></div></div>' +
+      '<div class="cs-task-desc-row"><div><h3>🎯 ' + esc(cfg.name) + ' — ' + esc(task.title) + '</h3><p>' + esc(task.desc) + '</p>' +
+      '<div class="cs-task-badges"><span class="cs-badge accent">' + esc(task.level) + '</span><span class="cs-badge">' + esc(task.topic) + '</span>' +
+      (cfg.isSimulator ? '<span class="cs-badge">⚙ Eğitim Simülatörü</span>' : '') +
+      '</div></div>' +
       (task.targetHtml ? '<button type="button" class="secondary sm" id="csOpenTargetBtn">🎯 Hedef Tasarımı Gör</button>' : '') +
       '</div>';
 
     if ($('csGenBtn')) {
       $('csGenBtn').onclick = () => {
-        const gl = $('csGenLang').value, glv = $('csGenLevel').value;
-        const pool = TASKS.filter(x => x.mode === 'smart' && x.lang === gl && (glv === 'Tümü' || x.level === glv));
+        const glv = $('csGenLevel').value;
+        const pool = TASKS.filter(x => x.mode === 'smart' && x.lang === lang && (glv === 'Tümü' || x.level === glv));
         const nxt = pool[(pool.indexOf(curTask) + 1) % Math.max(1, pool.length)] || task;
         loadTask(nxt);
-        setMode('smart');
       };
     }
     if ($('csOpenTargetBtn')) $('csOpenTargetBtn').onclick = () => switchRightTab('target');
@@ -1737,11 +2246,12 @@ self.onmessage = function (e) {
 
   function loadTemplate(lang) {
     const tpl = PROJECT_TEMPLATES[lang] || PROJECT_TEMPLATES.python;
+    st.activeLanguage = lang;
     st.lang = lang;
-    $('csLang').value = lang;
     st.projectName = tpl.name;
     st.files = { ...tpl.files };
     st.activeFile = tpl.active;
+    saveCurrentLangDraft();
     saveStore();
     updateEngineInfo();
     renderFileTreeAndTabs();
@@ -1835,6 +2345,7 @@ self.onmessage = function (e) {
   const ed = $('csCode');
   ed.addEventListener('input', () => {
     st.files[st.activeFile] = ed.value;
+    saveCurrentLangDraft();
     saveStore();
     renderEditorState();
   });
@@ -1851,12 +2362,11 @@ self.onmessage = function (e) {
     else if (e.key === 'Tab') { e.preventDefault(); ed.setRangeText('  ', ed.selectionStart, ed.selectionEnd, 'end'); ed.dispatchEvent(new Event('input')); }
   });
 
-  $('csLang').value = st.lang;
-  $('csLang').onchange = () => {
-    st.lang = $('csLang').value;
-    if (st.mode === 'free') loadTemplate(st.lang);
-    else { updateEngineInfo(); renderEditorState(); }
-  };
+  $('csLang').value = st.activeLanguage || st.lang;
+  $('csLang').onchange = () => switchLanguage($('csLang').value);
+  document.querySelectorAll('[data-cs-lang]').forEach(btn => {
+    btn.onclick = () => switchLanguage(btn.dataset.csLang);
+  });
   if ($('csPyEngine')) {
     $('csPyEngine').value = st.pyEngine === 'edu' ? 'edu' : 'pyodide';
     $('csPyEngine').onchange = () => {
@@ -1976,15 +2486,22 @@ self.onmessage = function (e) {
       const k = $('csTemplateSel').value;
       const tpl = MULTI_TEMPLATES[k];
       if (!tpl) return;
+      saveCurrentLangDraft();
+      langSessionSeq++;
+      stopExecution(true);
+      st.activeLanguage = tpl.lang;
       st.lang = tpl.lang;
-      $('csLang').value = tpl.lang;
       st.projectName = tpl.name;
       st.files = { ...tpl.files };
       st.activeFile = tpl.active;
+      st.mode = 'free';
+      saveCurrentLangDraft();
       saveStore();
+      resetTransientPanelsForLanguage(tpl.lang);
       updateEngineInfo();
       renderFileTreeAndTabs();
       renderEditorState();
+      setMode('free');
       $('csOutStatus').textContent = '✓ Çok dosyalı şablon yüklendi (' + Object.keys(tpl.files).length + ' dosya)';
       $('csOutStatus').className = 'cs-out-status ok';
       $('csTemplateSel').value = '';
@@ -2334,7 +2851,9 @@ self.onmessage = function (e) {
   updateEngineInfo();
   renderFileTreeAndTabs();
   renderEditorState();
-  // URL hash ile doğrudan mod/dil açma (örn. #visual, #smart, #python)
   const h = (location.hash || '').replace(/^#\/?/, '');
-  if (['free', 'smart', 'visual', 'bug', 'fill', 'predict', 'project', 'exam', 'algo'].includes(h)) setMode(h);
+  if (LANG_CONFIG[h]) switchLanguage(h);
+  else if (['free', 'smart', 'visual', 'bug', 'fill', 'predict', 'project', 'exam', 'algo'].includes(h)) setMode(h);
+
+  window.LCCodeStudio = { getState: () => st, switchLanguage, setMode, runActiveCode, getActiveTask: () => curTask, LANG_CONFIG };
 })();
