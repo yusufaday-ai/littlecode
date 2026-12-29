@@ -2455,6 +2455,13 @@ if (saved.board) {
   document.body.classList.add('board-active');
   $('board').innerHTML = '▣ <span>Normal görünüm</span>';
 }
+if ($('classFocusBtn')) {
+  $('classFocusBtn').onclick = () => {
+    const on = document.body.classList.toggle('lc-class-focus');
+    $('classFocusBtn').setAttribute('aria-pressed', String(on));
+    $('classFocusBtn').textContent = on ? '🎓 Normal Görünüm' : '🎓 Sınıf Odağı';
+  };
+}
 
 // Ortak Okul Bilgisayarı Güvenli Oturum Temizleme & Şema Doğrulamalı JSON Geri Yükleme (v4.3)
 (function initSharedPcCleanup() {

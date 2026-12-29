@@ -790,6 +790,231 @@
       starter: '<?php\n$a = 5; $b = 4;\necho $a + $b;\n?>\n',
       solution: '9', expectedPredict: '9',
       hints: ['5 + 4 toplanır.', 'Doğru çıktı: 9', '9']
+    },
+    // ==================== v4.4 GENİŞLETİLMİŞ 9 DİL × SEVİYE GÖREV BANKASI (ORTA & İLERİ) ====================
+    // HTML Orta & İleri
+    {
+      id: 'html-smart-2', lang: 'html', level: 'Orta', mode: 'smart', topic: 'Duyarlı Grid Düzeni',
+      title: 'HTML/CSS Görev (Orta): 3 Kartlı Duyarlı Grid',
+      desc: 'CSS Grid (display: grid) kullanarak 3 adet <article> kartını yan yana yerleştiren duyarlı galeri oluştur.',
+      inputSpec: '3 <article> kartı içeren .grid kapsayıcısı',
+      expectedOutput: 'Masaüstünde yan yana, mobilde alta geçen 3 kartlı duyarlı grid',
+      criteria: 'display: grid (35p) · en az 3 <article> kartı (35p) · gap ve responsive kural (30p)',
+      starter: '<style>\n  .grid { /* display: grid ve gap ekle */ }\n  article { padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; }\n</style>\n<section class="grid">\n  <article><h2>Kart 1</h2></article>\n</section>\n',
+      solution: '<style>\n  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }\n  article { padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; }\n</style>\n<section class="grid">\n  <article><h2>Kart 1</h2><p>Python</p></article>\n  <article><h2>Kart 2</h2><p>HTML</p></article>\n  <article><h2>Kart 3</h2><p>SQL</p></article>\n</section>\n',
+      hints: ['.grid kuralına display: grid; gap: 12px; ekle.', 'grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); kullan ve 3 <article> yaz.', 'Örnek çözümü inceleyebilirsin.'],
+      visualChecks(code) {
+        const doc = new DOMParser().parseFromString(code, 'text/html');
+        return [
+          { name: 'CSS display: grid', ok: /display\s*:\s*grid/i.test(code), detail: '.grid kapsayıcısında display: grid olmalı.' },
+          { name: 'En az 3 <article> kartı', ok: doc.querySelectorAll('article').length >= 3, detail: '3 kart bekleniyor.' },
+          { name: 'Boşluk (gap) tanımı', ok: /\bgap\s*:/i.test(code), detail: 'Kartlar arası gap boşluğu tanımlanmalı.' }
+        ];
+      }
+    },
+    {
+      id: 'html-smart-3', lang: 'html', level: 'İleri', mode: 'smart', topic: 'Erişilebilir Form Tasarımı',
+      title: 'HTML/CSS Görev (İleri): Erişilebilir Öğrenci Formu',
+      desc: '<form> içinde <label for="..."> ile bağlı <input required> ve <button type="submit"> bulunan erişilebilir kayıt formu oluştur.',
+      inputSpec: 'Semantik <form>, <label for>, <input id required>, <button type="submit">',
+      expectedOutput: 'Ekran okuyucu uyumlu doğrulamalı öğrenci kayıt formu',
+      criteria: '<form> + <label for> eşleşmesi (40p) · required doğrulaması (30p) · submit düğmesi (30p)',
+      starter: '<form>\n  <!-- label, required input ve submit button ekle -->\n</form>\n',
+      solution: '<form>\n  <label for="ad">Ad Soyad</label>\n  <input id="ad" type="text" required placeholder="Ada Yılmaz">\n  <button type="submit">Kaydet</button>\n</form>\n',
+      hints: ['<label for="ad"> ile <input id="ad" required> öğelerini eşleştir.', '<button type="submit">Kaydet</button> ekle.', 'Örnek çözümü inceleyebilirsin.'],
+      visualChecks(code) {
+        const doc = new DOMParser().parseFromString(code, 'text/html');
+        const lbl = doc.querySelector('label[for]');
+        const inp = lbl && doc.getElementById(lbl.getAttribute('for'));
+        return [
+          { name: '<form> kapsayıcısı', ok: !!doc.querySelector('form'), detail: 'Geçerli <form> etiketi olmalı.' },
+          { name: '<label for> ↔ <input id> bağı', ok: Boolean(lbl && inp), detail: 'label for özniteliği input id ile eşleşmeli.' },
+          { name: 'required + submit düğmesi', ok: Boolean(doc.querySelector('input[required]') && doc.querySelector('button[type="submit"]')), detail: 'required girdi ve submit düğmesi bulunmalı.' }
+        ];
+      }
+    },
+    // JS Orta & İleri
+    {
+      id: 'js-smart-2', lang: 'js', level: 'Orta', mode: 'smart', topic: 'JS Dizi Dönüşümü',
+      title: 'JS Görev (Orta): KDV Dahil Toplam Hesabı',
+      desc: '[100, 200, 50] fiyat dizisindeki tüm ürünlerin %20 KDV dahil toplam tutarını (420) console.log() ile yazdır.',
+      inputSpec: 'fiyatlar = [100, 200, 50], KDV = %20',
+      expectedOutput: '420',
+      criteria: 'Doğru toplam ve %20 KDV hesabı (100p — döngü veya reduce kabul edilir)',
+      starter: 'const fiyatlar = [100, 200, 50];\n// %20 KDV dahil toplamı (420) yazdır\n',
+      solution: 'const fiyatlar = [100, 200, 50];\nconst toplam = fiyatlar.reduce((s, f) => s + f * 1.2, 0);\nconsole.log(Math.round(toplam));\n',
+      hints: ['Önce fiyatları topla (350), sonra 1.2 ile çarp (420).', 'Math.round(...) ondalık sapmaları önler.', 'console.log(Math.round(fiyatlar.reduce((s,f)=>s+f,0)*1.2));'],
+      expectedOut: '420'
+    },
+    {
+      id: 'js-smart-3', lang: 'js', level: 'İleri', mode: 'smart', topic: 'JS Nesne Analizi',
+      title: 'JS Görev (İleri): En Yüksek Puanlı Öğrenciyi Bul',
+      desc: 'Verilen öğrenci nesne dizisinde notu en yüksek öğrencinin adını ("Zeynep") console.log() ile yazdır.',
+      inputSpec: 'ogrenciler = [{ad:"Ada",not:88},{ad:"Zeynep",not:96},{ad:"Mert",not:74}]',
+      expectedOutput: 'Zeynep',
+      criteria: 'Nesne dizisinde maksimum notlu kaydın dinamik bulunması (100p)',
+      starter: 'const ogrenciler = [{ ad: "Ada", not: 88 }, { ad: "Zeynep", not: 96 }, { ad: "Mert", not: 74 }];\n// En yüksek notlu öğrencinin adını yazdır\n',
+      solution: 'const ogrenciler = [{ ad: "Ada", not: 88 }, { ad: "Zeynep", not: 96 }, { ad: "Mert", not: 74 }];\nconst birinci = ogrenciler.reduce((a, b) => b.not > a.not ? b : a);\nconsole.log(birinci.ad);\n',
+      hints: ['reduce veya for döngüsüyle en yüksek .not değerine sahip nesneyi tut.', 'Sonunda nesnenin .ad özelliğini yazdır.', 'console.log(birinci.ad);'],
+      expectedOut: 'Zeynep'
+    },
+    // SQL Orta & İleri
+    {
+      id: 'sql-smart-2', lang: 'sql', level: 'Orta', mode: 'smart', topic: 'SQL Gruplama (GROUP BY)',
+      title: 'SQL Görev (Orta): Kulüp Bazlı Öğrenci Sayısı',
+      desc: 'ogrenciler tablosunda her kulüpteki (kulup) öğrenci sayısını COUNT(*) AS kisi şeklinde GROUP BY ile listele.',
+      inputSpec: 'Tablo: ogrenciler (id, ad, sinif, notu, kulup)',
+      expectedOutput: '4 farklı kulüp satırı (kulup, kisi)',
+      criteria: 'GROUP BY kulup ve COUNT(*) toplulaştırması (100p)',
+      starter: 'SELECT kulup, COUNT(*) AS kisi\nFROM ogrenciler\n-- Gruplama ekle\n',
+      solution: 'SELECT kulup, COUNT(*) AS kisi\nFROM ogrenciler\nGROUP BY kulup;\n',
+      hints: ['Sütuna göre gruplamak için GROUP BY kulup ekle.', 'SELECT kulup, COUNT(*) AS kisi FROM ogrenciler GROUP BY kulup;', 'GROUP BY kulup;'],
+      sqlCheck(rows) {
+        const ok = Array.isArray(rows) && rows.length === 4 && rows.every(r => r.kulup && Number(r.kisi) >= 1);
+        return { ok, detail: ok ? '4 kulüp ve öğrenci sayıları doğru gruplandı!' : '4 kulüp satırı ve kisi sütunu bekleniyor.' };
+      }
+    },
+    {
+      id: 'sql-smart-3', lang: 'sql', level: 'İleri', mode: 'smart', topic: 'SQL Filtreleme + Sıralama + Limit',
+      title: 'SQL Görev (İleri): 80+ Notlu En Başarılı İlk 2 Öğrenci',
+      desc: 'ogrenciler tablosundan notu 80 ve üzeri (WHERE notu >= 80) olan öğrenciler arasından en yüksek puanlı ilk 2 öğrencinin ad ve notu sütunlarını ORDER BY + LIMIT ile getir.',
+      inputSpec: 'Tablo: ogrenciler (6 kayıt — WHERE notu >= 80, ORDER BY notu DESC, LIMIT 2)',
+      expectedOutput: '2 satır: Zeynep (96), Ada (92)',
+      criteria: 'WHERE notu >= 80 filtresi (35p) · ORDER BY notu DESC (35p) · LIMIT 2 (30p)',
+      starter: 'SELECT ad, notu\nFROM ogrenciler\n-- WHERE, ORDER BY ve LIMIT ekle\n',
+      solution: 'SELECT ad, notu\nFROM ogrenciler\nWHERE notu >= 80\nORDER BY notu DESC\nLIMIT 2;\n',
+      hints: ['Önce WHERE notu >= 80 ile filtrele.', 'Ardından ORDER BY notu DESC ve LIMIT 2 ekle.', 'SELECT ad, notu FROM ogrenciler WHERE notu >= 80 ORDER BY notu DESC LIMIT 2;'],
+      sqlCheck(rows) {
+        const curCode = ($('csCode')?.value || '');
+        const hasWhere = /\bWHERE\b/i.test(curCode);
+        const ok = hasWhere && Array.isArray(rows) && rows.length === 2 && rows[0].ad === 'Zeynep' && rows[1].ad === 'Ada';
+        return { ok, detail: ok ? 'WHERE filtresi + azalan sıralama + LIMIT 2 tam doğrulukla çalıştı!' : (!hasWhere ? 'İleri seviye gereği WHERE filtresi de eklemelisin.' : 'WHERE notu >= 80 ORDER BY notu DESC LIMIT 2 ile Zeynep ve Ada bekleniyor.') };
+      }
+    },
+    // ARDUINO/ESP32 Orta & İleri
+    {
+      id: 'board-smart-2', lang: 'board', level: 'Orta', mode: 'smart', topic: 'Arduino PWM Kontrolü',
+      title: 'Arduino/ESP32 Görev (Orta): Potansiyometre ile PWM Parlaklık',
+      desc: 'A0 pininden analogRead ile okunan değeri map(val, 0, 1023, 0, 255) ile dönüştürüp D9 pinine analogWrite ile uygula.',
+      inputSpec: 'A0 analog sensör (0–1023), D9 PWM LED çıkışı (0–255)',
+      expectedOutput: 'analogRead(A0) → map(...) → analogWrite(9, ...)',
+      criteria: 'pinMode(9, OUTPUT) (30p) · analogRead + map (40p) · analogWrite (30p)',
+      starter: 'void setup() {\n  pinMode(9, OUTPUT);\n}\nvoid loop() {\n  // analogRead, map ve analogWrite ekle\n}\n',
+      solution: 'void setup() {\n  pinMode(9, OUTPUT);\n}\nvoid loop() {\n  int v = analogRead(A0);\n  int pwm = map(v, 0, 1023, 0, 255);\n  analogWrite(9, pwm);\n}\n',
+      hints: ['int v = analogRead(A0); ile analog değeri oku.', 'map(v, 0, 1023, 0, 255) ve analogWrite(9, pwm); ekle.', 'Örnek çözümü inceleyebilirsin.'],
+      simChecks: [/analogRead\s*\(/, /map\s*\(/, /analogWrite\s*\(\s*9\s*,/]
+    },
+    {
+      id: 'board-smart-3', lang: 'board', level: 'İleri', mode: 'smart', topic: 'Millis Gecikmesiz Zamanlama',
+      title: 'Arduino/ESP32 Görev (İleri): millis() ile Gecikmesiz Blink',
+      desc: 'delay() kullanmadan millis() farkı >= 500 olduğunda LED durumunu tersleyen bloklamasız zamanlayıcı yaz.',
+      inputSpec: 'unsigned long son = 0; bool durum = false; LED = 2',
+      expectedOutput: 'delay() olmadan 500 ms periyotlu digitalWrite(2, durum)',
+      criteria: 'millis() fark koşulu (50p) · durum tersleme ve digitalWrite (50p)',
+      starter: 'unsigned long son = 0;\nbool durum = false;\nvoid setup() { pinMode(2, OUTPUT); }\nvoid loop() {\n  // millis() - son >= 500 koşulunu kur\n}\n',
+      solution: 'unsigned long son = 0;\nbool durum = false;\nvoid setup() { pinMode(2, OUTPUT); }\nvoid loop() {\n  if (millis() - son >= 500) {\n    son = millis();\n    durum = !durum;\n    digitalWrite(2, durum);\n  }\n}\n',
+      hints: ['if (millis() - son >= 500) koşulunu kur.', 'Koşul içinde son = millis(); durum = !durum; digitalWrite(2, durum); yaz.', 'Örnek çözümü inceleyebilirsin.'],
+      simChecks: [/millis\s*\(\s*\)/, /digitalWrite\s*\(/, /!durum|durum\s*=\s*!/]
+    },
+    // C# Orta & İleri
+    {
+      id: 'cs-smart-2', lang: 'forms', level: 'Orta', mode: 'smart', topic: 'C# Koşul & Ortalama',
+      title: 'C# Görev (Orta): Sınav Ortalaması ve Geçti/Kaldı',
+      desc: 'İki sınav notunun ortalamasını hesaplayıp 50 ve üzeriyse "Geçti", değilse "Kaldı" yazdıran C# karar yapısını kur.',
+      inputSpec: 'int n1 = 60, n2 = 80;',
+      expectedOutput: 'Geçti',
+      criteria: 'Ortalama hesabı (40p) · if/else koşulu (30p) · Console.WriteLine (30p)',
+      starter: 'using System;\nclass Program {\n  static void Main() {\n    int n1 = 60, n2 = 80;\n    // Ortalama ve if/else ekle\n  }\n}\n',
+      solution: 'using System;\nclass Program {\n  static void Main() {\n    int n1 = 60, n2 = 80;\n    int ort = (n1 + n2) / 2;\n    Console.WriteLine(ort >= 50 ? "Geçti" : "Kaldı");\n  }\n}\n',
+      hints: ['Parantez önceliğine dikkat et: (n1 + n2) / 2.', 'if (ort >= 50) veya üçlü operatör kullan.', 'Console.WriteLine(ort >= 50 ? "Geçti" : "Kaldı");'],
+      simChecks: [/\+\s*n2|\/\s*2/, /50/, /Console\.WriteLine\s*\(/]
+    },
+    {
+      id: 'cs-smart-3', lang: 'forms', level: 'İleri', mode: 'smart', topic: 'C# Sınıf & Metot',
+      title: 'C# Görev (İleri): Ogrenci Sınıfı ve Durum Metodu',
+      desc: 'Ad ve Notu özellikleri ile Durum() metodu olan Ogrenci sınıfı tanımlayıp new Ogrenci() ile nesne oluştur.',
+      inputSpec: 'class Ogrenci { string Ad; int Notu; string Durum() }',
+      expectedOutput: 'Nesne oluşturulup Console.WriteLine ile durum yazdırılır',
+      criteria: 'class Ogrenci tanımı (40p) · metot/özellik (30p) · new ile örnekleme (30p)',
+      starter: 'using System;\nclass Ogrenci {\n  // Ad, Notu ve Durum() metodu ekle\n}\nclass Program {\n  static void Main() {\n    // new Ogrenci() oluştur\n  }\n}\n',
+      solution: 'using System;\nclass Ogrenci {\n  public string Ad = "Ada";\n  public int Notu = 90;\n  public string Durum() => Notu >= 50 ? "Geçti" : "Kaldı";\n}\nclass Program {\n  static void Main() {\n    var o = new Ogrenci();\n    Console.WriteLine(o.Ad + ": " + o.Durum());\n  }\n}\n',
+      hints: ['class Ogrenci içine public string Ad ve public int Notu ekle.', 'Main içinde new Ogrenci() ile nesne üret.', 'Örnek çözümü inceleyebilirsin.'],
+      simChecks: [/class\s+Ogrenci/, /new\s+Ogrenci\s*\(/, /Console\.WriteLine\s*\(/]
+    },
+    // JAVA Orta & İleri
+    {
+      id: 'java-smart-2', lang: 'java', level: 'Orta', mode: 'smart', topic: 'Java Döngü & Toplam',
+      title: 'Java Görev (Orta): 1–20 Çift Sayılar Toplamı',
+      desc: 'for döngüsüyle 1’den 20’ye (20 dahil) çift sayıların toplamını hesaplayıp System.out.println() ile yazdır.',
+      inputSpec: 'Aralık: 1..20 (çift sayılar)',
+      expectedOutput: '110',
+      criteria: 'for döngüsü (40p) · çift kontrolü/2 adım (30p) · System.out.println (30p)',
+      starter: 'public class Main {\n  public static void main(String[] args) {\n    int toplam = 0;\n    // 1..20 çift sayı toplamını yazdır\n  }\n}\n',
+      solution: 'public class Main {\n  public static void main(String[] args) {\n    int toplam = 0;\n    for (int i = 2; i <= 20; i += 2) toplam += i;\n    System.out.println(toplam);\n  }\n}\n',
+      hints: ['for (int i = 2; i <= 20; i += 2) veya i % 2 == 0 kullan.', 'Döngü bitince System.out.println(toplam); yaz.', 'Örnek çözümü inceleyebilirsin.'],
+      simChecks: [/\bfor\s*\(/, /20/, /System\.out\.println\s*\(/]
+    },
+    {
+      id: 'java-smart-3', lang: 'java', level: 'İleri', mode: 'smart', topic: 'Java Metot & Dizi',
+      title: 'Java Görev (İleri): Ortalama Hesaplayan Statik Metot',
+      desc: 'int[] dizisi alıp double ortalama döndüren static double ortalama(int[] d) metodunu yaz ve main içinden çağır.',
+      inputSpec: 'int[] notlar = {80, 90, 100};',
+      expectedOutput: '90.0',
+      criteria: 'static double metot imzası (40p) · döngü/return (40p) · main çağrısı (20p)',
+      starter: 'public class Main {\n  // static double ortalama(int[] d) yaz\n  public static void main(String[] args) {\n    int[] notlar = {80, 90, 100};\n  }\n}\n',
+      solution: 'public class Main {\n  static double ortalama(int[] d) {\n    double t = 0;\n    for (int x : d) t += x;\n    return t / d.length;\n  }\n  public static void main(String[] args) {\n    int[] notlar = {80, 90, 100};\n    System.out.println(ortalama(notlar));\n  }\n}\n',
+      hints: ['static double ortalama(int[] d) metodunu tanımla.', 'return t / d.length; ile sonucu döndür.', 'System.out.println(ortalama(notlar));'],
+      simChecks: [/static\s+double\s+ortalama/, /\breturn\b/, /System\.out\.println\s*\(/]
+    },
+    // KOTLIN Orta & İleri
+    {
+      id: 'kt-smart-2', lang: 'kotlin', level: 'Orta', mode: 'smart', topic: 'Kotlin when Koşulu',
+      title: 'Kotlin Görev (Orta): when ile Harf Notu',
+      desc: 'puan = 85 için when ifadesiyle 85+ "AA", 70+ "BB", diğerleri "CC" döndürüp println() ile yazdır.',
+      inputSpec: 'val puan = 85',
+      expectedOutput: 'AA',
+      criteria: 'when ifadesi (50p) · sınır değerleri (>=85, >=70) (30p) · println (20p)',
+      starter: 'fun main() {\n  val puan = 85\n  // when ile harf notunu hesaplayıp yazdır\n}\n',
+      solution: 'fun main() {\n  val puan = 85\n  val harf = when {\n    puan >= 85 -> "AA"\n    puan >= 70 -> "BB"\n    else -> "CC"\n  }\n  println(harf)\n}\n',
+      hints: ['val harf = when { puan >= 85 -> "AA" ... else -> "CC" } yapısını kullan.', 'println(harf) ile sonucu yazdır.', 'Örnek çözümü inceleyebilirsin.'],
+      simChecks: [/\bwhen\b/, /->/, /println\s*\(/]
+    },
+    {
+      id: 'kt-smart-3', lang: 'kotlin', level: 'İleri', mode: 'smart', topic: 'Kotlin Koleksiyon Zinciri',
+      title: 'Kotlin Görev (İleri): Liste Filtrele ve Topla',
+      desc: 'listOf(40, 75, 90, 30, 85) listesindeki 50 ve üzeri notları .filter { ... } ile seçip .sum() toplamını yazdır.',
+      inputSpec: 'notlar = listOf(40, 75, 90, 30, 85)',
+      expectedOutput: '250',
+      criteria: 'listOf tanımı (25p) · .filter { it >= 50 } (45p) · .sum() ve println (30p)',
+      starter: 'fun main() {\n  val notlar = listOf(40, 75, 90, 30, 85)\n  // filter ve sum ile 50+ toplamını yazdır\n}\n',
+      solution: 'fun main() {\n  val notlar = listOf(40, 75, 90, 30, 85)\n  val toplam = notlar.filter { it >= 50 }.sum()\n  println(toplam)\n}\n',
+      hints: ['notlar.filter { it >= 50 } geçen notları seçer.', '.sum() ile toplayıp println() yap.', 'println(notlar.filter { it >= 50 }.sum())'],
+      simChecks: [/\.filter\s*\{/, /\.sum\s*\(\s*\)/, /println\s*\(/]
+    },
+    // PHP Orta & İleri
+    {
+      id: 'php-smart-2', lang: 'php', level: 'Orta', mode: 'smart', topic: 'PHP Dizi & Foreach',
+      title: 'PHP Görev (Orta): Foreach ile Toplam Hesapla',
+      desc: '$fiyatlar = [20, 35, 45]; dizisindeki tüm değerleri foreach döngüsüyle toplayıp echo ile yazdır.',
+      inputSpec: '$fiyatlar = [20, 35, 45]',
+      expectedOutput: '100',
+      criteria: 'foreach döngüsü (50p) · $toplam biriktirme ve echo (50p)',
+      starter: '<?php\n$fiyatlar = [20, 35, 45];\n$toplam = 0;\n// foreach ile toplayıp echo yap\n?>\n',
+      solution: '<?php\n$fiyatlar = [20, 35, 45];\n$toplam = 0;\nforeach ($fiyatlar as $f) { $toplam += $f; }\necho $toplam;\n?>\n',
+      hints: ['foreach ($fiyatlar as $f) { $toplam += $f; } yaz.', 'Döngü sonrası echo $toplam; ekle.', 'Örnek çözümü inceleyebilirsin.'],
+      simChecks: [/\bforeach\s*\(/, /\$toplam/, /\becho\b/]
+    },
+    {
+      id: 'php-smart-3', lang: 'php', level: 'İleri', mode: 'smart', topic: 'PHP Fonksiyon & Güvenli Çıktı',
+      title: 'PHP Görev (İleri): XSS Korumalı Karşılama Fonksiyonu',
+      desc: 'Kullanıcı adını htmlspecialchars() ile temizleyip döndüren function selamla($ad) fonksiyonunu yaz ve echo ile çağır.',
+      inputSpec: '$ad = "Ada"',
+      expectedOutput: 'Merhaba, Ada!',
+      criteria: 'function tanımı (35p) · htmlspecialchars() güvenliği (40p) · return/echo (25p)',
+      starter: '<?php\n// function selamla($ad) tanımla (htmlspecialchars kullan)\n?>\n',
+      solution: '<?php\nfunction selamla($ad) {\n  return "Merhaba, " . htmlspecialchars($ad, ENT_QUOTES, "UTF-8") . "!";\n}\necho selamla("Ada");\n?>\n',
+      hints: ['function selamla($ad) { ... } içinde htmlspecialchars($ad) kullan.', 'Metinleri PHP’de nokta (.) operatörüyle birleştir.', 'echo selamla("Ada");'],
+      simChecks: [/\bfunction\s+selamla\s*\(/, /htmlspecialchars\s*\(/, /\becho\b/]
     }
   ];
 
@@ -2344,6 +2569,13 @@ self.onmessage = function (e) {
           '</div>'
         : '') +
       '<div class="cs-task-desc-row"><div><h3>🎯 ' + esc(cfg.name) + ' — ' + esc(task.title) + '</h3><p>' + esc(task.desc) + '</p>' +
+      ((task.inputSpec || task.expectedOutput || task.criteria)
+        ? '<div style="margin:6px 0;padding:7px 10px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;display:grid;gap:2px">' +
+            (task.inputSpec ? '<div><strong>📥 Girdi:</strong> ' + esc(task.inputSpec) + '</div>' : '') +
+            (task.expectedOutput ? '<div><strong>🎯 Beklenen Çıktı:</strong> ' + esc(task.expectedOutput) + '</div>' : '') +
+            (task.criteria ? '<div><strong>📏 Değerlendirme Kriteri:</strong> ' + esc(task.criteria) + '</div>' : '') +
+          '</div>'
+        : '') +
       '<div class="cs-task-badges"><span class="cs-badge accent">' + esc(task.level) + '</span><span class="cs-badge">' + esc(task.topic) + '</span>' +
       (cfg.isSimulator ? '<span class="cs-badge">⚙ Eğitim Simülatörü</span>' : '') +
       '</div></div>' +
@@ -2989,6 +3221,14 @@ self.onmessage = function (e) {
     };
   }
 
+  if ($('csFocusBtn')) {
+    $('csFocusBtn').onclick = () => {
+      const on = document.body.classList.toggle('cs-classroom-focus');
+      $('csFocusBtn').setAttribute('aria-pressed', String(on));
+      $('csFocusBtn').textContent = on ? '🎓 Normal Görünüm' : '🎓 Odak';
+    };
+  }
+
   // İlk yükleme
   applyFontSize();
   syncHeaderXp();
@@ -2999,5 +3239,5 @@ self.onmessage = function (e) {
   if (LANG_CONFIG[h]) switchLanguage(h);
   else if (['free', 'smart', 'visual', 'bug', 'fill', 'predict', 'project', 'exam', 'algo'].includes(h)) setMode(h);
 
-  window.LCCodeStudio = { getState: () => st, switchLanguage, setMode, runActiveCode, getActiveTask: () => curTask, LANG_CONFIG, LANG_EXAMPLES, MINI_TOPICS, getAdaptiveLevel };
+  window.LCCodeStudio = { getState: () => st, switchLanguage, setMode, runActiveCode, getActiveTask: () => curTask, LANG_CONFIG, LANG_EXAMPLES, MINI_TOPICS, TASKS, getAdaptiveLevel };
 })();

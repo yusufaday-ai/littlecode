@@ -2651,3 +2651,14 @@ html[data-theme="dark"] .v33-slot.done,html[data-theme="dark"] .v33-arr-cell.pas
 
 
 
+
+/* v4.4 Ders Sade / Sınıf Odak Modu (Yeni menü eklemeden dikkat dağıtıcıları gizler) */
+body.lc-class-focus .top-row-nav,
+body.lc-class-focus aside.lesson-sidebar,
+body.lc-class-focus .site-footer{display:none!important}
+body.lc-class-focus .lesson-layout{grid-template-columns:minmax(0,1fr)!important;max-width:1040px;margin-inline:auto}
+.subbar-focus-btn{
+  margin-left:auto;padding:5px 11px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:700;cursor:pointer;
+}
+.subbar-focus-btn[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}

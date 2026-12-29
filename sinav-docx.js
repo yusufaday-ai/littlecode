@@ -202,7 +202,15 @@
       if (isKey) {
         body.push(wP('Kazanım: ' + (q.unit ? q.unit + ' › ' : '') + (q.kazanim || ''), { italic: true, size: 18, color: '475569', keepNext: true, before: 0, after: 40 }));
       }
-      body.push(wP(q.prompt || '', { size: 21, keepNext: Boolean(q.code || (q.opts && q.opts.length) || isKey), keepLines: true, before: 20, after: 60 }));
+      body.push(wP(q.prompt || '', { size: 21, keepNext: Boolean(q.code || q.inputSpec || (q.opts && q.opts.length) || isKey), keepLines: true, before: 20, after: 50 }));
+      if (q.inputSpec || q.expectedOutput || q.rubricCriteria) {
+        const specLines = [
+          q.inputSpec ? 'Girdi: ' + q.inputSpec : '',
+          q.expectedOutput ? 'Beklenen Çıktı: ' + q.expectedOutput : '',
+          q.rubricCriteria ? 'Değerlendirme Kriteri: ' + q.rubricCriteria : ''
+        ].filter(Boolean).join('\n');
+        body.push(wP(specLines, { size: 18, color: '334155', shading: 'F8FAFC', leftBorder: '0EA5E9', indent: 200, keepLines: true, keepNext: Boolean(q.code), before: 20, after: 50 }));
+      }
 
       if (q.code) {
         body.push(wP(q.code, { mono: true, size: 19, shading: 'F1F5F9', leftBorder: '4F46E5', indent: 240, keepLines: true, keepNext: Boolean(!isKey && q.opts && q.opts.length), before: 40, after: 80 }));
@@ -344,6 +352,13 @@
             '<div class="a4-q-head"><strong>' + (i + 1) + '. Soru</strong><span class="a4-q-meta">' + htmlEsc(tLbl) + ' · ' + (q.points || 10) + ' Puan</span></div>' +
             (isKey ? '<div class="a4-q-kaz">Kazanım: ' + htmlEsc((q.unit ? q.unit + ' › ' : '') + (q.kazanim || '')) + '</div>' : '') +
             '<p class="a4-q-prompt">' + htmlEsc(q.prompt || '') + '</p>' +
+            ((q.inputSpec || q.expectedOutput || q.rubricCriteria)
+              ? '<div style="margin:4px 0 6px;padding:5px 8px;background:#f8fafc;border-left:3px solid #0ea5e9;font-size:8.8pt;color:#334155">' +
+                  (q.inputSpec ? '<div><strong>Girdi:</strong> ' + htmlEsc(q.inputSpec) + '</div>' : '') +
+                  (q.expectedOutput ? '<div><strong>Beklenen Çıktı:</strong> ' + htmlEsc(q.expectedOutput) + '</div>' : '') +
+                  (q.rubricCriteria ? '<div><strong>Kriter:</strong> ' + htmlEsc(q.rubricCriteria) + '</div>' : '') +
+                '</div>'
+              : '') +
             (q.code ? '<pre class="a4-code">' + htmlEsc(q.code) + '</pre>' : '') +
             (!isKey
               ? (Array.isArray(q.opts) && q.opts.length

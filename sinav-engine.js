@@ -52,15 +52,21 @@
     {
       id: 'q4', type: 'code_output', courseId: 'programlama-temelleri', course: 'Programlama Temelleri', grade: '9. Sınıf',
       unit: 'KONTROL YAPILARI', kazanim: 'Döngü yapılarını kullanarak problem çözer.', difficulty: 'Orta', points: 10,
-      prompt: 'Aşağıdaki Python kodunun üreteceği sayısal çıktı nedir?',
+      prompt: 'Aşağıdaki Python döngü bloğu çalıştırıldığında konsola yazdırılacak tam sayı değeri nedir?',
       code: 'toplam = 0\nfor i in range(1, 4):\n  toplam = toplam + i * 2\nprint(toplam)',
+      inputSpec: 'Sabit aralık: range(1, 4) → i = 1, 2, 3',
+      expectedOutput: 'Tek satır tam sayı (döngü toplamı)',
+      rubricCriteria: 'Her adımda i*2 değerinin biriktirilmesi ve üst sınır 4’ün hariç tutulması (10 puan).',
       answerText: '12', exp: 'i=1,2,3 için 2 + 4 + 6 = 12.'
     },
     {
       id: 'q5', type: 'code_fix', courseId: 'programlama-temelleri', course: 'Programlama Temelleri', grade: '9. Sınıf',
       unit: 'PROBLEM ÇÖZME VE ALGORİTMALAR', kazanim: 'Problem çözme sürecindeki temel kavramları açıklar.', difficulty: 'Orta', points: 10,
-      prompt: 'Aşağıdaki hatalı Python satırını doğru yazımla düzeltiniz:',
+      prompt: 'Aşağıdaki Python satırında NameError oluşturan yazım hatasını gidererek iki sayının toplamını doğru yazdıracak biçimde düzeltiniz:',
       code: 'prnt(5 + 7)',
+      inputSpec: 'Sabit sayılar: 5 ve 7',
+      expectedOutput: '12',
+      rubricCriteria: 'print(...) fonksiyon adının doğru yazımı ve parantez bütünlüğü (10 puan).',
       answerRegex: '^print\\s*\\(\\s*(5\\s*\\+\\s*7|7\\s*\\+\\s*5|12)\\s*\\)$',
       answerText: 'print(5 + 7)', exp: 'Yazım hatası düzeltilerek print(5 + 7) yazılır.'
     },
@@ -74,7 +80,10 @@
     {
       id: 'q8', type: 'code_write', courseId: 'programlama-temelleri', course: 'Programlama Temelleri', grade: '9. Sınıf',
       unit: 'KONTROL YAPILARI', kazanim: 'Karar yapılarını kullanarak problem çözer.', difficulty: 'Orta', points: 15,
-      prompt: 'Uygulamalı Kod Yazma (Python): `sayi` değişkeni çiftse "Cift", değilse "Tek" yazdıran Python kodunu yazınız (alternatif doğru çözümler kabul edilir).',
+      prompt: 'Uygulamalı Kod Yazma (Python): Verilen `sayi` tam sayısının çift mi tek mi olduğunu belirleyip ekrana "Cift" veya "Tek" yazdıran programı yazınız.',
+      inputSpec: 'Tam sayı değişkeni: sayi (ör. 14 veya 9)',
+      expectedOutput: 'sayi = 14 → Cift | sayi = 9 → Tek',
+      rubricCriteria: 'Modül (%) koşulu doğru kurulmalı (%50), if/else veya üçlü ifade ile doğru çıktı üretilmeli (%50). Alternatif geçerli çözümler kabul edilir.',
       altRegexes: [
         'sayi\\s*%\\s*2\\s*==\\s*0[\\s\\S]*print[\\s\\S]*Cift',
         'print\\s*\\(\\s*["\']Cift["\']\\s*if\\s*sayi\\s*%\\s*2\\s*==\\s*0'
@@ -84,14 +93,20 @@
     {
       id: 'q9', type: 'web_design', courseId: 'gen-html', course: 'HTML Atölyesi', grade: 'Web & Mobil',
       unit: 'Erişilebilir Kart Tasarımı', kazanim: 'HTML — Semantik Kart ve Erişilebilir Bileşen Tasarımı', difficulty: 'Orta', points: 15,
-      prompt: 'Uygulamalı Web Tasarım: İçinde bir `<h1>` veya `<h2>` başlık, bir `<p>` açıklama ve bir `<button>` bulunan erişilebilir duyuru kartı HTML kodu yazınız.',
+      prompt: 'Uygulamalı Web Tasarım: Okul bilim şenliği için içinde bir ana başlık (`<h1>` veya `<h2>`), bir açıklama paragrafı (`<p>`) ve erişilebilir bir eylem düğmesi (`<button>`) bulunan semantik duyuru kartı kodlayınız.',
+      inputSpec: 'HTML5 belge parçası (<article> veya <section> kapsayıcılı)',
+      expectedOutput: 'Başlık + açıklama + etiketli düğme içeren geçerli HTML kartı',
+      rubricCriteria: 'Semantik başlık hiyerarşisi (5p), anlamlı paragraf (5p), erişilebilir düğme (5p).',
       webChecks: { tags: ['h1,h2', 'p', 'button'] },
       rubric: 'Başlık, paragraf ve etiketli button elemanı geçerli HTML olarak üretilmelidir.'
     },
     {
       id: 'q10', type: 'circuit_task', courseId: 'gen-arduino', course: 'Arduino Atölyesi', grade: 'Donanım & IoT',
       unit: 'LED ve Seri Direnç Devresi', kazanim: 'Arduino — Güvenli LED ve Seri Direnç Bağlantısı', difficulty: 'Orta', points: 10,
-      prompt: 'Elektronik Devre Görevi: 5V Arduino pininden kırmızı LED yakarken seri kaç Ohm direnç bağlanır ve LED’in uzun bacağı (Anot +) hangi tarafa bağlanır?',
+      prompt: 'Elektronik Devre Görevi: 5V Arduino dijital pininden kırmızı LED yakarken akımı sınırlamak için kaç Ohm seri direnç bağlanmalı ve LED’in uzun bacağı (Anot +) hangi hatta bağlanmalıdır?',
+      inputSpec: '5V Arduino GPIO çıkışı, kırmızı LED (Vf ≈ 2.0 V), GND hattı',
+      expectedOutput: '220 Ω veya 330 Ω seri direnç; Anot (+) → pin/5V tarafı, Katot (−) → GND tarafı',
+      rubricCriteria: 'Uygun akım sınırlama direnci (5p) + doğru polarite yönü (5p).',
       altRegexes: ['(220|330)[\\s\\S]*(anot|pin|artı|\\+|5v|direnç)', '(anot|pin|artı|\\+|5v|direnç)[\\s\\S]*(220|330)'],
       rubric: '220 Ω veya 330 Ω seri direnç + Anot (+) pozitif/GPIO tarafına, Katot (−) GND tarafına.'
     },
@@ -186,34 +201,36 @@
           });
         });
 
-        // 2) Doğru / Yanlış (kazanımdan türetilmiş)
-        if (idx % 2 === 0 && it.eval && it.eval[0] && it.eval[0].opts && it.eval[0].opts[it.eval[0].ans]) {
+        // 2) Doğru / Yanlış (olumsuz veya şık-bağımlı kökler hariç tutularak öğretmen düzeyinde önerme)
+        const NEG_OR_OPT_STEM = /(değildir|yanlıştır|olamaz|söylenemez|aşağıdakilerden|aşağıdaki.*hangisi|hangileri)/i;
+        if (idx % 2 === 0 && it.eval && it.eval[0] && it.eval[0].opts && it.eval[0].opts[it.eval[0].ans] && !NEG_OR_OPT_STEM.test(it.eval[0].q)) {
           const ev0 = it.eval[0];
           const isTrue = idx % 4 === 0;
           const wrongIdx = (ev0.ans + 1) % ev0.opts.length;
           const claimed = isTrue ? ev0.opts[ev0.ans] : ev0.opts[wrongIdx];
+          const cleanStem = ev0.q.replace(/\?$/, '').replace(/\s+(hangisidir|nedir|nasıl yapılır)$/i, '');
           bank.push({
             id: 'mtf-' + c.id + '-' + idx,
             type: 'tf',
             courseId: c.id, course: c.title, grade: c.grade || 'Mesleki', unit, kazanim: kaz,
             difficulty: 'Kolay', points: 5,
-            prompt: 'Doğru / Yanlış (' + unit + '): "' + ev0.q.replace(/\?$/, '') + '" sorusunun doğru karşılığı "' + claimed + '" ifadesidir.',
-            opts: ['Doğru', 'Yanlış'], answer: isTrue ? 0 : 1, exp: ev0.exp || ''
+            prompt: 'Aşağıdaki teknik yargının doğruluğunu değerlendiriniz (' + unit + '): ' + cleanStem + ' için geçerli karşılık "' + claimed + '" olarak tanımlanır.',
+            opts: ['Doğru', 'Yanlış'], answer: isTrue ? 0 : 1, exp: ev0.exp || ('Doğru karşılık: ' + ev0.opts[ev0.ans])
           });
         }
 
-        // 3) Boşluk Doldurma / Eşleştirme (kısa doğru cevabı olan eval'lerden)
+        // 3) Boşluk Doldurma / Eşleştirme (şık-bağımlı kökler boşluk doldurmaya değil eşleştirmeye gider)
         if (idx % 3 === 1 && it.eval && it.eval[0] && it.eval[0].opts && it.eval[0].opts[it.eval[0].ans]) {
           const ev0 = it.eval[0];
           const ansStr = String(ev0.opts[ev0.ans]).trim();
-          if (ansStr.length >= 2 && ansStr.length <= 28) {
+          if (ansStr.length >= 2 && ansStr.length <= 28 && !NEG_OR_OPT_STEM.test(ev0.q)) {
             bank.push({
               id: 'mfl-' + c.id + '-' + idx,
               type: 'fill',
               courseId: c.id, course: c.title, grade: c.grade || 'Mesleki', unit, kazanim: kaz,
               difficulty: 'Kolay', points: 5,
-              prompt: 'Boşluk Doldurma (' + unit + '): ' + ev0.q.replace(/\?$/, '') + ' → ____________',
-              answerText: ansStr, exp: ev0.exp || ''
+              prompt: unit + ' konusu kapsamında aşağıdaki boşluğu uygun teknik terimle doldurunuz: ' + ev0.q.replace(/\?$/, '') + ' → ________________',
+              answerText: ansStr, exp: ev0.exp || ('Beklenen kavram: ' + ansStr)
             });
           } else {
             bank.push({
@@ -221,47 +238,60 @@
               type: 'match',
               courseId: c.id, course: c.title, grade: c.grade || 'Mesleki', unit, kazanim: kaz,
               difficulty: 'Orta', points: 10,
-              prompt: 'Kavram Eşleştirme (' + kaz + '): ' + ev0.q,
+              prompt: unit + ' öğrenme birimi bağlamında doğru kavram–işlev eşleştirmesini seçiniz: ' + ev0.q,
               opts: ev0.opts, answer: Number(ev0.ans) || 0, exp: ev0.exp || ''
             });
           }
         }
 
-        // 4) Kod Çıktısı / Hata Düzeltme / Uygulamalı Kod Yazma
-        if (it.example && it.exampleOut && String(it.exampleOut).trim().length > 0 && String(it.exampleOut).trim().length <= 42 && !/\n/.test(String(it.exampleOut).trim())) {
+        // 4) Kod Çıktısı / Uygulamalı Görev (kodlama derslerinde code_write/web_design/circuit_task, sözel/tasarım derslerinde açık uçlu vaka)
+        const isCodeMebCourse = /programlama|nesne-tabanli|web-tabanli|web-programciligi|mobil-uygulamalar|robotik|nesnelerin-interneti/i.test(c.id);
+        if (isCodeMebCourse && it.example && it.exampleOut && String(it.exampleOut).trim().length > 0 && String(it.exampleOut).trim().length <= 42 && !/\n/.test(String(it.exampleOut).trim())) {
           bank.push({
             id: 'mco-' + c.id + '-' + idx,
             type: 'code_output',
             courseId: c.id, course: c.title, grade: c.grade || 'Mesleki', unit, kazanim: kaz,
             difficulty: 'Orta', points: 10,
-            prompt: 'Aşağıdaki ' + c.title + ' (' + unit + ' · Uygulama ' + (idx + 1) + ') örnek kodu çalıştırıldığında ekranda üretilecek tam çıktı nedir?',
-            code: String(it.example).trim(), answerText: String(it.exampleOut).trim()
+            prompt: 'Aşağıdaki ' + c.title + ' (' + unit + ' · Uygulama ' + (idx + 1) + ') kod bloğunu adım adım izleyerek üreteceği tam çıktıyı yazınız:',
+            code: String(it.example).trim(),
+            inputSpec: 'Kod içinde tanımlı sabit başlangıç değerleri',
+            expectedOutput: 'Kodun ürettiği tam tek satır çıktı (büyük/küçük harf duyarlı)',
+            rubricCriteria: 'Değişken izleme ve kontrol akışını doğru hesaplama (10 puan).',
+            answerText: String(it.exampleOut).trim()
           });
         }
         if (it.example && idx % 5 === 0) {
           const isWeb = /html|css|web/i.test(c.id + ' ' + (it.mode || ''));
-          const isHw = /robot|mikro|arduino|elektronik|esp/i.test(c.id + ' ' + unit);
+          const isHw = /robot|mikro|arduino|elektronik|esp|nesnelerin-interneti/i.test(c.id + ' ' + unit);
+          const taskDesc = it.task ? String(it.task).trim() : ('"' + kaz + '" hedefini karşılayan uygulamalı çözümü oluşturunuz.');
+          const qType = isWeb ? 'web_design' : isHw ? 'circuit_task' : isCodeMebCourse ? 'code_write' : 'open';
+          const qHeading = isWeb ? 'Uygulamalı Web Tasarım' : isHw ? 'Elektronik Devre & IoT Görevi' : isCodeMebCourse ? 'Uygulamalı Programlama Görevi' : 'Uygulamalı Atölye / Vaka Analizi';
           bank.push({
             id: 'mcw-' + c.id + '-' + idx,
-            type: isWeb ? 'web_design' : isHw ? 'circuit_task' : 'code_write',
+            type: qType,
             courseId: c.id, course: c.title, grade: c.grade || 'Mesleki', unit, kazanim: kaz,
             difficulty: 'Orta', points: 15,
-            prompt: (isWeb ? 'Uygulamalı Web Tasarım' : isHw ? 'Elektronik Devre Görevi' : 'Uygulamalı Kod Yazma') + ' (' + unit + '): "' + kaz + '" kazanımına uygun çalışan çözümü yazınız.',
-            code: String(it.example).trim().split('\n').slice(0, 4).join('\n'),
-            rubric: String(it.example).trim()
+            prompt: qHeading + ' (' + unit + '): ' + taskDesc,
+            code: String(it.starter || it.example).trim().split('\n').slice(0, 6).join('\n'),
+            inputSpec: it.starter ? 'Başlangıç şablonunda verilen değişken/bileşenler' : (unit + ' çalışma verileri ve ölçütleri'),
+            expectedOutput: it.exampleOut ? ('Örnek çıktı biçimi: ' + String(it.exampleOut).trim().slice(0, 75)) : ('Kazanım hedefine uygun doğrulanabilir ' + (isWeb ? 'HTML/CSS önizleme' : isHw ? 'devre ve telemetri çıktısı' : isCodeMebCourse ? 'program çıktısı' : 'atölye analiz raporu')),
+            rubricCriteria: isCodeMebCourse ? 'Sözdizimi doğruluğu (5p) · İstenen mantık/yapı (5p) · Beklenen çıktı ve okunabilirlik (5p). Alternatif geçerli çözümler tam puan alır.' : 'Alan terminolojisi ve doğruluk (5p) · Uygulanabilir adım/ölçüt planı (5p) · Çıktı doğrulama ve gerekçe (5p).',
+            rubric: String(it.solution || it.example).trim()
           });
         }
 
-        // 5) Klasik / Açık Uçlu (her kazanıma uygun)
+        // 5) Klasik / Açık Uçlu (analitik & örnekle açıklamalı öğretmen sorusu)
         if (idx % 3 === 0 && it.theory) {
           const cleanTheory = String(it.theory).replace(/\*\*/g, '').slice(0, 210);
+          const firstPoint = Array.isArray(it.points) && it.points[0] ? String(it.points[0]).replace(/\*\*/g, '').slice(0, 80) : '';
           bank.push({
             id: 'mop-' + c.id + '-' + idx,
             type: 'open',
             courseId: c.id, course: c.title, grade: c.grade || 'Mesleki', unit, kazanim: kaz,
             difficulty: 'Zor', points: 15,
-            prompt: 'Klasik / Açık Uçlu (' + unit + '): "' + kaz + '" kazanımını kendi cümlelerinizle ve kısa bir örnekle açıklayınız.',
-            rubric: cleanTheory + '...'
+            prompt: unit + ' konusu kapsamında "' + kaz + '" kazanımını temel kavramlarıyla açıklayınız ve gerçek bir bilişim/atölye örneği üzerinde 2–3 maddede gösteriniz.',
+            rubricCriteria: 'Kavramsal doğruluk (6p) · Teknik terim kullanımı (4p) · Somut uygulama örneği (5p).',
+            rubric: cleanTheory + (firstPoint ? ' | Anahtar nokta: ' + firstPoint : '')
           });
         }
       });
@@ -295,21 +325,30 @@
             courseId: cid, course: m.name + ' Atölyesi', grade: m.cat || 'Genel Atölye',
             unit: ls.title, kazanim: m.name + ' — ' + ls.title,
             difficulty: 'Orta', points: 10,
-            prompt: '(' + m.name + ' — ' + ls.title + ') Aşağıdaki kod bloğunun çıktısı nedir?',
-            code: String(ex.code).trim(), answerText: String(ex.result).trim()
+            prompt: '(' + m.name + ' — ' + ls.title + ') Aşağıdaki kod bloğunu izleyerek üreteceği tam çıktıyı yazınız:',
+            code: String(ex.code).trim(),
+            inputSpec: 'Kod içindeki sabit değerler',
+            expectedOutput: 'Tam konsol/sonuç satırı',
+            rubricCriteria: 'İfade sırası ve çıktıyı eksiksiz belirleme (10 puan).',
+            answerText: String(ex.result).trim()
           });
         }
         if (li % 2 === 0 && ls.task) {
           const isWeb = m.id === 'html' || m.id === 'css';
           const isHw = m.id === 'arduino' || m.id === 'esp';
+          const isDesignMod = ['drawing', 'fusion', 'blender', 'photoshop'].includes(m.id);
+          const ioSpec = ls.ioSpec || {};
           bank.push({
             id: 'gop-' + m.id + '-' + li,
-            type: isWeb ? 'web_design' : isHw ? 'circuit_task' : (li % 4 === 0 ? 'code_write' : 'open'),
+            type: isWeb ? 'web_design' : isHw ? 'circuit_task' : (!isDesignMod && li % 4 === 0 ? 'code_write' : 'open'),
             courseId: cid, course: m.name + ' Atölyesi', grade: m.cat || 'Genel Atölye',
             unit: ls.title, kazanim: m.name + ' — ' + ls.title,
             difficulty: 'Orta', points: 15,
-            prompt: '(' + m.name + ' — ' + ls.title + '): ' + ls.task,
+            prompt: m.name + ' Uygulama Görevi (' + ls.title + '): ' + ls.task,
             code: ls.starter ? String(ls.starter).trim() : '',
+            inputSpec: ioSpec.inputSpec || (ls.starter ? 'Verilen başlangıç şablonu ve değişkenler' : ls.title + ' çalışma girdileri'),
+            expectedOutput: ioSpec.expectedOutput || (ls.examples?.[0]?.result ? 'Beklenen biçim örneği: ' + String(ls.examples[0].result).slice(0, 60) : 'Görev yönergesini karşılayan hatasız çıktı'),
+            rubricCriteria: ioSpec.rubricCriteria || 'Doğru sözdizimi (5p) · İstenen algoritma/yapı (5p) · Temiz ve doğru sonuç (5p).',
             rubric: ls.solution || ls.hint || ''
           });
         }
@@ -493,7 +532,7 @@
     content.innerHTML =
       '<section class="hero">' +
         '<div>' +
-          '<div class="eyebrow">LittleCode Sınav Merkezi 2.2 (v4.3) • Şablonlar, Arşiv, Soru Bankası, Optik Cevap Kâğıdı &amp; A4 / DOCX</div>' +
+          '<div class="eyebrow">LittleCode Sınav Merkezi 2.3 (v4.4) • Nitelikli Sorular, Yapısal Kodlama Kriterleri, Şablonlar, Arşiv &amp; A4 / DOCX</div>' +
           '<h1>Sınav Merkezi</h1>' +
           '<p><strong>' + totalCourses + ' ders</strong>, <strong>' + totalKazanim + ' kazanım</strong> ve <strong>' + totalBank + '</strong> soruluk MEB uyumlu havuz; hiyerarşik konu/kazanım seçimi, 10 soru türü, düzenlenebilir soru kartları ve bağımsız A4 / PDF / gerçek DOCX baskı.</p>' +
         '</div>' +
@@ -571,9 +610,9 @@
       let qs = resolveExamQuestions(ex);
       if (!qs.length) { $('joinMsg').textContent = 'Bu sınava ait soru bulunamadı.'; $('joinMsg').className = 'feedback show bad'; return; }
       if (booklet === 'B') qs = [...qs].reverse();
-      // Cevap anahtarı / rubrik ASLA öğrenci oturumuna aktarılmaz!
-      const safeQs = qs.map(({ id, type, course, grade, unit, kazanim, difficulty, points, prompt, opts, code: qcode }) => ({
-        id, type, course, grade, unit, kazanim, difficulty, points, prompt, opts, code: qcode
+      // Cevap anahtarı / rubrik çözümü ASLA öğrenci oturumuna aktarılmaz; yalnızca problem/girdi/beklenen çıktı/değerlendirme ölçütü aktarılır!
+      const safeQs = qs.map(({ id, type, course, grade, unit, kazanim, difficulty, points, prompt, opts, code: qcode, inputSpec, expectedOutput, rubricCriteria }) => ({
+        id, type, course, grade, unit, kazanim, difficulty, points, prompt, opts, code: qcode, inputSpec, expectedOutput, rubricCriteria
       }));
       const draftKey = ex.code + ':' + stu;
       activeSession = {
@@ -611,6 +650,13 @@
           return '<article class="ex-q-card">' +
             '<div class="ex-q-head"><span style="display:flex;align-items:center;gap:8px"><span class="ex-q-num">' + (idx + 1) + '</span><strong>' + esc(TYPE_LABELS[q.type] || q.type) + ' (' + q.points + ' puan)</strong></span><span class="ex-q-badge">' + esc(q.kazanim) + '</span></div>' +
             '<p style="margin:0">' + esc(q.prompt) + '</p>' +
+            ((q.inputSpec || q.expectedOutput || q.rubricCriteria)
+              ? '<div style="margin:6px 0;padding:8px 10px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);font-size:12.2px;display:grid;gap:3px">' +
+                  (q.inputSpec ? '<div><strong>📥 Girdi:</strong> ' + esc(q.inputSpec) + '</div>' : '') +
+                  (q.expectedOutput ? '<div><strong>🎯 Beklenen Çıktı:</strong> ' + esc(q.expectedOutput) + '</div>' : '') +
+                  (q.rubricCriteria ? '<div><strong>📏 Değerlendirme Kriteri:</strong> ' + esc(q.rubricCriteria) + '</div>' : '') +
+                '</div>'
+              : '') +
             (q.code ? '<pre class="ex-code-box">' + esc(q.code) + '</pre>' : '') +
             inputHtml +
           '</article>';
@@ -1039,6 +1085,13 @@
                 '</div>' +
               '</div>' +
               '<p style="margin:0;font-size:14px;line-height:1.5">' + esc(q.prompt) + '</p>' +
+              ((q.inputSpec || q.expectedOutput || q.rubricCriteria)
+                ? '<div style="margin:6px 0;padding:7px 10px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;display:grid;gap:2px">' +
+                    (q.inputSpec ? '<div><strong>📥 Girdi:</strong> ' + esc(q.inputSpec) + '</div>' : '') +
+                    (q.expectedOutput ? '<div><strong>🎯 Beklenen Çıktı:</strong> ' + esc(q.expectedOutput) + '</div>' : '') +
+                    (q.rubricCriteria ? '<div><strong>📏 Değerlendirme Kriteri:</strong> ' + esc(q.rubricCriteria) + '</div>' : '') +
+                  '</div>'
+                : '') +
               (q.code ? '<pre class="ex-code-box">' + esc(q.code) + '</pre>' : '') +
               (Array.isArray(q.opts) && q.opts.length
                 ? '<div class="ex-opts-2col">' + q.opts.map((o, oi) => '<div class="ex-opt-pill"><strong>' + 'ABCDEF'[oi] + ')</strong> ' + esc(o) + '</div>').join('') + '</div>'

@@ -202,6 +202,13 @@
       arr(234, 55, 256, 55, '#10b981') +
       box(256, 24, 90, 62, '#ecfdf5', '#10b981', 'label1.Text', '"Sonuç: 30"')
     ),
+    csharpCheck: mkSvg('C# CheckBox Checked mantıksal durumu ve koşullu etiket akışı',
+      box(14, 24, 100, 62, '#eff6ff', '#2563eb', 'checkBox1', '.Checked (bool)') +
+      arr(114, 44, 146, 32, '#10b981') +
+      box(146, 14, 198, 34, '#ecfdf5', '#10b981', 'true → İşaretli Dalı', 'label1.Text = "Onaylandı"') +
+      arr(114, 66, 146, 78, '#ef4444') +
+      box(146, 62, 198, 34, '#fef2f2', '#ef4444', 'false → İşaretsiz Dalı', 'label1.Text = "Seçilmedi"')
+    ),
     javaOop: mkSvg('Java OOP Sınıf Nesne ve JVM derleme çalışma hattı',
       box(12, 22, 96, 66, '#fff7ed', '#c2410c', 'class Program', '.java Kaynak') +
       arr(108, 55, 130, 55, '#c2410c') +
@@ -248,14 +255,23 @@
       box(144, 16, 200, 34, '#ecfeff', '#0891b2', 'Tek Sütunlu Dokunmatik Akış', 'input[email/search] + &lt;article&gt;') +
       box(144, 58, 200, 36, '#ecfdf5', '#10b981', 'Başparmak Bölgesi (&lt;nav&gt;)', 'Ana Sayfa • Dersler • Profil')
     ),
-    aiLlm: mkSvg('Yapay zeka prompt token model ve MCP araç hattı',
+    aiLlm: mkSvg('Yapay zeka prompt token duygu analizi ve JSON şema hattı',
       box(10, 24, 78, 62, '#f5f3ff', '#7c3aed', 'Prompt', 'Rol + Kısıt') +
       arr(88, 55, 102, 55, '#7c3aed') +
-      box(102, 24, 72, 62, '#eff6ff', '#2563eb', 'Token', 'Bağlam') +
-      arr(174, 55, 188, 55, '#2563eb') +
-      box(188, 24, 78, 62, '#fef3c7', '#d97706', 'LLM + MCP', 'İzinli Araç') +
-      arr(266, 55, 280, 55, '#10b981') +
-      box(280, 24, 70, 62, '#ecfdf5', '#10b981', 'JSON Çıktı', 'Doğrulanmış')
+      box(102, 24, 76, 62, '#eff6ff', '#2563eb', 'Token / Metin', 'Duygu &amp; Bağlam') +
+      arr(178, 55, 192, 55, '#2563eb') +
+      box(192, 24, 76, 62, '#fef3c7', '#d97706', 'Doğrulama', 'Etik &amp; Şema') +
+      arr(268, 55, 282, 55, '#10b981') +
+      box(282, 24, 68, 62, '#ecfdf5', '#10b981', 'JSON Çıktı', 'Tutarlı')
+    ),
+    aiMcp: mkSvg('MCP araç izin kapısı Claude Opus film ve oyun orkestrasyon hattı',
+      box(10, 24, 78, 62, '#f5f3ff', '#7c3aed', 'Opus Ajan', 'Plan &amp; Kod') +
+      arr(88, 55, 102, 55, '#7c3aed') +
+      box(102, 24, 80, 62, '#fef3c7', '#d97706', 'MCP Kapısı', 'Onay / İzin') +
+      arr(182, 55, 196, 55, '#d97706') +
+      box(196, 24, 74, 62, '#eff6ff', '#2563eb', 'Uzman Araç', 'Veo / Canvas') +
+      arr(270, 55, 284, 55, '#10b981') +
+      box(284, 24, 66, 62, '#ecfdf5', '#10b981', 'Ürün', 'Film / Oyun')
     ),
     aiMl: mkSvg('Makine öğrenmesi veri normalizasyon model ve MAE test hattı',
       box(12, 24, 78, 62, '#eff6ff', '#2563eb', 'Veri Kümesi', '0..1 Ölçek') +
@@ -711,20 +727,38 @@
     // --- 8. C# FORMLAR (6 Ders) ---
     {
       mod: 'csharp',
-      re: /csharp.*(parse|sayısal|hesap|checkbox|onay)/i,
+      re: /csharp.*(parse|sayısal|hesap|dört\s*işlem)/i,
       visualSvg: SVGS.csharpParse,
       mistakes: [
         'textBox1.Text ile textBox2.Text değerlerini int.Parse() ile dönüştürmeden + ile toplayıp "12" + "18" = "1218" gibi metin birleştirme hatası yapmak.',
-        'CheckBox işaret durumunu checkBox1.Text ile kontrol etmeye çalışmak (doğrusu bool döndüren checkBox1.Checked özelliğidir).'
+        'Metinle sayıyı birleştirirken parantez kullanmayıp "Toplam: " + int.Parse(textBox1.Text) + int.Parse(textBox2.Text) şeklinde yine metin birleştirme üretmek.'
       ],
       alternatives: [
         'Hatalı harf girişine karşı int.Parse() yerine int.TryParse(textBox1.Text, out int sayi) veya Convert.ToInt32() kullanmak daha güvenlidir.',
-        'İki seçenekli durumlarda if/else yerine kısa üçlü operatör (checkBox1.Checked ? "Açık" : "Kapalı") yazılabilir.'
+        'Ondalıklı tutar ve ortalama hesaplarında int.Parse() yerine double.Parse() veya decimal.Parse() tercih edilir.'
       ],
       drills: [
-        { lvl: 'Kolay', title: 'Onay Etiketi Özelleştirme', desc: 'checkBox1.Text açıklamasını değiştirip işaretli/işaretsiz iki durumda label1.Text çıktısını test et.' },
-        { lvl: 'Orta', title: 'Dört İşlem Dönüşümü', desc: 'int.Parse() kullanarak iki TextBox değerinin farkını veya çarpımını label1 üzerinde göster.' },
-        { lvl: 'İleri', title: 'Koşullu İndirim Formu', desc: 'checkBox1.Checked true ise toplam tutardan %10 indirim düşen hesaplama olayını kur.' }
+        { lvl: 'Kolay', title: 'Toplama ve Parantez Kontrolü', desc: 'int.Parse(textBox1.Text) + int.Parse(textBox2.Text) işlemini parantez içine alıp "Toplam: " ön ekiyle label1’de göster.' },
+        { lvl: 'Orta', title: 'Dört İşlem Dönüşümü', desc: 'İki TextBox değerinin farkını (-) veya çarpımını (*) hesaplayıp sonucu label1.Text üzerinde doğrula.' },
+        { lvl: 'İleri', title: 'Alan ve Çevre Hesaplayıcı', desc: 'textBox1 (en) ve textBox2 (boy) değerlerini int.Parse() ile çevirip dikdörtgen alanını hesaplayan buton olayını kur.' }
+      ]
+    },
+    {
+      mod: 'csharp',
+      re: /csharp.*(checkbox|onay|seçim)/i,
+      visualSvg: SVGS.csharpCheck,
+      mistakes: [
+        'CheckBox işaret durumunu checkBox1.Text ile kontrol etmeye çalışmak (doğrusu true/false bool döndüren checkBox1.Checked özelliğidir).',
+        'Onay kutusunun yanındaki açıklama metnini (checkBox1.Text) boş bırakmak veya işaretli/işaretsiz iki dalın metinlerini ters yazmak.'
+      ],
+      alternatives: [
+        'İki seçenekli durumlarda uzun if/else yerine kısa üçlü operatör (checkBox1.Checked ? "Onaylandı" : "Seçilmedi") yazılabilir.',
+        'Birden fazla seçenekten yalnızca tek bir tercih yapılacaksa CheckBox yerine RadioButton denetimi kullanılmalıdır.'
+      ],
+      drills: [
+        { lvl: 'Kolay', title: 'Onay Etiketi Özelleştirme', desc: 'checkBox1.Text açıklamasını kendi formuna göre değiştirip işaretli ve işaretsiz iki durumda label1.Text çıktısını test et.' },
+        { lvl: 'Orta', title: 'Abonelik Durum Kontrolü', desc: 'checkBox1.Checked true ise "Abone Olundu", false ise "Seçilmedi" mesajını üreten Click olayını yaz.' },
+        { lvl: 'İleri', title: 'Koyu Tema / Bildirim Tercihi', desc: 'checkBox1.Text için "Bildirimleri aç" ayarlayıp işaret durumuna göre kullanıcıya net durum geri bildirimi ver.' }
       ]
     },
     {
@@ -883,20 +917,38 @@
     // --- 13. YAPAY ZEKÂ (12 Ders) ---
     {
       mod: 'ai',
-      re: /ai.*(prompt|mcp|opus|ekosistem|film|oyun|duygu|metin|token|ajan|video)/i,
+      re: /ai.*(prompt|token|metin|duygu|etik|halüsinasyon)/i,
       visualSvg: SVGS.aiLlm,
       mistakes: [
-        'Rol, kısıt ve beklenen JSON şemasını belirtmeden belirsiz tek cümlelik prompt yazıp tutarsız çıktı almak.',
-        'Yüksek riskli MCP araçlarına (db.delete, git.push) kullanıcı onayı (human-in-the-loop) olmadan tam yetki vermek veya LLM’den doğrudan ham MP4 piksel üretmesini beklemek.'
+        'Rol, bağlam, kısıt ve beklenen JSON şemasını belirtmeden belirsiz tek cümlelik prompt yazıp tutarsız veya halüsinasyon içeren çıktı almak.',
+        'Metin/duygu analizinde büyük-küçük harf normalizasyonu (.toLowerCase()) yapmadan kelime aramak ya da olumsuz/nötr sınır durumlarını (puan === 0) test etmemek.'
       ],
       alternatives: [
-        'Tek bir dev prompt yerine işlem hattı (pipeline) kur: LLM ile yapısal JSON/senaryo → uzman video/kod aracı → şema doğrulama.',
-        'Few-shot prompting (1–2 somut girdi/çıktı örneği ekleme) modelin JSON biçimine uyumunu belirgin şekilde artırır.'
+        'Few-shot prompting (prompt içine 1–2 somut girdi/çıktı örneği eklemek) modelin JSON biçimine ve istenen tona uyumunu belirgin biçimde artırır.',
+        'Kelime listesi tabanlı duygu analizinde metni .toLowerCase().split(/\\s+/) ile tokenlara ayırıp pozitif/negatif ağırlık puanı hesaplamak hem şeffaf hem hızlıdır.'
       ],
       drills: [
-        { lvl: 'Kolay', title: '4 Parçalı Prompt Şablonu', desc: 'Rol, Bağlam, Kısıt ve JSON Çıktı alanlarını doldurup eksiksiz bir prompt metni üret.' },
-        { lvl: 'Orta', title: 'MCP Yetki Kapısı', desc: 'Okuma araçlarına izin veren, yazma/silme araçlarında kullanıcı onayı isteyen kontrol fonksiyonunu genişlet.' },
-        { lvl: 'İleri', title: 'Shot-List veya AABB Testi', desc: 'Çok sahneli video süre/prompt derleyicisi ya da 2B AABB çarpışma + skor güncelleyici yaz.' }
+        { lvl: 'Kolay', title: '4 Parçalı Prompt Şablonu', desc: 'Rol, Bağlam, Kısıt ve JSON Çıktı alanlarını eksiksiz doldurup prompt kalite skorunu 100’e çıkar.' },
+        { lvl: 'Orta', title: 'Token ve Duygu Puanlayıcı', desc: 'Bir yorumu küçük harfe çevirip olumlu/olumsuz kelime sözlüğüne göre Pozitif, Negatif veya Nötr olarak sınıflandır.' },
+        { lvl: 'İleri', title: 'JSON Şema & Halüsinasyon Denetimi', desc: 'Model yanıtında zorunlu anahtarları (baslik, ozet, kaynak) doğrulayan ve eksik alanda uyarı üreten kontrol fonksiyonu yaz.' }
+      ]
+    },
+    {
+      mod: 'ai',
+      re: /ai.*(mcp|opus|ekosistem|film|oyun|ajan|video)/i,
+      visualSvg: SVGS.aiMcp,
+      mistakes: [
+        'Yüksek riskli MCP araçlarına (db.delete, git.push) kullanıcı onayı (human-in-the-loop) olmadan tam yetki vermek veya en az yetki (least privilege) kuralını atlamak.',
+        'Claude Opus gibi bir dil modelinden doğrudan ham MP4 piksel üretmesini beklemek (doğrusu: Opus senaryo/shot-list/kod üretir; video karelerini Veo/Kling/Runway işler).'
+      ],
+      alternatives: [
+        'Tek bir dev prompt yerine uzman işlem hattı (pipeline) kur: Opus ile senaryo + shot-list JSON → uzman video/oyun aracı → FFmpeg veya Canvas doğrulama.',
+        '2B oyun prototiplerinde AABB çarpışma fonksiyonunu ve seviye hız eğrisini veri-odaklı (JSON yapılandırma) tasarlamak denge ayarını kolaylaştırır.'
+      ],
+      drills: [
+        { lvl: 'Kolay', title: 'Göreve Göre Uzman Araç Seçimi', desc: 'Kodlama, video üretimi ve araç bağlantısı görevlerini doğru uzman araca (Opus, Veo 3.1, MCP) yönlendir.' },
+        { lvl: 'Orta', title: 'MCP Yetki Kapısı & Araç Filtresi', desc: 'Düşük riskli okuma araçlarına otomatik izin veren, yazma/silme araçlarında onay isteyen MCP denetleyicisini genişlet.' },
+        { lvl: 'İleri', title: 'Shot-List veya AABB Oyun Döngüsü', desc: 'Çok sahneli film shot-list süre/FFmpeg derleyicisi ya da AABB çarpışma + seviye zorluk eğrisi hesaplayıcısı yaz.' }
       ]
     },
     {
@@ -1150,8 +1202,41 @@
     return 'Bu komut örnek uygulamanın adım adım yürütme akışını sürdürür.';
   }
 
+  function renderIoSpecHtml(ioSpec) {
+    if (!ioSpec || typeof ioSpec !== 'object') return '';
+    const criteria = Array.isArray(ioSpec.rubricCriteria) ? ioSpec.rubricCriteria.filter(Boolean) : [];
+    return '<div class="v44-iospec-box" style="margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid rgba(59,130,246,.32);background:rgba(59,130,246,.07)">' +
+      '<strong style="display:block;margin-bottom:8px;font-size:13.5px;color:#1d4ed8">📏 Uygulama Kriteri (Girdi · Beklenen Çıktı · Değerlendirme)</strong>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;font-size:12.5px">' +
+        '<div style="padding:9px 10px;border-radius:9px;background:var(--surface);border:1px solid var(--line)">' +
+          '<div style="font-weight:700;color:var(--ink);margin-bottom:3px">🎯 Problem</div>' +
+          '<div style="color:var(--muted);line-height:1.45">' + esc(ioSpec.problem || '') + '</div>' +
+        '</div>' +
+        '<div style="padding:9px 10px;border-radius:9px;background:var(--surface);border:1px solid var(--line)">' +
+          '<div style="font-weight:700;color:var(--ink);margin-bottom:3px">📥 Girdi / Başlangıç</div>' +
+          '<div style="color:var(--muted);line-height:1.45">' + esc(ioSpec.inputSpec || '') + '</div>' +
+        '</div>' +
+        '<div style="padding:9px 10px;border-radius:9px;background:var(--surface);border:1px solid var(--line)">' +
+          '<div style="font-weight:700;color:var(--ink);margin-bottom:3px">📤 Beklenen Çıktı</div>' +
+          '<div style="color:var(--muted);line-height:1.45;font-family:ui-monospace,Consolas,monospace">' + esc(ioSpec.expectedOutput || '') + '</div>' +
+        '</div>' +
+      '</div>' +
+      (criteria.length
+        ? '<div style="margin-top:8px;padding:9px 10px;border-radius:9px;background:var(--surface);border:1px solid var(--line);font-size:12.5px">' +
+            '<div style="font-weight:700;color:var(--ink);margin-bottom:4px">✓ Değerlendirme Ölçütleri</div>' +
+            '<ul style="margin:0;padding-left:18px;display:grid;gap:3px;color:var(--muted)">' +
+              criteria.map(c => '<li>' + esc(c) + '</li>').join('') +
+            '</ul>' +
+          '</div>'
+        : '') +
+    '</div>';
+  }
+
   function renderCommonMistakes(host, mod, lesson) {
     if (!host || !mod) return;
+    if (lesson && (!lesson.ioSpec || !lesson.traceSteps) && window.LCV44Quality?.enrichGeneralModules) {
+      try { window.LCV44Quality.enrichGeneralModules([mod]); } catch {}
+    }
     const spec = extractLessonSpecifics(mod, lesson);
     const lbl = lesson?.title ? (mod.name + ' — ' + lesson.title) : mod.name;
     const visualBlock = spec.visualSvg
@@ -1160,8 +1245,14 @@
           '<div style="display:flex;justify-content:center;overflow-x:auto">' + spec.visualSvg + '</div>' +
         '</div>'
       : '';
+    const traceMountHtml = (Array.isArray(lesson?.traceSteps) && lesson.traceSteps.length)
+      ? '<div data-v44-trace-host></div>'
+      : '';
+    const ioSpecHtml = renderIoSpecHtml(lesson?.ioSpec);
     host.innerHTML =
       visualBlock +
+      traceMountHtml +
+      ioSpecHtml +
       '<div class="v42-ped-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px">' +
         '<div style="padding:12px 14px;border-radius:12px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.32)">' +
           '<strong style="display:block;margin-bottom:6px;color:#b45309">⚠ Sık Yapılan Hatalar (' + esc(lbl) + ')</strong>' +
@@ -1176,6 +1267,11 @@
           '</ul>' +
         '</div>' +
       '</div>';
+
+    const traceHost = host.querySelector('[data-v44-trace-host]');
+    if (traceHost && Array.isArray(lesson?.traceSteps) && window.LCV44Quality?.renderInteractiveTrace) {
+      window.LCV44Quality.renderInteractiveTrace(traceHost, lesson.title || mod.name, lesson.traceSteps);
+    }
   }
 
   function renderLineExplainer(host, mode, code) {
@@ -1461,6 +1557,9 @@
 
   function renderMeslekiPedagogy(host, course, item) {
     if (!host || !course || !item) return;
+    if ((!item.ioSpec || !item.traceSteps) && window.LCV44Quality?.enrichMeslekiCourses) {
+      try { window.LCV44Quality.enrichMeslekiCourses([course]); } catch {}
+    }
     const dom = resolveMeslekiDomain(course, item);
     const unit = String(item.unit || course.title || '').trim();
     const kaz = String(item.kazanim || '').trim();
@@ -1505,6 +1604,10 @@
     const allChecks = loadCheckState();
     const cur = Array.isArray(allChecks[stateKey]) ? allChecks[stateKey] : [false, false, false];
     const doneCnt = cur.filter(Boolean).length;
+    const traceMountHtml = (Array.isArray(item?.traceSteps) && item.traceSteps.length)
+      ? '<div data-v44-meb-trace-host></div>'
+      : '';
+    const ioSpecHtml = renderIoSpecHtml(item?.ioSpec);
 
     host.innerHTML =
       '<div class="v43-mesleki-ped" style="margin-top:16px;display:grid;gap:12px">' +
@@ -1515,6 +1618,9 @@
           '</div>' +
           '<div style="display:flex;justify-content:center;overflow-x:auto">' + dom.svg + '</div>' +
         '</div>' +
+
+        traceMountHtml +
+        ioSpecHtml +
 
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">' +
           '<div style="padding:12px 14px;border-radius:12px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.32)">' +
@@ -1552,6 +1658,11 @@
           '</div>' +
         '</div>' +
       '</div>';
+
+    const mebTraceHost = host.querySelector('[data-v44-meb-trace-host]');
+    if (mebTraceHost && Array.isArray(item?.traceSteps) && window.LCV44Quality?.renderInteractiveTrace) {
+      window.LCV44Quality.renderInteractiveTrace(mebTraceHost, unit + ' — ' + kaz.slice(0, 56), item.traceSteps);
+    }
 
     const badge = host.querySelector('#v43ChkBadge');
     host.querySelectorAll('[data-v43-mchk]').forEach(cb => {
