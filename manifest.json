@@ -1,7 +1,7 @@
 {
   "name": "LittleCode Akademi — Bilişim ve Kodlama Platformu",
   "short_name": "LittleCode",
-  "description": "17 alanda 136 etkileşimli ders, 414 MEB mesleki kazanım, Code Studio, Circuit Lab 3.1, Projeler Merkezi ve Sınav Merkezi.",
+  "description": "17 alanda 136 etkileşimli ders, 414 MEB mesleki kazanım, 170 proje, Code Studio, Circuit Lab 4.0, Algoritma Stüdyosu ve Sınav Merkezi.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

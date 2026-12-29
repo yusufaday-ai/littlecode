@@ -156,15 +156,15 @@ const PRO_PAGES = {
     ]
   },
   esp: {
-    url: 'circuit-lab/index.html', name: 'Circuit Lab 3.1', icon: '⚡', color: '#0d9488', storeKey: 'littlecode-circuitlab-v1',
+    url: 'circuit-lab/index.html', name: 'Circuit Lab 4.0', icon: '⚡', color: '#0d9488', storeKey: 'littlecode-circuitlab-v1',
     tasks: [],
-    meta: 'ESP32 · Arduino UNO • 51 bileşen • Breadboard 3.1 & C++',
-    desc: 'ESP32 DevKit V1 ve Arduino Uno R3 sanal elektronik laboratuvarı: 51 bileşen, gerçek breadboard delik hizalaması, düzenlenebilir kablo köşeleri, Arduino C++ kod editörü, seri monitör ve seri grafik.',
+    meta: 'ESP32 · Arduino UNO • 52 bileşen • Şema & Breadboard 4.0',
+    desc: 'ESP32 DevKit V1 ve Arduino Uno R3 sanal elektronik laboratuvarı: 52 bileşen, 30 sütun büyük breadboard, canlı SVG şema görünümü, kablo köşeleri, C++ editör, osiloskop ve seri grafik.',
     links: [
-      { re: /led|pin|dijital|analog|pwm|sensör|servo|seri|wi-fi|mqtt/i, tab: '', text: 'Circuit Lab 3.1: ESP32 ve Arduino Uno üzerinde breadboard kur, kablo bağla ve seri monitörü izle' }
+      { re: /led|pin|dijital|analog|pwm|sensör|servo|seri|wi-fi|mqtt/i, tab: '', text: 'Circuit Lab 4.0: ESP32 ve Arduino Uno üzerinde breadboard kur, şemayı incele ve seri monitörü izle' }
     ],
     search: [
-      ['Circuit Lab 3.1 (ESP32 & Arduino Sanal Devre Laboratuvarı)', '', 'circuit lab devre esp32 arduino uno breadboard led direnc sensor pwm seri monitor grafik'],
+      ['Circuit Lab 4.0 (ESP32 & Arduino Sanal Devre Laboratuvarı)', '', 'circuit lab devre esp32 arduino uno breadboard led direnc sensor pwm seri monitor grafik sema'],
       ['ESP32 & Arduino C++ Sanal Devre Simülatörü', '', 'elektronik devre simulasyonu kablo baglama deneyler pin gpio']
     ]
   }
@@ -300,6 +300,7 @@ function currentPath() {
   if (view === 'project' && curProject) return '#/proje/' + curProject.id;
   if (view === 'studios') return '#/studyolar';
   if (view === 'animations') return '#/animasyonlar';
+  if (view === 'algoritma') return '#/algoritma';
   if (view === 'overview') return '#/ilerleme';
   if (view === 'teacher') return '#/ogretmen';
   if (view === 'account') return '#/hesap';
@@ -332,6 +333,7 @@ function openFromHash() {
       projectView(parts[1]);
     } else if (parts[0] === 'studyolar') { studiosView(); }
     else if (parts[0] === 'animasyonlar') { animationsView(parts[1]); }
+    else if (parts[0] === 'algoritma') { algoritmaView(); }
     else if (parts[0] === 'ilerleme') { overview(false); }
     else if (parts[0] === 'ogretmen') { overview(true); }
     else if (parts[0] === 'hesap') {
@@ -798,7 +800,7 @@ function home() {
         '<div class="cg-banner-quick-links">' +
           '<a class="cg-banner-circuit" href="circuit-lab/index.html">' +
             '<span class="cg-circuit-ico" aria-hidden="true">' + VECTOR_ICON.esp + '</span>' +
-            '<span><b>Circuit Lab 3.1</b><small>Breadboard hizalı · 51 bileşen</small></span>' +
+            '<span><b>Circuit Lab 4.0</b><small>52 bileşen · Şema · Breadboard</small></span>' +
             '<span class="cg-circuit-go" aria-hidden="true">›</span>' +
           '</a>' +
           '<a class="cg-banner-circuit" href="code-studio.html">' +
@@ -806,9 +808,9 @@ function home() {
             '<span><b>Code Studio</b><small>Akıllı görev · 9 mod · ZIP</small></span>' +
             '<span class="cg-circuit-go" aria-hidden="true">›</span>' +
           '</a>' +
-          '<a class="cg-banner-circuit" href="#/animasyonlar" id="homeAnimLink">' +
-            '<span class="cg-circuit-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg></span>' +
-            '<span><b>İnteraktif Animasyonlar</b><small>Döngü · Dizi · SQL · Ohm</small></span>' +
+          '<a class="cg-banner-circuit" href="#/algoritma" id="homeAlgoLink">' +
+            '<span class="cg-circuit-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="5" rx="1"/><polygon points="14,10 19,14 14,18 9,14"/><path d="M6.5 8v6h2.5"/></svg></span>' +
+            '<span><b>Algoritma &amp; Animasyon</b><small>Akış şeması · 6 konu</small></span>' +
             '<span class="cg-circuit-go" aria-hidden="true">›</span>' +
           '</a>' +
         '</div>' +
@@ -879,7 +881,7 @@ function home() {
 
   if ($('mMetricXp')) $('mMetricXp').onclick = () => overview(false);
   if ($('mMetricDone')) $('mMetricDone').onclick = () => overview(false);
-  if ($('homeAnimLink')) $('homeAnimLink').onclick = e => { e.preventDefault(); animationsView('loops'); };
+  if ($('homeAlgoLink')) $('homeAlgoLink').onclick = e => { e.preventDefault(); algoritmaView(); };
   if ($('allStudiosBtn')) $('allStudiosBtn').onclick = () => studiosView();
 
   document.querySelectorAll('[data-cat-filter]').forEach(btn => {
@@ -969,7 +971,7 @@ function projectsView() {
   $('content').innerHTML =
     '<section class="hero">' +
       '<div>' +
-        '<div class="eyebrow">17 Eğitim Alanında Doğrulanmış Projeler • Hedef: 170 Proje (Grup 1–4: ' + PROJECTS.length + '/170)</div>' +
+        '<div class="eyebrow">17 Eğitim Alanında Doğrulanmış Projeler • Hedef: 170 Proje (Grup 1–5: ' + PROJECTS.length + '/170)</div>' +
         '<h1>Projeler Merkezi</h1>' +
         '<p>4 temel proje + 17 alanda teknik ve pedagojik denetimden geçmiş projeler (toplam <strong>' + PROJECTS.length + ' / 170</strong>). Bir proje seç, görevleri adım adım çöz ve doğrula.</p>' +
       '</div>' +
@@ -1117,6 +1119,8 @@ function projectView(pid) {
       '<div id="projSolBox" class="solution-box"><div class="solution-head"><span>Örnek Çözüm</span><button type="button" class="secondary" id="projApplySol">Editöre uygula</button></div><pre>' + esc(p.solution) + '</pre></div>' +
     '</section>' +
 
+    '<div id="v34LessonStudioHost"></div>' +
+
     '<div class="bottom">' +
       '<button type="button" class="secondary" id="projBackBtn">← Tüm projelere dön</button>' +
       '<button type="button" class="primary" id="projNextBtn">Sonraki proje →</button>' +
@@ -1228,7 +1232,7 @@ function studiosView() {
       '<div>' +
         '<div class="eyebrow">Tam Ekran Etkileşimli Laboratuvarlar</div>' +
         '<h1>Pro Stüdyolar</h1>' +
-        '<p>CSS, Android Mobil, Yapay Zekâ ve Circuit Lab 3.1 stüdyoları ilgili derslerin içine bütünleştirilmiştir ve doğrudan buradan da açılabilir.</p>' +
+        '<p>CSS, Android Mobil, Yapay Zekâ ve Circuit Lab 4.0 stüdyoları ilgili derslerin içine bütünleştirilmiştir ve doğrudan buradan da açılabilir.</p>' +
       '</div>' +
       '<div class="progress-wrap"><b>4 Stüdyo</b><div class="bar"><span style="width:100%"></span></div><small>Anında erişilebilir</small></div>' +
     '</section>' +
@@ -1267,6 +1271,29 @@ function animationsView(initialTopic) {
     '</section>' +
     '<div id="v33AnimPageHost" style="margin-top:18px"></div>';
   if (window.LCAnimations) window.LCAnimations.renderStudio($('v33AnimPageHost'), initialTopic || 'loops');
+}
+
+function algoritmaView() {
+  job++;
+  clearInterval(blink);
+  view = 'algoritma';
+  nav();
+  closeMenu();
+  $('crumb').textContent = 'LittleCode / Algoritma & Akış Şeması Stüdyosu';
+  document.title = 'Algoritma ve Akış Şeması Stüdyosu — LittleCode';
+  $('content').innerHTML =
+    '<section class="hero">' +
+      '<div>' +
+        '<div class="eyebrow">LittleCode v3.4 • Akış Şeması &amp; İnteraktif Animasyonlar</div>' +
+        '<h1>Algoritma ve Akış Şeması Stüdyosu</h1>' +
+        '<p>Akış şeması blokları oluştur, değişken izleme tablosuyla adım adım çalıştır ve 6 temel bilişim konusunu canlı canlandır.</p>' +
+      '</div>' +
+      '<div class="progress-wrap"><b>Akış + 6 Konu</b><div class="bar"><span style="width:100%"></span></div><small>Etkileşimli laboratuvar</small></div>' +
+    '</section>' +
+    '<div id="v34AlgoPageHost" style="margin-top:18px"></div>' +
+    '<div id="v34AlgoAnimHost" style="margin-top:18px"></div>';
+  if (window.LCV34Studios) window.LCV34Studios.renderAlgoFlowchart($('v34AlgoPageHost'));
+  if (window.LCAnimations) window.LCAnimations.renderStudio($('v34AlgoAnimHost'), 'algorithms');
 }
 
 function proCard(key) {
@@ -1413,6 +1440,8 @@ function render() {
       }[a.mode] || extraNotes[a.mode]) + '</div>' +
     '</section>' +
 
+    '<div id="v34LessonStudioHost"></div>' +
+
     '<div class="bottom">' +
       '<button type="button" class="secondary" id="prev" ' + (idx === 0 ? 'disabled' : '') + '>← Önceki Ders</button>' +
       '<button type="button" class="primary" id="next">' + (idx === a.lessons.length - 1 ? 'Modül Testine Geç →' : 'Sonraki Ders →') + '</button>' +
@@ -1426,6 +1455,7 @@ function render() {
   }
 
   $('code').value = saved.drafts[key()] ?? b.starter;
+  if (window.LCV34Studios && $('v34LessonStudioHost')) window.LCV34Studios.renderLessonStudio($('v34LessonStudioHost'), a.id);
   if (window.LCCodeAssist) window.LCCodeAssist.attach($('code'), a.mode, () => a.id === 'esp' ? 'esp' : 'uno');
   $('code').oninput = () => {
     saved.drafts[key()] = $('code').value;

@@ -232,7 +232,7 @@
             '<label style="display:block;font-size:13px;font-weight:700;margin-bottom:8px">Kaynak Gerilimi: <strong>' + v + ' V</strong><br><input id="elV" type="range" min="3.3" max="9" step="0.1" value="' + v + '" style="width:100%"></label>' +
             '<label style="display:block;font-size:13px;font-weight:700;margin-bottom:8px">Seri Direnç (R): <strong>' + r + ' Ω</strong><br><input id="elR" type="range" min="50" max="1000" step="10" value="' + r + '" style="width:100%"></label>' +
             '<div style="font-size:13px;font-weight:700;color:' + (ma > 25 ? '#dc2626' : '#059669') + '">' + safe + '</div>' +
-            '<small class="muted">Eğitim amaçlı doğrusal LED (Vf = 2.0 V) DC modelidir. Tam devre kurulumu için <a href="circuit-lab/index.html">Circuit Lab 3.1</a> kullan.</small>' +
+            '<small class="muted">Eğitim amaçlı doğrusal LED (Vf = 2.0 V) DC modelidir. Tam devre kurulumu için <a href="circuit-lab/index.html">Circuit Lab 4.0</a> kullan.</small>' +
           '</div>' +
         '</div>';
       el.querySelector('#elV').oninput = e => { v = Number(e.target.value); draw(); };

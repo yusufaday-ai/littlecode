@@ -488,7 +488,7 @@
               : q.type === 'web_design' ? 'HTML / CSS kodunu buraya yaz...'
               : q.type === 'circuit_task' ? 'Direnç değeri, pin bağlantısı ve polarite açıklamanı yaz...'
               : 'Yanıtını buraya yaz (öğretmen onaylı değerlendirme)...';
-            inputHtml = (q.type === 'circuit_task' ? '<div style="margin-bottom:6px"><a class="secondary sm" href="circuit-lab/index.html" target="_blank" rel="noopener" style="text-decoration:none">⚡ Circuit Lab 3.1’de Devreyi Dene ↗</a></div>' : '') +
+            inputHtml = (q.type === 'circuit_task' ? '<div style="margin-bottom:6px"><a class="secondary sm" href="circuit-lab/index.html" target="_blank" rel="noopener" style="text-decoration:none">⚡ Circuit Lab 4.0’da Devreyi Dene ↗</a></div>' : '') +
               '<textarea rows="4" data-text-q="' + esc(q.id) + '" placeholder="' + ph + '" style="font-family:' + (q.type === 'open' || q.type === 'circuit_task' ? 'inherit' : 'ui-monospace,Consolas,monospace') + '">' + esc(cur || '') + '</textarea>';
           } else {
             inputHtml = '<input type="text" data-text-q="' + esc(q.id) + '" value="' + esc(cur || '') + '" placeholder="Yanıtını veya düzeltilmiş kodu yaz..." autocomplete="off">';
