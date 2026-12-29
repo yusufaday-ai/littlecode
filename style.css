@@ -2611,4 +2611,43 @@ html[data-theme="dark"] .fav-btn.saved{background:#473518;border-color:#a57822;c
 html[data-theme="dark"] .proj-status-pill.ok{background:#064e3b;color:#6ee7b7}
 html[data-theme="dark"] .proj-status-pill.wait{background:#451a03;color:#fde68a}
 
+/* LittleCode v3.3 — İnteraktif Animasyonlar, Öğrenci Portfolyosu, Genişletilmiş Öğretmen Paneli & PWA Çevrimdışı Çubuğu */
+.v33-anim-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
+@media(max-width:780px){.v33-anim-grid{grid-template-columns:1fr}}
+.v33-anim-vis{display:grid;gap:10px}
+.v33-var-boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.v33-vbox{padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:grid;gap:2px}
+.v33-vbox span{font-size:11.5px;color:var(--muted);font-weight:700}
+.v33-vbox strong{font-size:17px;color:var(--ink)}
+.v33-vbox.accent{border-color:var(--accent);background:var(--accent-soft)}
+.v33-vbox.accent strong{color:var(--accent)}
+.v33-loop-track{display:flex;gap:8px;flex-wrap:wrap}
+.v33-slot{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);transition:transform .2s ease,background .2s ease}
+.v33-slot.done{background:#d1fae5;color:#065f46;border-color:#10b981}
+.v33-slot.cur{background:var(--accent);color:#fff;border-color:var(--accent);transform:scale(1.12)}
+.v33-arr-row{display:flex;gap:8px;flex-wrap:wrap}
+.v33-arr-cell{min-width:56px;padding:8px 10px;border-radius:10px;background:var(--surface-2);border:2px solid var(--line);text-align:center;display:grid;gap:2px;transition:opacity .2s,border-color .2s}
+.v33-arr-cell small{font-size:11px;color:var(--muted);font-weight:700}
+.v33-arr-cell strong{font-size:16px}
+.v33-arr-cell.pass{border-color:#10b981;background:#ecfdf5;color:#065f46}
+.v33-arr-cell.dim{opacity:.38}
+.v33-bars{display:flex;align-items:flex-end;gap:10px;min-height:145px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.v33-bar{flex:1;min-width:30px;border-radius:8px 8px 4px 4px;background:var(--accent);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;transition:height .25s ease,background .2s ease}
+.v33-bar.cmp{background:#f59e0b}
+.v33-bar.done{background:#10b981}
+.v33-sql-pills{display:flex;gap:6px;flex-wrap:wrap}
+.v33-port-grid,.v33-growth-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.ex-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:860px){.ex-grid-2{grid-template-columns:1fr}}
+.ex-form-group{display:grid;gap:4px;margin-bottom:8px}
+.ex-form-group label{font-size:12px;font-weight:700;color:var(--muted)}
+.ex-form-group input,.ex-form-group select,.ex-form-group textarea{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
+.ex-code-box{padding:10px 12px;border-radius:10px;background:#0f172a;color:#e2e8f0;font-family:var(--mono,ui-monospace,monospace);font-size:12.5px;overflow:auto;line-height:1.5}
+.ex-table{width:100%;border-collapse:collapse;font-size:13px}
+.ex-table th,.ex-table td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+.ex-table th{background:var(--surface-2);font-weight:800}
+.v33-offline-bar{position:sticky;top:0;z-index:90;padding:7px 14px;background:#0f172a;color:#fde68a;font-size:12.5px;font-weight:700;text-align:center;border-bottom:1px solid #334155}
+html[data-theme="dark"] .v33-slot.done,html[data-theme="dark"] .v33-arr-cell.pass{background:#064e3b;color:#6ee7b7}
+
+
 

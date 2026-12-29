@@ -19,6 +19,7 @@
     savedProjects: {},
     history: [],
     mastery: {}, // { topic: { pass: 0, fail: 0 } }
+    errorLog: {}, // { syntax, name_err, zero_div, type_err, loop_logic, cond_logic, sql_where }
     activity: {}, // { 'YYYY-MM-DD': { runs: 0, passed: 0 } }
     fontSize: 15
   };
@@ -61,6 +62,68 @@
     if (ok) st.mastery[topic].pass++; else st.mastery[topic].fail++;
     saveStore();
   }
+  function recordErrorCategory(errMsg, topicHint = '') {
+    st.errorLog = st.errorLog || {};
+    const m = String(errMsg || '');
+    let cat = 'syntax';
+    if (/ZeroDivisionError/i.test(m)) cat = 'zero_div';
+    else if (/NameError/i.test(m)) cat = 'name_err';
+    else if (/TypeError|ValueError/i.test(m)) cat = 'type_err';
+    else if (/IndentationError|SyntaxError/i.test(m)) cat = 'syntax';
+    else if (/Döngü/i.test(topicHint)) cat = 'loop_logic';
+    else if (/Koşul/i.test(topicHint)) cat = 'cond_logic';
+    else if (/SQL/i.test(topicHint) || /SELECT|WHERE/i.test(m)) cat = 'sql_where';
+    st.errorLog[cat] = (st.errorLog[cat] || 0) + 1;
+    saveStore();
+  }
+
+  const REMEDIAL_TASKS = {
+    syntax: {
+      id: 'rem-syntax', lang: 'python', level: 'Başlangıç', mode: 'smart', topic: 'Sözdizimi & Girinti',
+      title: 'Kişisel Alıştırma: Sözdizimi ve İki Nokta (:) Düzeltme',
+      desc: 'Sık karşılaştığın sözdizimi/girinti hatalarını pekiştirmek için: girilen tam sayı 10’dan büyükse "Buyuk", değilse "Kucuk" yazdıran temiz Python kodunu yaz.',
+      starter: 'n = int(input())\n# if ve else satırlarının sonuna : koymayı ve girintiyi unutma\n',
+      solution: 'n = int(input())\nif n > 10:\n    print("Buyuk")\nelse:\n    print("Kucuk")\n',
+      hints: ['Koşul satırları iki nokta (:) ile biter ve alt blok girintilenir.', 'if n > 10: ve else: bloklarını 4 boşluk içeriden yaz.', 'if n > 10:\n    print("Buyuk")\nelse:\n    print("Kucuk")'],
+      tests: [{ name: 'Görünür test (15)', stdin: '15', expected: 'Buyuk', hidden: false }, { name: 'Gizli test (7)', stdin: '7', expected: 'Kucuk', hidden: true }]
+    },
+    zero_div: {
+      id: 'rem-zdiv', lang: 'python', level: 'Orta', mode: 'smart', topic: 'Sıfıra Bölme Koruması',
+      title: 'Kişisel Alıştırma: Güvenli Bölme (ZeroDivisionError)',
+      desc: 'Son çalıştırmalarda sıfıra bölme hatası tespit edildi. İki tam sayı (a, b) al; b == 0 ise "Hata", değilse a // b sonucunu yazdır.',
+      starter: 'a = int(input())\nb = int(input())\n# b == 0 durumunu koru\n',
+      solution: 'a = int(input())\nb = int(input())\nif b == 0:\n    print("Hata")\nelse:\n    print(a // b)\n',
+      hints: ['Bölme yapmadan önce bölenin 0 olup olmadığını kontrol et.', 'if b == 0: print("Hata") else: print(a // b) yapısını kur.', 'Alternatif olarak try/except ZeroDivisionError da kullanabilirsin.'],
+      tests: [{ name: 'Normal bölme (20, 4)', stdin: '20\n4', expected: '5', hidden: false }, { name: 'Sıfır koruması (20, 0)', stdin: '20\n0', expected: 'Hata', hidden: true }]
+    },
+    name_err: {
+      id: 'rem-name', lang: 'python', level: 'Başlangıç', mode: 'smart', topic: 'Değişken Tanımlama',
+      title: 'Kişisel Alıştırma: Değişken Kapsamı ve Adlandırma',
+      desc: 'Tanımsız değişken (NameError) hatalarını gidermek için: girdi olarak alınan iki sayının toplamını `toplam` değişkeninde saklayıp yazdır.',
+      starter: 'x = int(input())\ny = int(input())\n# Önce toplam değişkenini tanımla, sonra yazdır\n',
+      solution: 'x = int(input())\ny = int(input())\ntoplam = x + y\nprint(toplam)\n',
+      hints: ['Bir değişkeni print() içinde kullanmadan önce mutlaka = ile tanımla.', 'Türkçe karakter ve büyük/küçük harf tutarlılığına dikkat et (toplam != Toplam).', 'toplam = x + y\nprint(toplam)'],
+      tests: [{ name: 'Test (6 ve 9)', stdin: '6\n9', expected: '15', hidden: false }, { name: 'Gizli test (100 ve 25)', stdin: '100\n25', expected: '125', hidden: true }]
+    },
+    type_err: {
+      id: 'rem-type', lang: 'python', level: 'Orta', mode: 'smart', topic: 'Tip Dönüşümü',
+      title: 'Kişisel Alıştırma: Güvenli Metin-Sayı Dönüşümü',
+      desc: 'Tip dönüşümü (TypeError/ValueError) alıştırması: girilen sayının 3 katını "Sonuc: X" biçiminde yazdır.',
+      starter: 's = int(input())\n# Sayıyı metinle birleştirirken str() veya f-string kullan\n',
+      solution: 's = int(input())\nprint(f"Sonuc: {s * 3}")\n',
+      hints: ['Python’da str + int doğrudan toplanamaz; str(...) veya f"..." kullan.', 'f"Sonuc: {s * 3}" veya print("Sonuc:", s * 3) ikisi de çalışır.', 'print(f"Sonuc: {s * 3}")'],
+      tests: [{ name: 'Test (7 -> Sonuc: 21)', stdin: '7', expected: 'Sonuc: 21', hidden: false }, { name: 'Gizli test (12 -> Sonuc: 36)', stdin: '12', expected: 'Sonuc: 36', hidden: true }]
+    },
+    loop_logic: {
+      id: 'rem-loop', lang: 'python', level: 'Orta', mode: 'smart', topic: 'Döngü Sınırları',
+      title: 'Kişisel Alıştırma: range() Üst Sınır ve Biriktirme',
+      desc: 'Döngü mantığını güçlendirmek için: 1’den N’ye (N dahil) tüm tek sayıların toplamını yazdır.',
+      starter: 'n = int(input())\nt = 0\n# 1..n arasındaki tek sayıları topla\n',
+      solution: 'n = int(input())\nt = 0\nfor i in range(1, n + 1, 2):\n    t += i\nprint(t)\n',
+      hints: ['range() üst sınırı dahil etmediği için n + 1 yaz.', 'Adımı 2 vererek (range(1, n + 1, 2)) veya i % 2 == 1 ile tekleri seç.', 'for i in range(1, n + 1, 2):\n    t += i\nprint(t)'],
+      tests: [{ name: 'N=5 (1+3+5=9)', stdin: '5', expected: '9', hidden: false }, { name: 'Gizli test N=9 (25)', stdin: '9', expected: '25', hidden: true }]
+    }
+  };
 
   // ==================== TEMA & AKILLI TAHTA ====================
   function getTheme() {
@@ -1330,6 +1393,7 @@ self.onmessage = function (e) {
       const r = await runPythonIsolated(code, $('csStdin').value);
       if (r.ok) showConsole(r.out, false, '', r);
       else {
+        recordErrorCategory(r.error, curTask?.topic || '');
         showConsole(r.error, true, r.kind, r);
         if (window.LCCodeAssist) window.LCCodeAssist.report($('csCode'), r.error);
       }
@@ -1379,7 +1443,7 @@ self.onmessage = function (e) {
       const writes = [...code.matchAll(/digitalWrite\(\s*(\w+)\s*,\s*(HIGH|LOW)\s*\)/g)].map(m => 'GPIO ' + m[1] + ' -> ' + m[2]);
       const msg = '[Eğitim Simülasyonu — Gerçek Donanım Derleyicisi Değil]\n' +
         (writes.length ? 'Pin İşlemleri: ' + writes.join(', ') + '\n' : '') +
-        (logs.length ? 'Seri Monitör:\n' + logs.join('\n') : 'Seri çıktı yok. Tam devre simülasyonu için Circuit Lab 3.0 sayfasını kullan.');
+        (logs.length ? 'Seri Monitör:\n' + logs.join('\n') : 'Seri çıktı yok. Tam devre simülasyonu için Circuit Lab 3.1 sayfasını kullan.');
       showConsole(msg, false);
       return { ok: true, out: msg };
     }
@@ -1797,6 +1861,22 @@ self.onmessage = function (e) {
       updateEngineInfo();
       renderFileTreeAndTabs();
       renderEditorState();
+    };
+  }
+  if ($('csPersonalBtn')) {
+    $('csPersonalBtn').onclick = () => {
+      const errs = Object.entries(st.errorLog || {}).sort((a, b) => b[1] - a[1]);
+      const topCat = errs[0]?.[0] || 'syntax';
+      const topCnt = errs[0]?.[1] || 0;
+      const task = REMEDIAL_TASKS[topCat] || REMEDIAL_TASKS.syntax;
+      loadTask(task);
+      const tb = $('csTaskBanner');
+      tb.hidden = false;
+      tb.innerHTML =
+        '<div class="cs-task-desc-row"><div><h3>🧠 ' + esc(task.title) + '</h3><p>' + esc(task.desc) + '</p>' +
+        '<div class="cs-task-badges"><span class="cs-badge accent">Kişiselleştirilmiş Öneri</span><span class="cs-badge">Tespit edilen hata odağı: ' + esc(topCat) + ' (' + topCnt + ' kez)</span><span class="cs-badge">' + esc(task.level) + '</span></div></div>' +
+        '<button type="button" class="primary sm" id="csRunPersonalTest">✓ Alıştırmayı Test Et</button></div>';
+      if ($('csRunPersonalTest')) $('csRunPersonalTest').onclick = runTaskTests;
     };
   }
   $('csRunBtn').onclick = runActiveCode;

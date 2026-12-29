@@ -315,7 +315,8 @@
   }
 
   function gradeQuestion(ref, ans) {
-    if (ref.type === 'open') return { pending: true, ok: false };
+    // Açık uçlu veya henüz izole sunucu derleyicisi desteklenmeyen diller -> öğretmen değerlendirmesine yönlendir!
+    if (ref.type === 'open' || ref.requiresTeacherReview) return { pending: true, ok: false };
     if (ref.type === 'test' || ref.type === 'tf' || ref.type === 'match') return { pending: false, ok: ans === ref.answer };
     const text = String(ans || '').trim();
     if (ref.type === 'web_design' && ref.webChecks) {
@@ -329,6 +330,21 @@
     if (ref.answerText) return { pending: false, ok: text.toLowerCase() === String(ref.answerText).trim().toLowerCase() };
     if (ref.answerRegex) return { pending: false, ok: new RegExp(ref.answerRegex, 'i').test(text) };
     return { pending: false, ok: false };
+  }
+
+  function auditKazanimAlignment() {
+    let valid = 0, mebLinked = 0, missingKaz = 0, missingUnit = 0;
+    const byCourse = new Map();
+    for (const q of QUESTION_BANK) {
+      const hasK = Boolean(q.kazanim && String(q.kazanim).trim().length >= 4);
+      const hasU = Boolean(q.unit && String(q.unit).trim().length >= 2);
+      if (hasK && hasU) valid++;
+      if (!hasK) missingKaz++;
+      if (!hasU) missingUnit++;
+      if (q.id.startsWith('m-') || q.id.startsWith('mtf-') || q.id.startsWith('mco-') || q.id.startsWith('mop-')) mebLinked++;
+      byCourse.set(q.course, (byCourse.get(q.course) || 0) + 1);
+    }
+    return { total: QUESTION_BANK.length, valid, mebLinked, missingKaz, missingUnit, coursesCovered: byCourse.size };
   }
 
   function render() {
@@ -759,11 +775,13 @@
       const qtype = $('cqType').value;
       const rawOpts = $('cqOpts').value.split('\n').map(x => x.trim()).filter(Boolean);
       const ansRaw = $('cqAnswer').value.trim();
+      const unsupportedServerCompiler = ['gen-forms', 'gen-java', 'gen-kotlin', 'gen-php', 'gen-arduino', 'gen-esp'].includes(meta.id);
       const newQ = {
         id: 'cq-' + Date.now(), type: qtype, courseId: meta.id, course: meta.title, grade: meta.grade,
         unit: $('exUnit').value !== 'ALL' ? $('exUnit').value : 'Öğretmen Soru Bankası',
         kazanim: $('cqKaz').value.trim() || 'Özel Kazanım', difficulty: $('cqDiff').value, points: 10,
-        prompt: promptTxt, rubric: $('cqRubric').value.trim() || 'Öğretmen rubriği'
+        prompt: promptTxt, rubric: $('cqRubric').value.trim() || 'Öğretmen rubriği',
+        requiresTeacherReview: qtype === 'code_write' && unsupportedServerCompiler
       };
       if (qtype === 'test' || qtype === 'tf' || qtype === 'match') {
         newQ.opts = rawOpts.length >= 2 ? rawOpts : (qtype === 'tf' ? ['Doğru', 'Yanlış'] : ['Seçenek A', 'Seçenek B', 'Seçenek C', 'Seçenek D']);
@@ -830,6 +848,7 @@
 
   // ==================== 4. KAZANIM RAPORLARI & PDF / WORD / EXCEL (ÇOK SAYFALI XML) ====================
   function renderReports(el) {
+    const kazAudit = auditKazanimAlignment();
     const kazMap = new Map();
     db.submissions.forEach(s => (s.details || []).forEach(d => {
       if (d.pending) return;
@@ -840,6 +859,13 @@
     }));
 
     el.innerHTML =
+      '<section class="panel" style="margin-bottom:14px">' +
+        '<h2>🎯 Soru Havuzu — Kazanım Eşleştirme Denetimi</h2>' +
+        '<div class="ex-pool-bar" style="margin-bottom:0">' +
+          '<span><strong>Toplam Soru:</strong> ' + kazAudit.total + ' · <strong>Geçerli Kazanım + Ünite Eşleşmesi:</strong> ' + kazAudit.valid + ' / ' + kazAudit.total + ' (%' + Math.round(kazAudit.valid / Math.max(1, kazAudit.total) * 100) + ')</span>' +
+          '<span><strong>MEB Kaynaklı:</strong> ' + kazAudit.mebLinked + ' · <strong>Eksik Kazanım:</strong> ' + kazAudit.missingKaz + ' · <strong>Kapsanan Ders:</strong> ' + kazAudit.coursesCovered + '</span>' +
+        '</div>' +
+      '</section>' +
       '<section class="panel">' +
         '<div class="ex-q-head"><h2>Kazanım Bazlı Sınıf ve Öğrenci Raporları</h2>' +
           '<div class="tools no-print">' +

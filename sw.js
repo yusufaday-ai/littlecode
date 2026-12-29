@@ -1,0 +1,78 @@
+/* LittleCode v3.3 — Sürümlü ve Güvenlik Bilinçli PWA Service Worker
+ * KRİTİK GÜVENLİK KURALI:
+ * - Supabase API, auth token, sınav cevap anahtarları, öğrenci teslimleri ve POST/PUT/PATCH/DELETE istekleri
+ *   KESİNLİKLE önbelleğe alınmaz (network-only).
+ * - Yalnızca aynı kökenli (same-origin) kamuya açık statik uygulama dosyaları sürümlü önbellekte tutulur.
+ */
+const CACHE_NAME = 'littlecode-static-v3.3';
+
+const STATIC_SHELL = [
+  './',
+  './index.html',
+  './style.css?v=3.3',
+  './favicon.svg',
+  './manifest.json',
+  './lessons.js?v=3.3',
+  './extra-lessons.js?v=3.3',
+  './new-lessons.js?v=3.3',
+  './labs.js?v=3.3',
+  './projeler-v3.js?v=3.3',
+  './projeler-grup3.js?v=3.3',
+  './projeler-grup4.js?v=3.3',
+  './interaktif-animasyonlar.js?v=3.3',
+  './v33-panels.js?v=3.3',
+  './auth-admin.js?v=3.3',
+  './code-assist.js?v=3.3',
+  './littlecode-live-adapter.js?v=3.3',
+  './app.js?v=3.3',
+  './pwa-register.js?v=3.3',
+  './code-studio.html',
+  './code-studio.css',
+  './code-studio.js',
+  './sinav-merkezi.html',
+  './sinav-style.css',
+  './sinav-engine.js',
+  './circuit-lab/index.html',
+  './circuit-lab/style.css',
+  './circuit-lab/app.js'
+];
+
+const NEVER_CACHE_RE = /supabase\.co|\/rest\/v1\/|\/auth\/v1\/|\/functions\/v1\/|answer_key|lc_exam|lc_submission|lc_assignment|rpc\//i;
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => Promise.allSettled(STATIC_SHELL.map(u => cache.add(u))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  // Harici kökenler, Supabase veya sınav/özel veri uçları ASLA önbelleğe alınmaz
+  if (url.origin !== self.location.origin || NEVER_CACHE_RE.test(req.url)) return;
+
+  // Statik varlıklar: ağ öncelikli (güncel sürüm anında gelsin), çevrimdışında önbellekten dön
+  event.respondWith(
+    fetch(req)
+      .then(resp => {
+        if (resp && resp.ok && resp.type === 'basic') {
+          const clone = resp.clone();
+          caches.open(CACHE_NAME).then(c => c.put(req, clone)).catch(() => {});
+        }
+        return resp;
+      })
+      .catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+  );
+});
