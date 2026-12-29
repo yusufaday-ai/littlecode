@@ -258,7 +258,155 @@
     );
   }
 
-  // Toolbar'a "📐 Şema", "📟 Multimetre" ve "📊 Analiz" düğmelerini ekle
+  // 5) Circuit Lab 4.3 — Doğrudan Bileşen Pinlerine Multimetre Probu Yerleştirme (Tuval Üzerinde Canlı Ölçüm)
+  let probeMode = false;
+  let probeA = null; // { id, p } Kırmızı (+)
+  let probeB = null; // { id, p } Siyah (−)
+  let probeKind = 'v'; // 'v' | 'ma' | 'ohm'
+  let probeNext = 'A';
+
+  function formatPinRef(ref) {
+    if (!ref) return 'Seçilmedi';
+    ensureUniqueRefs();
+    const p = (parts || []).find(x => x.id === ref.id);
+    if (!p) return 'Kaldırıldı';
+    return (p.ref || p.t) + '.' + ref.p;
+  }
+
+  function ensureProbeHud() {
+    const wrap = document.getElementById('canvasWrap');
+    if (!wrap) return null;
+    let hud = document.getElementById('v43ProbeHud');
+    if (!hud) {
+      hud = document.createElement('div');
+      hud.id = 'v43ProbeHud';
+      hud.hidden = true;
+      hud.style.cssText = 'position:absolute;left:12px;bottom:12px;z-index:20;background:rgba(10,25,36,.95);color:#e2f1f8;border:1.5px solid #2b5870;border-radius:12px;padding:10px 12px;min-width:255px;max-width:340px;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:grid;gap:6px';
+      wrap.appendChild(hud);
+    }
+    return hud;
+  }
+
+  function refreshLiveProbeBar() {
+    const hud = ensureProbeHud();
+    if (!hud) return;
+    if (!probeMode && !probeA && !probeB) { hud.hidden = true; return; }
+    hud.hidden = false;
+    const both = probeA && probeB && getPin(probeA) && getPin(probeB);
+    const res = both ? measureTwoProbes(probeA, probeB, probeKind) : null;
+    hud.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+        '<strong>🎯 Pin Multimetre Probu (4.3)</strong>' +
+        '<div style="display:flex;gap:4px">' +
+          '<button type="button" class="btn" data-pk="v" style="padding:2px 7px;font-size:11px;' + (probeKind === 'v' ? 'background:#059669;color:#fff' : '') + '">V</button>' +
+          '<button type="button" class="btn" data-pk="ma" style="padding:2px 7px;font-size:11px;' + (probeKind === 'ma' ? 'background:#059669;color:#fff' : '') + '">mA</button>' +
+          '<button type="button" class="btn" data-pk="ohm" style="padding:2px 7px;font-size:11px;' + (probeKind === 'ohm' ? 'background:#059669;color:#fff' : '') + '">Ω</button>' +
+          '<button type="button" class="btn" id="v43ProbeClear" style="padding:2px 7px;font-size:11px" title="Probları kaldır">✕</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:11.5px">' +
+        '<span>🔴 (+): <b>' + esc(formatPinRef(probeA)) + '</b></span>' +
+        '<span>⚫ (−): <b>' + esc(formatPinRef(probeB)) + '</b></span>' +
+      '</div>' +
+      '<div id="v43ProbeVal" style="padding:7px 10px;border-radius:8px;background:#06121b;color:' + (res?.blocked ? '#fbbf24' : '#34d399') + ';font-family:monospace;font-size:17px;font-weight:800;text-align:center;border:1px solid #1e3a4c">' +
+        esc(res ? res.text : (probeNext === 'A' ? 'Kırmızı (+) prob için bir pine tıkla' : 'Siyah (−) prob için ikinci pine tıkla')) +
+      '</div>' +
+      '<div style="font-size:11px;color:#94b3c2">' + esc(res ? res.detail : 'Devredeki herhangi iki bileşen pinine doğrudan tıklayarak canlı ölçüm yap.') + '</div>';
+
+    hud.querySelectorAll('[data-pk]').forEach(b => {
+      b.onclick = () => { probeKind = b.dataset.pk; refreshLiveProbeBar(); };
+    });
+    const clr = hud.querySelector('#v43ProbeClear');
+    if (clr) clr.onclick = () => {
+      probeA = null; probeB = null; probeNext = 'A'; probeMode = false;
+      const tb = document.getElementById('probeToolBtn');
+      if (tb) tb.classList.remove('active');
+      refreshLiveProbeBar();
+      if (typeof draw === 'function') draw();
+    };
+  }
+
+  function toggleProbeMode(force) {
+    probeMode = typeof force === 'boolean' ? force : !probeMode;
+    const tb = document.getElementById('probeToolBtn');
+    if (tb) tb.classList.toggle('active', probeMode);
+    if (probeMode) {
+      if (typeof toast === 'function') toast('Pin Probu Modu Açık: Kırmızı (+) ve Siyah (−) prob için devrede iki pine tıklayın.');
+      const hint = document.getElementById('canvasHint');
+      if (hint) hint.textContent = '🎯 Pin Probu Modu: Önce Kırmızı (+), sonra Siyah (−) probu yerleştirmek için bileşen pinlerine tıklayın.';
+    }
+    refreshLiveProbeBar();
+    if (typeof draw === 'function') draw();
+  }
+
+  function handlePinProbeClick(pinRef) {
+    if (!probeMode || !pinRef) return false;
+    if (probeNext === 'A') {
+      probeA = { id: pinRef.id, p: String(pinRef.p) };
+      probeNext = 'B';
+      if (typeof toast === 'function') toast('🔴 Kırmızı (+) prob yerleştirildi: ' + formatPinRef(probeA) + '. Şimdi Siyah (−) prob pinini seçin.');
+    } else {
+      probeB = { id: pinRef.id, p: String(pinRef.p) };
+      probeNext = 'A';
+      if (typeof toast === 'function') toast('⚫ Siyah (−) prob yerleştirildi: ' + formatPinRef(probeB) + '. Canlı ölçüm güncellendi.');
+    }
+    refreshLiveProbeBar();
+    if (typeof draw === 'function') draw();
+    return true;
+  }
+
+  function drawProbes(g) {
+    const drawNeedle = (ref, col, sym, dx, dy) => {
+      if (!ref || typeof getPin !== 'function') return;
+      const pt = getPin(ref);
+      if (!pt) return;
+      g.save();
+      g.beginPath();
+      g.moveTo(pt.x, pt.y);
+      g.lineTo(pt.x + dx, pt.y + dy);
+      g.strokeStyle = col;
+      g.lineWidth = 3.5;
+      g.lineCap = 'round';
+      g.stroke();
+      g.beginPath();
+      g.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+      g.fillStyle = col;
+      g.fill();
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 1.6;
+      g.stroke();
+      g.beginPath();
+      g.arc(pt.x + dx, pt.y + dy, 9, 0, Math.PI * 2);
+      g.fillStyle = col;
+      g.fill();
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 1.5;
+      g.stroke();
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 11px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(sym, pt.x + dx, pt.y + dy + 0.5);
+      g.restore();
+    };
+    drawNeedle(probeA, '#ef4444', '+', -22, -26);
+    drawNeedle(probeB, '#1e293b', '−', 22, -26);
+  }
+
+  function setProbes(refA, refB, mode = 'v') {
+    probeMode = true;
+    probeA = refA ? { id: refA.id, p: String(refA.p) } : null;
+    probeB = refB ? { id: refB.id, p: String(refB.p) } : null;
+    probeKind = mode || 'v';
+    probeNext = 'A';
+    const tb = document.getElementById('probeToolBtn');
+    if (tb) tb.classList.toggle('active', true);
+    refreshLiveProbeBar();
+    if (typeof draw === 'function') draw();
+    return probeA && probeB ? measureTwoProbes(probeA, probeB, probeKind) : null;
+  }
+
+  // Toolbar'a "🎯 Pin Probu", "📐 Şema", "📟 Multimetre" ve "📊 Analiz" düğmelerini ekle
   const tbEnd = document.querySelector('.toolbar-end');
   if (tbEnd && !document.getElementById('schematicBtn')) {
     const mk = (id, label, title, fn) => {
@@ -266,10 +414,16 @@
       b.className = 'btn'; b.id = id; b.textContent = label; b.title = title; b.onclick = fn;
       return b;
     };
-    tbEnd.insertBefore(mk('analysisBtn', '📊 Analiz', 'DC güç ve devre analizi (CircuitLab 4.2)', openCircuitAnalysisDialog), tbEnd.firstChild);
-    tbEnd.insertBefore(mk('multimeterBtn', '📟 Multimetre', 'Sanal dijital multimetre (CircuitLab 4.2)', openMultimeterDialog), tbEnd.firstChild);
-    tbEnd.insertBefore(mk('schematicBtn', '📐 Şema', 'Devre şeması ve netlist görünümü (CircuitLab 4.2)', openSchematicDialog), tbEnd.firstChild);
+    tbEnd.insertBefore(mk('analysisBtn', '📊 Analiz', 'DC güç ve devre analizi (CircuitLab 4.3)', openCircuitAnalysisDialog), tbEnd.firstChild);
+    tbEnd.insertBefore(mk('multimeterBtn', '📟 Multimetre', 'Sanal dijital multimetre (CircuitLab 4.3)', openMultimeterDialog), tbEnd.firstChild);
+    tbEnd.insertBefore(mk('probeToolBtn', '🎯 Pin Probu', 'Doğrudan bileşen pinlerine multimetre probu yerleştir (CircuitLab 4.3)', () => toggleProbeMode()), tbEnd.firstChild);
+    tbEnd.insertBefore(mk('schematicBtn', '📐 Şema', 'Devre şeması ve netlist görünümü (CircuitLab 4.3)', openSchematicDialog), tbEnd.firstChild);
   }
 
-  window.LCCircuitLab4 = { openSchematicDialog, buildSchematicSvg, openMultimeterDialog, openCircuitAnalysisDialog, measureTwoProbes, ensureUniqueRefs };
+  window.LCCircuitLab4 = {
+    openSchematicDialog, buildSchematicSvg, openMultimeterDialog, openCircuitAnalysisDialog,
+    measureTwoProbes, ensureUniqueRefs, toggleProbeMode, handlePinProbeClick, drawProbes,
+    refreshLiveProbeBar, setProbes, getParts: () => (typeof parts !== 'undefined' ? parts : []),
+    getProbeState: () => ({ probeMode, probeA, probeB, probeKind })
+  };
 })();
