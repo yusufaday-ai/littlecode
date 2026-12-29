@@ -1,4 +1,4 @@
-/* LittleCode Circuit Lab 4.0 — Büyük Breadboard (30 sütun), Canlı Devre Şeması Görünümü (SVG + İndir),
+/* LittleCode Circuit Lab 4.1 — Büyük Breadboard (30 sütun), Canlı Devre Şeması Görünümü (SVG + İndir),
  * Sanal Multimetre Hızlı Ölçüm & Gerçek Hayat Çok Bileşenli Arduino/ESP32 Deneyleri
  */
 (function () {
@@ -94,14 +94,14 @@
       const val = p.t === 'resistor' ? (p.props?.ohms || 220) + ' Ω' : p.t === 'led' ? 'LED (' + (p.props?.color || '') + ')' : d.cat;
       return '<g>' +
         '<rect x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '" rx="8" fill="#132232" stroke="#38bdf8" stroke-width="1.6"/>' +
-        '<text x="' + (r.x + 10) + '" y="' + (r.y + 24) + '" fill="#f8fafc" font-size="12" font-weight="700">' + esc(d.name) + '</text>' +
+        '<text x="' + (r.x + 10) + '" y="' + (r.y + 24) + '" fill="#f8fafc" font-size="12" font-weight="700">' + esc((p.ref ? p.ref + ' — ' : '') + d.name) + '</text>' +
         '<text x="' + (r.x + 10) + '" y="' + (r.y + 42) + '" fill="#94a3b8" font-size="10">' + esc(val) + '</text>' +
-        '<text x="' + (r.x + 10) + '" y="' + (r.y + 56) + '" fill="#34d399" font-size="9.5">ID: ' + esc(p.id) + '</text>' +
+        '<text x="' + (r.x + 10) + '" y="' + (r.y + 56) + '" fill="#34d399" font-size="9.5">Kod: ' + esc(p.ref || p.id) + '</text>' +
       '</g>';
     }).join('');
 
-    return '<svg id="v4SchemSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;background:#0b1520;border-radius:12px;border:1px solid #263f4b" role="img" aria-label="Circuit Lab 4.0 Devre Şeması">' +
-      '<text x="18" y="24" fill="#cbd5e1" font-size="12" font-weight="700">LittleCode CircuitLab 4.0 — Şematik Bağlantı Özeti (' + ps.length + ' bileşen · ' + ws.length + ' kablo)</text>' +
+    return '<svg id="v4SchemSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;background:#0b1520;border-radius:12px;border:1px solid #263f4b" role="img" aria-label="Circuit Lab 4.1 Devre Şeması">' +
+      '<text x="18" y="24" fill="#cbd5e1" font-size="12" font-weight="700">LittleCode CircuitLab 4.1 — Şematik Bağlantı Özeti (' + ps.length + ' bileşen · ' + ws.length + ' kablo)</text>' +
       wireLines + boxes +
     '</svg>';
   }
@@ -113,7 +113,7 @@
       const pa = parts.find(x => x.id === w.a.id), pb = parts.find(x => x.id === w.b.id);
       return '<li><code>' + esc((defs[pa?.t]?.name || w.a.id) + '.' + w.a.p) + '</code> ↔ <code>' + esc((defs[pb?.t]?.name || w.b.id) + '.' + w.b.p) + '</code></li>';
     }).join('');
-    openModal('Devre Şeması Görünümü (CircuitLab 4.0)',
+    openModal('Devre Şeması Görünümü (CircuitLab 4.1)',
       svg +
       '<div style="display:flex;gap:8px;margin:10px 0;flex-wrap:wrap">' +
         '<button type="button" class="btn" id="v4DlSchem">↓ Şemayı SVG İndir</button>' +
@@ -130,43 +130,86 @@
     };
   }
 
-  // 4) Circuit Lab 4.1 — Sanal Dijital Multimetre (V / mA / Süreklilik) & Gelişmiş Devre Analizi
+  // 4) Circuit Lab 4.1 — 3 Kademeli Sanal Dijital Multimetre (DC V / DC mA / Ω Direnç & Süreklilik) & Gelişmiş Devre Analizi
+  function measureTwoProbes(refA, refB, mode) {
+    if (mode === 'ohm') {
+      if (typeof connected === 'function' && connected(refA, refB)) return { text: '0.0 Ω · 🔊 SÜREKLİLİK', detail: 'İki prob elektriksel olarak aynı düğümdedir (kısa devre / doğrudan bağlı).' };
+      const pA = parts.find(x => x.id === refA.id), pB = parts.find(x => x.id === refB.id);
+      if (pA && pB && pA.id === pB.id && pA.t === 'resistor') {
+        const ohms = Number(pA.props?.ohms) || 220;
+        const lbl = ohms >= 1000 ? (ohms / 1000).toFixed(2) + ' kΩ' : ohms + ' Ω';
+        return { text: lbl, detail: (pA.ref || 'R') + ' direnci doğrudan ölçüldü (nominal ±%' + (pA.props?.tolerance || 5) + ').' };
+      }
+      // İki düğüm arasında tek seri direnç köprüsü kontrolü
+      const bridge = parts.find(r => r.t === 'resistor' && (
+        (connected(refA, ep(r.id, '1')) && connected(refB, ep(r.id, '2'))) ||
+        (connected(refA, ep(r.id, '2')) && connected(refB, ep(r.id, '1')))
+      ));
+      if (bridge) {
+        const ohms = Number(bridge.props?.ohms) || 220;
+        const lbl = ohms >= 1000 ? (ohms / 1000).toFixed(2) + ' kΩ' : ohms + ' Ω';
+        return { text: lbl, detail: (bridge.ref || 'R') + ' üzerinden eşdeğer direnç ölçüldü.' };
+      }
+      return { text: 'OL (Açık Devre)', detail: 'Seçili iki nokta arasında doğrudan direnç veya süreklilik yolu yok.' };
+    }
+    if (mode === 'ma') {
+      const pA = parts.find(x => x.id === refA.id);
+      if (!pA) return { text: '0.00 mA', detail: 'Bileşen bulunamadı.' };
+      const curA = pA.t === 'led' && typeof ledCurrent === 'function' ? Math.abs(ledCurrent(pA)) : typeof current === 'function' ? Math.abs(current(pA)) : 0;
+      return { text: (curA * 1000).toFixed(2) + ' mA DC', detail: (pA.ref || defs[pA.t]?.name) + ' üzerinden geçen tahmini DC akım.' };
+    }
+    const va = typeof volts === 'function' ? volts(refA) : 0;
+    const vb = typeof volts === 'function' ? volts(refB) : 0;
+    const cont = typeof connected === 'function' ? connected(refA, refB) : false;
+    return { text: (va - vb).toFixed(2) + ' V DC', detail: 'Prob (+): ' + va.toFixed(2) + ' V · Prob (−): ' + vb.toFixed(2) + ' V · Süreklilik: ' + (cont ? 'EVET (0 Ω)' : 'AÇIK') };
+  }
+
   function openMultimeterDialog() {
     if (typeof openModal !== 'function') return;
     const allPins = [];
     (parts || []).forEach(p => {
       const d = defs[p.t];
       if (!d) return;
-      d.pins.slice(0, 16).forEach(q => allPins.push({ ref: ep(p.id, q.id), label: d.name + ' · ' + (q.label || q.id) }));
+      const tag = (p.ref ? p.ref + ' (' + d.name + ')' : d.name);
+      d.pins.slice(0, 16).forEach(q => allPins.push({ ref: ep(p.id, q.id), label: tag + ' · ' + (q.label || q.id) }));
     });
     const opts = allPins.map((x, idx) => '<option value="' + idx + '">' + esc(x.label) + '</option>').join('');
+    let mmMode = 'v';
     openModal('Sanal Dijital Multimetre (CircuitLab 4.1)',
       '<div style="display:grid;gap:10px">' +
+        '<div class="measure-tabs">' +
+          '<button type="button" class="btn active" data-mm-mode="v">⚡ Voltaj (DC V)</button>' +
+          '<button type="button" class="btn" data-mm-mode="ma">🌊 Akım (DC mA)</button>' +
+          '<button type="button" class="btn" data-mm-mode="ohm">Ω Direnç &amp; Süreklilik</button>' +
+        '</div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
           '<label>🔴 Kırmızı Prob (+) <select id="mmPos" style="width:100%;padding:6px">' + opts + '</select></label>' +
           '<label>⚫ Siyah Prob (COM −) <select id="mmNeg" style="width:100%;padding:6px">' + opts + '</select></label>' +
         '</div>' +
         '<div id="mmScreen" style="padding:16px;border-radius:12px;background:#0a1924;color:#34d399;font-family:monospace;font-size:24px;font-weight:800;text-align:center;border:2px solid #1e3a4c">0.00 V DC</div>' +
-        '<div id="mmDetail" class="subtle">İki prob noktası seçin; DC gerilim farkı ve elektriksel süreklilik (aynı düğüm) anlık hesaplanır.</div>' +
+        '<div id="mmDetail" class="subtle">İki prob noktası ve ölçüm kademesi seçin.</div>' +
       '</div>'
     );
     const updateMM = () => {
       const a = allPins[Number(document.getElementById('mmPos')?.value) || 0];
       const b = allPins[Number(document.getElementById('mmNeg')?.value) || 0];
       if (!a || !b) return;
-      const va = typeof volts === 'function' ? volts(a.ref) : 0;
-      const vb = typeof volts === 'function' ? volts(b.ref) : 0;
-      const diff = va - vb;
-      const cont = typeof connected === 'function' ? connected(a.ref, b.ref) : false;
-      const scr = document.getElementById('mmScreen');
-      const det = document.getElementById('mmDetail');
-      if (scr) scr.textContent = diff.toFixed(2) + ' V DC' + (cont ? '  ·  🔊 KISA DEVRE / SÜREKLİLİK' : '');
-      if (det) det.textContent = 'Prob (+): ' + va.toFixed(2) + ' V · Prob (−): ' + vb.toFixed(2) + ' V · Süreklilik: ' + (cont ? 'EVET (0 Ω)' : 'AÇIK');
+      const res = measureTwoProbes(a.ref, b.ref, mmMode);
+      const scr = document.getElementById('mmScreen'), det = document.getElementById('mmDetail');
+      if (scr) scr.textContent = res.text;
+      if (det) det.textContent = res.detail;
     };
     const pSel = document.getElementById('mmPos'), nSel = document.getElementById('mmNeg');
     if (nSel && allPins.length > 1) nSel.value = '1';
     if (pSel) pSel.onchange = updateMM;
     if (nSel) nSel.onchange = updateMM;
+    document.querySelectorAll('[data-mm-mode]').forEach(btn => {
+      btn.onclick = () => {
+        mmMode = btn.dataset.mmMode;
+        document.querySelectorAll('[data-mm-mode]').forEach(x => x.classList.toggle('active', x === btn));
+        updateMM();
+      };
+    });
     updateMM();
   }
 
@@ -203,8 +246,8 @@
     };
     tbEnd.insertBefore(mk('analysisBtn', '📊 Analiz', 'DC güç ve devre analizi (CircuitLab 4.1)', openCircuitAnalysisDialog), tbEnd.firstChild);
     tbEnd.insertBefore(mk('multimeterBtn', '📟 Multimetre', 'Sanal dijital multimetre (CircuitLab 4.1)', openMultimeterDialog), tbEnd.firstChild);
-    tbEnd.insertBefore(mk('schematicBtn', '📐 Şema', 'Devre şeması ve netlist görünümü (CircuitLab 4.0)', openSchematicDialog), tbEnd.firstChild);
+    tbEnd.insertBefore(mk('schematicBtn', '📐 Şema', 'Devre şeması ve netlist görünümü (CircuitLab 4.1)', openSchematicDialog), tbEnd.firstChild);
   }
 
-  window.LCCircuitLab4 = { openSchematicDialog, buildSchematicSvg, openMultimeterDialog, openCircuitAnalysisDialog };
+  window.LCCircuitLab4 = { openSchematicDialog, buildSchematicSvg, openMultimeterDialog, openCircuitAnalysisDialog, measureTwoProbes };
 })();
