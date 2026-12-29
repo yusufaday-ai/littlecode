@@ -230,6 +230,118 @@
     applyFontSize();
   };
 
+  // ==================== CODE STUDIO 3.3: DİLE ÖZEL HAZIR ÖRNEKLER & MİNİ KONU ÖZETLERİ ====================
+  const LANG_EXAMPLES = {
+    python: [
+      { id: 'py-ex-1', title: 'Not Ortalaması & Harf Notu', file: 'main.py', code: '# Python Koşul & Ortalama Örneği\nnotlar = [84, 92, 76, 88]\nort = sum(notlar) / len(notlar)\nif ort >= 85:\n    derece = "Pekiyi"\nelif ort >= 70:\n    derece = "İyi"\nelse:\n    derece = "Geliştirilmeli"\nprint(f"Ortalama: {ort:.1f} → {derece}")\n' },
+      { id: 'py-ex-2', title: 'Çarpım Tablosu (İç İçe Döngü)', file: 'main.py', code: '# 1-5 arası çarpım tablosu\nfor i in range(1, 6):\n    satir = [f"{i}x{j}={i*j}" for j in range(1, 6)]\n    print(" | ".join(satir))\n' },
+      { id: 'py-ex-3', title: 'Sözlük ile Envanter Hesabı', file: 'main.py', code: '# Sözlük (dict) ve Fonksiyon Örneği\ndepo = {"Arduino": 12, "LED": 45, "Direnç": 120}\ndef toplam_parca(d):\n    return sum(d.values())\nfor ad, adet in depo.items():\n    print(f"- {ad}: {adet} adet")\nprint("Toplam bileşen:", toplam_parca(depo))\n' }
+    ],
+    html: [
+      { id: 'ht-ex-1', title: 'Duyarlı 3 Kartlı Okul Duyuru Panosu', file: 'index.html', code: '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><style>body{font-family:system-ui;padding:16px;background:#f8fafc}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.card{background:#fff;padding:14px;border-radius:12px;border:1px solid #cbd5e1;box-shadow:0 2px 6px rgba(0,0,0,.05)}h3{margin:0 0 6px;color:#4f46e5}</style></head><body><h2>📢 Bilişim Panosu</h2><div class="grid"><article class="card"><h3>🤖 Robotik</h3><p>Salı 15:00 Atölye-2</p></article><article class="card"><h3>🐍 Python</h3><p>Çarşamba Algoritma Kulübü</p></article><article class="card"><h3>🌐 Web</h3><p>Cuma Proje Sunumu</p></article></div></body></html>' },
+      { id: 'ht-ex-2', title: 'Erişilebilir Öğrenci Kayıt Formu', file: 'index.html', code: '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><style>body{font-family:system-ui;padding:16px}form{max-width:340px;display:grid;gap:10px;padding:16px;border:1px solid #cbd5e1;border-radius:12px}label{font-weight:700;font-size:13px}input,select,button{padding:8px;border-radius:8px;border:1px solid #94a3b8}button{background:#4f46e5;color:#fff;border:0;font-weight:700;cursor:pointer}</style></head><body><form onsubmit="event.preventDefault();document.getElementById(\'sonuc\').textContent=\'✓ Kayıt alındı: \'+ad.value"><h3>Kulüp Başvuru Formu</h3><label for="ad">Ad Soyad</label><input id="ad" required placeholder="Ada Yılmaz"><label for="alan">Kulüp</label><select id="alan"><option>Yazılım</option><option>Robotik</option></select><button type="submit">Başvur</button><output id="sonuc"></output></form></body></html>' },
+      { id: 'ht-ex-3', title: 'Canlı Sayaç (HTML + JS)', file: 'index.html', code: '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><style>body{font-family:system-ui;display:grid;place-items:center;min-height:180px}.box{text-align:center;padding:20px;border-radius:14px;background:#eef2ff}b{font-size:32px;display:block;margin:8px 0}button{padding:8px 14px;border-radius:8px;border:0;background:#4f46e5;color:#fff;font-weight:700;margin:0 4px;cursor:pointer}</style></head><body><div class="box"><h3>Etkileşimli Sayaç</h3><b id="n">0</b><button onclick="deg(-1)">−1</button><button onclick="deg(1)">+1</button></div><script>let s=0;function deg(d){s+=d;document.getElementById("n").textContent=s;}</script></body></html>' }
+    ],
+    js: [
+      { id: 'js-ex-1', title: 'Dizi Filtreleme (filter & map)', file: 'app.js', code: 'const puanlar = [45, 72, 91, 58, 84, 39];\nconst gecenler = puanlar.filter(p => p >= 50);\nconst ort = gecenler.reduce((a, b) => a + b, 0) / gecenler.length;\nconsole.log("Geçenler:", gecenler.join(", "));\nconsole.log("Geçenlerin ortalaması:", ort.toFixed(1));\n' },
+      { id: 'js-ex-2', title: 'Nesne Listesi Sıralama', file: 'app.js', code: 'const takim = [\n  { ad: "Ada", xp: 420 },\n  { ad: "Kerem", xp: 510 },\n  { ad: "Elif", xp: 390 }\n];\ntakim.sort((a, b) => b.xp - a.xp);\ntakim.forEach((o, i) => console.log(`${i + 1}. ${o.ad} (${o.xp} XP)`));\n' },
+      { id: 'js-ex-3', title: 'Asal Sayı Bulucu Fonksiyon', file: 'app.js', code: 'function asalMi(n) {\n  if (n < 2) return false;\n  for (let i = 2; i * i <= n; i++) if (n % i === 0) return false;\n  return true;\n}\nconst asallar = [];\nfor (let k = 2; k <= 30; k++) if (asalMi(k)) asallar.push(k);\nconsole.log("2-30 arası asallar:", asallar.join(", "));\n' }
+    ],
+    sql: [
+      { id: 'sql-ex-1', title: 'Başarılı Öğrencileri Sırala (WHERE + ORDER BY)', file: 'sorgu.sql', code: '-- Notu 80 ve üzeri öğrencileri yüksekten düşüğe listele\nSELECT ad, sinif, notu\nFROM ogrenciler\nWHERE notu >= 80\nORDER BY notu DESC;\n' },
+      { id: 'sql-ex-2', title: 'Sınıf Bazlı Ortalama (GROUP BY)', file: 'sorgu.sql', code: '-- Her sınıfın öğrenci sayısı ve not ortalaması\nSELECT sinif, COUNT(*) AS kisi, AVG(notu) AS ortalama\nFROM ogrenciler\nGROUP BY sinif;\n' },
+      { id: 'sql-ex-3', title: 'Yeni Kayıt Ekle ve Listele (INSERT + SELECT)', file: 'sorgu.sql', code: 'INSERT INTO ogrenciler (id, ad, sinif, notu, kulup) VALUES (7, \'Ege\', \'9A\', 95, \'Robotik\');\nSELECT ad, sinif, notu, kulup FROM ogrenciler WHERE sinif = \'9A\' ORDER BY notu DESC;\n' }
+    ],
+    board: [
+      { id: 'ino-ex-1', title: 'D13 LED Yak-Söndür (Blink)', file: 'sketch.ino', code: '// Arduino UNO Dahili LED Blink\nvoid setup() {\n  pinMode(13, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  digitalWrite(13, HIGH);\n  Serial.println("LED ACIK");\n  delay(500);\n  digitalWrite(13, LOW);\n  Serial.println("LED KAPALI");\n  delay(500);\n}\n' },
+      { id: 'ino-ex-2', title: 'Sıcaklık Eşik Uyarısı (Serial)', file: 'sketch.ino', code: 'const int LED_PIN = 8;\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  int sensor = analogRead(A0);\n  if (sensor > 600) {\n    digitalWrite(LED_PIN, HIGH);\n    Serial.println("UYARI: Yuksek deger!");\n  } else {\n    digitalWrite(LED_PIN, LOW);\n    Serial.println("Normal");\n  }\n  delay(400);\n}\n' },
+      { id: 'ino-ex-3', title: 'PWM Parlaklık Artırma (analogWrite)', file: 'sketch.ino', code: 'void setup() {\n  pinMode(9, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  for (int p = 0; p <= 255; p += 51) {\n    analogWrite(9, p);\n    Serial.println(p);\n    delay(200);\n  }\n}\n' }
+    ],
+    forms: [
+      { id: 'cs-ex-1', title: 'C# Sınıf & Metot (Öğrenci Notu)', file: 'Program.cs', code: 'using System;\nclass Program {\n  static void Main() {\n    int notu = 85;\n    string durum = notu >= 50 ? "Geçti" : "Kaldı";\n    Console.WriteLine("Not: " + notu + " -> " + durum);\n  }\n}\n' },
+      { id: 'cs-ex-2', title: 'C# For Döngüsü ile Toplam', file: 'Program.cs', code: 'using System;\nclass Program {\n  static void Main() {\n    int toplam = 0;\n    for (int i = 1; i <= 10; i++) toplam += i;\n    Console.WriteLine("1-10 Toplamı: " + toplam);\n  }\n}\n' }
+    ],
+    java: [
+      { id: 'jv-ex-1', title: 'Java Metot & Koşul Örneği', file: 'Main.java', code: 'public class Main {\n  public static void main(String[] args) {\n    int puan = 90;\n    System.out.println("Durum: " + (puan >= 50 ? "Başarılı" : "Tekrar"));\n  }\n}\n' },
+      { id: 'jv-ex-2', title: 'Java Dizi Ortalaması', file: 'Main.java', code: 'public class Main {\n  public static void main(String[] args) {\n    int[] notlar = {80, 90, 85};\n    int t = 0;\n    for (int n : notlar) t += n;\n    System.out.println("Ortalama: " + (t / notlar.length));\n  }\n}\n' }
+    ],
+    kotlin: [
+      { id: 'kt-ex-1', title: 'Kotlin when Koşul İfadesi', file: 'Main.kt', code: 'fun main() {\n  val puan = 88\n  val notHarfi = when {\n    puan >= 85 -> "AA"\n    puan >= 70 -> "BB"\n    else -> "CC"\n  }\n  println("Harf Notu: $notHarfi")\n}\n' },
+      { id: 'kt-ex-2', title: 'Kotlin Liste Filtreleme', file: 'Main.kt', code: 'fun main() {\n  val sayilar = listOf(12, 5, 24, 9, 30)\n  val buyuk = sayilar.filter { it >= 10 }\n  println("10+ Sayılar: $buyuk")\n}\n' }
+    ],
+    php: [
+      { id: 'php-ex-1', title: 'PHP Dizi & Foreach Döngüsü', file: 'index.php', code: '<?php\n$dersler = ["Python", "SQL", "HTML"];\nforeach ($dersler as $d) {\n  echo "Ders: $d\\n";\n}\n?>\n' },
+      { id: 'php-ex-2', title: 'PHP KDV Hesaplama Fonksiyonu', file: 'index.php', code: '<?php\nfunction kdvliFiyat($fiyat) {\n  return $fiyat * 1.20;\n}\necho "Toplam: " . kdvliFiyat(250) . " TL";\n?>\n' }
+    ]
+  };
+
+  const MINI_TOPICS = {
+    python: { title: '🐍 Python Mini Konu Özeti', bullets: ['<b>Değişken & Girdi:</b> <code>ad = input()</code>, tam sayı için <code>int(input())</code>.', '<b>Koşul & Döngü:</b> Blok sonuna <code>:</code> koy ve 4 boşluk girintile (<code>if x >= 50:</code>, <code>for i in range(1, n+1):</code>).', '<b>Sık Hata:</b> <code>range(1, 5)</code> 5’i dahil etmez; metin + sayı birleştirmede <code>f"{x}"</code> kullan.'] },
+    html: { title: '🌐 HTML / CSS / JS Mini Konu Özeti', bullets: ['<b>Semantik İskelet:</b> <code>&lt;header&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;article&gt;</code>, <code>&lt;footer&gt;</code>.', '<b>Duyarlı Düzen:</b> <code>display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));</code>.', '<b>Erişilebilirlik:</b> Her <code>&lt;img&gt;</code> için <code>alt</code>, her form girdisi için <code>&lt;label for="..."&gt;</code> yaz.'] },
+    js: { title: '⚡ JavaScript Mini Konu Özeti', bullets: ['<b>Tanımlama:</b> Değişmeyenler için <code>const</code>, değişenler için <code>let</code> kullan.', '<b>Dizi Metotları:</b> <code>.filter()</code> seçer, <code>.map()</code> dönüştürür, <code>.reduce()</code> toplar.', '<b>Sık Hata:</b> Eşitlikte tip güvenli <code>===</code> kullan; konsol çıktısı için <code>console.log(...)</code>.'] },
+    sql: { title: '🗄 SQL Mini Konu Özeti', bullets: ['<b>Sorgu Sırası:</b> <code>SELECT sütunlar FROM tablo WHERE koşul GROUP BY grup ORDER BY sıralama;</code>.', '<b>Toplulaştırma:</b> <code>COUNT(*)</code>, <code>AVG(notu)</code>, <code>MAX(notu)</code>, <code>SUM(...)</code>.', '<b>Hazır Tablo:</b> <code>ogrenciler (id, ad, sinif, notu, kulup)</code> sorgulamaya hazırdır.'] },
+    board: { title: '🔌 Arduino / ESP32 Mini Konu Özeti', bullets: ['<b>Yaşam Döngüsü:</b> <code>setup()</code> bir kez çalışır (<code>pinMode</code>, <code>Serial.begin</code>); <code>loop()</code> sürekli tekrar eder.', '<b>Pin İşlemleri:</b> Dijital <code>digitalWrite(pin, HIGH)</code>, PWM <code>analogWrite(9, 128)</code>, analog <code>analogRead(A0)</code>.', '<b>Donanım Notu:</b> LED’e seri 220–330 Ω direnç bağla; gerçek devre için Circuit Lab 4.3’ü aç.'] },
+    forms: { title: '⚙ C# Mini Konu Özeti', bullets: ['<b>Yapı:</b> <code>using System;</code> ve <code>static void Main()</code> giriş noktası; her ifade <code>;</code> ile biter.', '<b>Tipler:</b> <code>int</code>, <code>double</code>, <code>string</code>, <code>bool</code>.', '<b>Not:</b> Statik tarayıcı ortamında eğitim simülatörü kullanılır.'] },
+    java: { title: '☕ Java Mini Konu Özeti', bullets: ['<b>Sınıf Yapısı:</b> <code>public class Main { public static void main(String[] args) { ... } }</code>.', '<b>Çıktı:</b> <code>System.out.println("Metin");</code> satır sonlu yazdırır.', '<b>Not:</b> Statik tarayıcı ortamında eğitim simülatörü kullanılır.'] },
+    kotlin: { title: '🟣 Kotlin Mini Konu Özeti', bullets: ['<b>Değişkenler:</b> <code>val</code> sabit (önerilen), <code>var</code> değiştirilebilir.', '<b>Koşul & Yazdırma:</b> <code>when { ... }</code> ve şablon <code>println("Sonuç: $x")</code>.', '<b>Not:</b> Statik tarayıcı ortamında eğitim simülatörü kullanılır.'] },
+    php: { title: '🐘 PHP Mini Konu Özeti', bullets: ['<b>Etiket & Değişken:</b> Kod <code>&lt;?php ... ?&gt;</code> içinde yazılır, değişkenler <code>$ad</code> ile başlar.', '<b>Birleştirme:</b> Metin birleştirmek için nokta (<code>.</code>) operatörü kullanılır.', '<b>Not:</b> Statik tarayıcı ortamında eğitim simülatörü kullanılır.'] }
+  };
+
+  function getAdaptiveLevel() {
+    const s = Number(st.adaptiveStreak || 0);
+    if (s >= 2) return 'İleri';
+    if (s <= -2) return 'Başlangıç';
+    return s >= 1 ? 'Orta' : 'Başlangıç';
+  }
+  function updateAdaptiveBadge() {
+    const b = $('csAdaptiveBadge');
+    if (!b) return;
+    const lv = getAdaptiveLevel();
+    const s = Number(st.adaptiveStreak || 0);
+    b.textContent = '🎯 Seviye: ' + lv + (s >= 2 ? ' (↑ Yükseldi)' : s <= -2 ? ' (↓ Destek)' : '');
+  }
+  function renderLangExamplesSelect(lang) {
+    const sel = $('csLangExamplesSel');
+    if (!sel) return;
+    const list = LANG_EXAMPLES[lang] || [];
+    sel.innerHTML = '<option value="">📚 ' + esc(LANG_CONFIG[lang]?.name || lang) + ' Hazır Örnekler (' + list.length + ')...</option>' +
+      list.map(ex => '<option value="' + esc(ex.id) + '">' + esc(ex.title) + '</option>').join('');
+  }
+  function renderMiniTopicDrawer(lang) {
+    const box = $('csMiniTopicDrawer');
+    if (!box) return;
+    const info = MINI_TOPICS[lang] || MINI_TOPICS.python;
+    box.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">' +
+        '<strong>' + info.title + '</strong>' +
+        '<button type="button" class="secondary sm" id="csMiniTopicClose">✕ Kapat</button>' +
+      '</div>' +
+      '<ul style="margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.8px">' +
+        info.bullets.map(b => '<li>' + b + '</li>').join('') +
+      '</ul>';
+    const cls = $('csMiniTopicClose');
+    if (cls) cls.onclick = () => { box.hidden = true; };
+  }
+  function buildOutputDiffHtml(expected, actual) {
+    const eLines = String(expected ?? '').trim().split('\n');
+    const aLines = String(actual ?? '').trim().split('\n');
+    const maxL = Math.max(eLines.length, aLines.length, 1);
+    let rows = '';
+    for (let i = 0; i < maxL; i++) {
+      const e = eLines[i] ?? '(yok)';
+      const a = aLines[i] ?? '(boş)';
+      const eq = e === a;
+      rows += '<tr style="background:' + (eq ? 'rgba(16,185,129,.10)' : 'rgba(239,68,68,.12)') + '">' +
+        '<td style="padding:3px 6px;font-weight:700">' + (eq ? '✓' : '✕') + ' ' + (i + 1) + '</td>' +
+        '<td style="padding:3px 6px;font-family:ui-monospace,Consolas,monospace">' + esc(e) + '</td>' +
+        '<td style="padding:3px 6px;font-family:ui-monospace,Consolas,monospace">' + esc(a) + '</td>' +
+      '</tr>';
+    }
+    return '<table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px;border:1px solid var(--line)">' +
+      '<thead><tr style="background:var(--surface-2)"><th style="padding:4px 6px;text-align:left">Satır</th><th style="padding:4px 6px;text-align:left">🎯 Hedef Çıktı</th><th style="padding:4px 6px;text-align:left">▶ Gerçek Çıktı</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table>';
+  }
+
   // ==================== AKILLI GÖREV BANKASI (ÇOKLU TEST SENARYOLU) ====================
   const TASKS = [
     // PYTHON — Başlangıç / Orta / İleri
@@ -926,6 +1038,9 @@
       btn.disabled = !supported;
       btn.title = supported ? '' : (MODE_REASONS[m] || (cfg.name + ' dilinde bu mod desteklenmiyor.'));
     });
+    renderLangExamplesSelect(lang);
+    updateAdaptiveBadge();
+    if ($('csMiniTopicDrawer') && !$('csMiniTopicDrawer').hidden) renderMiniTopicDrawer(lang);
   }
 
   function saveCurrentLangDraft() {
@@ -1948,6 +2063,7 @@ self.onmessage = function (e) {
     curTaskFails++;
     st.adaptiveStreak = Math.min(-1, (st.adaptiveStreak || 0) - 1);
     saveStore();
+    updateAdaptiveBadge();
     if (examLocks.hints || !curTask || !Array.isArray(curTask.hints)) return '';
     // Çözümü ASLA doğrudan açma; yalnızca kademeli ipucu 1 -> 2 göster
     const hintIdx = Math.min(curTaskFails - 1, 1);
@@ -2005,7 +2121,7 @@ self.onmessage = function (e) {
       const ok = r.ok && String(r.out || '').trim() === String(curTask.expectedOut).trim();
       $('csTestBadge').textContent = ok ? '1/1' : '0/1';
       const hintBanner = updateAdaptiveAndProgressiveHint(ok);
-      body.innerHTML = '<div class="cs-test-row ' + (ok ? 'pass' : 'fail') + '"><span>' + (ok ? '✓' : '✕') + '</span><div><b>JavaScript Çıktı Testi</b><div>' + esc(ok ? 'Beklenen çıktı (' + curTask.expectedOut + ') ile eşleşti! (+30 XP)' : (r.ok ? 'Beklenen: ' + curTask.expectedOut + ' — Üretilen: ' + (r.out || '(boş)') : r.error)) + '</div></div></div>' + hintBanner;
+      body.innerHTML = '<div class="cs-test-row ' + (ok ? 'pass' : 'fail') + '"><span>' + (ok ? '✓' : '✕') + '</span><div style="flex:1"><b>JavaScript Çıktı Testi</b><div>' + esc(ok ? 'Beklenen çıktı ile birebir eşleşti! (+30 XP)' : (r.ok ? 'Hedef ve gerçek çıktı karşılaştırması aşağıdadır:' : r.error)) + '</div>' + (r.ok ? buildOutputDiffHtml(curTask.expectedOut, r.out) : '') + '</div></div>' + hintBanner;
       recordMastery(curTask.topic, ok);
       if (ok) { trackActivity(true); addMainXp(30); }
       return;
@@ -2037,7 +2153,8 @@ self.onmessage = function (e) {
         const ok = got === exp;
         rows.push({
           name: tc.name, ok, kind: ok ? '' : 'logic', hidden: tc.hidden,
-          detail: ok ? 'Beklenen çıktı ile eşleşti.' : (tc.hidden ? 'Gizli test girdisinde mantık hatası oluştu (çıktı eşleşmedi).' : 'Beklenen: ' + exp.replace(/\n/g, ' | ') + ' — Üretilen: ' + (got || '(boş)').replace(/\n/g, ' | '))
+          exp, got,
+          detail: ok ? 'Beklenen çıktı ile eşleşti.' : (tc.hidden ? 'Gizli test girdisinde mantık hatası oluştu (çıktı eşleşmedi).' : 'Hedef çıktı ile üretilen çıktı arasında fark var:')
         });
       }
     }
@@ -2048,7 +2165,7 @@ self.onmessage = function (e) {
     body.innerHTML =
       '<div class="cs-test-row ' + (allOk ? 'pass' : 'fail') + '"><strong>' + (allOk ? '🎉 Tüm görünür ve gizli testler geçti! (+30 XP)' : '⚠ ' + passed + ' / ' + rows.length + ' test geçti') + '</strong></div>' +
       hintBanner +
-      rows.map(r => '<div class="cs-test-row ' + (r.ok ? 'pass' : 'fail') + '"><span>' + (r.ok ? '✓' : '✕') + '</span><div><b>' + esc(r.name) + (r.hidden ? ' 🔒' : '') + '</b><div>' + esc(r.detail) + '</div></div></div>').join('');
+      rows.map(r => '<div class="cs-test-row ' + (r.ok ? 'pass' : 'fail') + '"><span>' + (r.ok ? '✓' : '✕') + '</span><div style="flex:1"><b>' + esc(r.name) + (r.hidden ? ' 🔒' : '') + '</b><div>' + esc(r.detail) + '</div>' + (!r.hidden && r.exp !== undefined ? buildOutputDiffHtml(r.exp, r.got) : '') + '</div></div>').join('');
     recordMastery(curTask.topic, allOk);
     if (allOk) { trackActivity(true); addMainXp(30); }
   }
@@ -2845,6 +2962,33 @@ self.onmessage = function (e) {
     };
   });
 
+  if ($('csLangExamplesSel')) {
+    $('csLangExamplesSel').onchange = () => {
+      const id = $('csLangExamplesSel').value;
+      if (!id) return;
+      const lang = st.activeLanguage || st.lang || 'python';
+      const ex = (LANG_EXAMPLES[lang] || []).find(x => x.id === id);
+      if (!ex) return;
+      saveCurrentLangDraft();
+      st.files = { ...st.files, [ex.file]: ex.code };
+      st.activeFile = ex.file;
+      saveStore();
+      renderFileTreeAndTabs();
+      renderEditorState();
+      if ($('csOutStatus')) $('csOutStatus').textContent = '📚 Örnek yüklendi: ' + ex.title;
+      $('csLangExamplesSel').value = '';
+    };
+  }
+  if ($('csMiniTopicBtn')) {
+    $('csMiniTopicBtn').onclick = () => {
+      const box = $('csMiniTopicDrawer');
+      if (!box) return;
+      const willOpen = box.hidden;
+      if (willOpen) renderMiniTopicDrawer(st.activeLanguage || st.lang || 'python');
+      box.hidden = !willOpen;
+    };
+  }
+
   // İlk yükleme
   applyFontSize();
   syncHeaderXp();
@@ -2855,5 +2999,5 @@ self.onmessage = function (e) {
   if (LANG_CONFIG[h]) switchLanguage(h);
   else if (['free', 'smart', 'visual', 'bug', 'fill', 'predict', 'project', 'exam', 'algo'].includes(h)) setMode(h);
 
-  window.LCCodeStudio = { getState: () => st, switchLanguage, setMode, runActiveCode, getActiveTask: () => curTask, LANG_CONFIG };
+  window.LCCodeStudio = { getState: () => st, switchLanguage, setMode, runActiveCode, getActiveTask: () => curTask, LANG_CONFIG, LANG_EXAMPLES, MINI_TOPICS, getAdaptiveLevel };
 })();

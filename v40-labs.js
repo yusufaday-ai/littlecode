@@ -173,8 +173,64 @@
 
   function renderNetworkLab(host) {
     if (!host) return;
+    const DNS_RECORDS = {
+      'littlecode.com.tr': '10.0.0.50',
+      'sunucu.okul.local': '10.0.0.50',
+      'pc2.okul.local': '192.168.1.25',
+      'pc1.okul.local': '192.168.1.10',
+      'router.local': '192.168.1.1'
+    };
+    const MISSIONS = [
+      {
+        id: 'm1-dhcp',
+        title: 'Görev 1: Yanlış IP / DHCP ile Otomatik Yapılandırma',
+        desc: 'PC-1 yanlış alt ağda (172.16.0.99) bırakıldığı için PC-2 (192.168.1.25) ile konuşamıyor. "📡 DHCP IP Al" düğmesiyle PC-1’e otomatik LAN adresi ata ve PC-2’ye başarılı Ping at!',
+        setup(s) {
+          s.srcId = 'pc1'; s.dstId = 'pc2'; s.cidr = 24;
+          const p1 = s.nodes.find(n => n.id === 'pc1'); if (p1) { p1.ip = '172.16.0.99'; p1.gw = '0.0.0.0'; }
+          const r1 = s.nodes.find(n => n.id === 'r1'); if (r1) r1.on = true;
+          if (!s.links.some(([a, b]) => (a === 'pc1' && b === 'sw1') || (a === 'sw1' && b === 'pc1'))) s.links.push(['pc1', 'sw1']);
+        },
+        check(s, lastOk, lastDstIp) {
+          const p1 = s.nodes.find(n => n.id === 'pc1'), p2 = s.nodes.find(n => n.id === 'pc2');
+          const a = analyzeSubnet(p1?.ip, s.cidr), b = analyzeSubnet(p2?.ip, s.cidr);
+          return lastOk && a && b && a.netInt === b.netInt && lastDstIp === p2?.ip;
+        }
+      },
+      {
+        id: 'm2-gw',
+        title: 'Görev 2: Eksik Varsayılan Ağ Geçidi (L3 Yönlendirme)',
+        desc: 'PC-1’in ağ geçidi (GW) hatalı (192.168.1.99) olduğu için farklı alt ağdaki PC-3 (10.0.0.50) adresine çıkamıyor. GW değerini Router arayüzüne (192.168.1.1) düzelt ve PC-3’e Ping at!',
+        setup(s) {
+          s.srcId = 'pc1'; s.dstId = 'pc3'; s.cidr = 24;
+          const p1 = s.nodes.find(n => n.id === 'pc1'); if (p1) { p1.ip = '192.168.1.10'; p1.gw = '192.168.1.99'; }
+          const r1 = s.nodes.find(n => n.id === 'r1'); if (r1) r1.on = true;
+        },
+        check(s, lastOk, lastDstIp) {
+          const p1 = s.nodes.find(n => n.id === 'pc1');
+          return lastOk && p1?.gw === '192.168.1.1' && lastDstIp === '10.0.0.50';
+        }
+      },
+      {
+        id: 'm3-dns',
+        title: 'Görev 3: Kopuk Router & DNS Adı Çözümleme (littlecode.com.tr)',
+        desc: 'Router-1 kapalı olduğu için "littlecode.com.tr" (10.0.0.50) alan adına erişilemiyor. Router’ı aç, DNS alan adı kutusuna littlecode.com.tr yaz ve Ping ile erişimi doğrula!',
+        setup(s) {
+          s.srcId = 'pc1'; s.dstId = 'pc3'; s.cidr = 24;
+          const p1 = s.nodes.find(n => n.id === 'pc1'); if (p1) { p1.ip = '192.168.1.10'; p1.gw = '192.168.1.1'; }
+          const r1 = s.nodes.find(n => n.id === 'r1'); if (r1) r1.on = false;
+        },
+        check(s, lastOk, lastDstIp, usedDns) {
+          return lastOk && usedDns && lastDstIp === '10.0.0.50';
+        }
+      }
+    ];
     const store = mkStore('network-lab-v42', {
       cidr: 24,
+      dhcpNext: 100,
+      dnsHost: 'littlecode.com.tr',
+      activeMission: '',
+      solvedMissions: [],
       srcId: 'pc1', dstId: 'pc2',
       nodes: [
         { id: 'pc1', kind: 'pc', name: 'PC-1', ip: '192.168.1.10', gw: '192.168.1.1', mac: '00:1A:2B:01:01:10', x: 78, y: 54, on: true },
@@ -185,7 +241,7 @@
       ],
       links: [['pc1', 'sw1'], ['pc2', 'sw1'], ['sw1', 'r1'], ['r1', 'pc3']]
     });
-    let pingLog = [], arpTable = [], activePath = [], packetStep = -1, pktTimer = null;
+    let pingLog = [], arpTable = [], activePath = [], packetStep = -1, pktTimer = null, lastPingOk = false, lastPingDstIp = '', lastUsedDns = false, missionFeedback = '';
 
     function findPath(nodes, links, fromId, toId, allowRouter) {
       const adj = new Map();
@@ -220,7 +276,7 @@
       host.innerHTML =
         '<section class="panel" id="v40NetworkLab">' +
           '<div class="section-head" style="margin-bottom:10px">' +
-            '<div><span class="section-kicker">Ağ Teknolojileri Laboratuvarı (v4.2 — Gerçek L2 Switch / L3 Router, ARP &amp; Paket İzleme)</span><h2 style="margin:2px 0 0">Aynı Alt Ağ (Switch) · Farklı Alt Ağ (Router) · ARP &amp; Yönlendirme Tablosu</h2></div>' +
+            '<div><span class="section-kicker">Ağ Teknolojileri Laboratuvarı (v4.3 — L2 Switch, L3 Router, DHCP, DNS &amp; Sorun Giderme)</span><h2 style="margin:2px 0 0">DHCP (DORA) · DNS Çözümleme · ARP · Yönlendirme &amp; Sorun Giderme Görevleri</h2></div>' +
             '<div class="tools">' +
               '<button type="button" class="secondary sm" data-net-add="pc">＋ PC Ekle</button>' +
               '<button type="button" class="secondary sm" data-net-add="switch">＋ Switch</button>' +
@@ -269,8 +325,13 @@
                 '<select id="netCabB" style="padding:5px;border-radius:8px;border:1px solid var(--line)">' + allOpts + '</select>' +
                 '<button type="button" class="secondary sm" id="netLinkBtn">🔌 Bağla / Kopar</button>' +
               '</div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">' +
+                '<input id="netDnsInp" value="' + esc(st.dnsHost || 'littlecode.com.tr') + '" placeholder="DNS alan adı (ör. littlecode.com.tr)" aria-label="DNS alan adı" style="flex:1;min-width:145px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);font-size:12.5px">' +
+                '<button type="button" class="secondary sm" id="netDnsPingBtn">🌐 DNS Çöz &amp; Ping</button>' +
+                '<button type="button" class="secondary sm" id="netDhcpBtn" title="Seçili kaynak PC’ye DHCP sunucusundan otomatik IP/GW ata">📡 DHCP IP Al</button>' +
+              '</div>' +
               '<div class="tools">' +
-                '<button type="button" class="primary sm" id="netPingBtn">📡 Ping &amp; Paket Canlandır</button>' +
+                '<button type="button" class="primary sm" id="netPingBtn">📡 IP Ping &amp; Paket Canlandır</button>' +
                 '<button type="button" class="secondary sm" id="netRouterBtn">' + (routers.some(n => n.on) ? '🟢 Router Açık' : '🔴 Router Kapalı') + '</button>' +
               '</div>' +
             '</div>' +
@@ -281,9 +342,22 @@
                 '<tr><td><code>192.168.1.0/' + st.cidr + '</code></td><td>eth0 (Switch-1 · Doğrudan)</td><td>Aktif</td></tr>' +
                 '<tr><td><code>10.0.0.0/' + st.cidr + '</code></td><td>eth1 (Router-1 · 192.168.1.1)</td><td>' + (routers.some(n => n.on) ? 'Yönlendiriliyor' : 'Kapalı') + '</td></tr>' +
               '</tbody></table>' +
+              '<div style="font-size:11.5px;margin:4px 0"><b>DNS Kayıtları (192.168.1.53):</b> ' + Object.entries(DNS_RECORDS).slice(0, 3).map(([h, ip]) => '<code>' + h + ' → ' + ip + '</code>').join(' · ') + '</div>' +
               (arpTable.length ? '<div style="font-size:11.5px"><b>ARP Tablosu:</b> ' + arpTable.map(a => '<code>' + esc(a.ip + ' → ' + a.mac) + '</code>').join(' · ') + '</div>' : '') +
-              '<pre id="netPingOut" class="ex-code-box" style="margin:0;min-height:86px;font-size:11.5px">' + esc(pingLog.length ? pingLog.join('\n') : 'Aynı alt ağda (PC-1 → PC-2) Switch L2, farklı alt ağda (PC-1 → PC-3) Router L3 iletişimini test et.') + '</pre>' +
+              '<pre id="netPingOut" class="ex-code-box" style="margin:0;min-height:86px;font-size:11.5px">' + esc(pingLog.length ? pingLog.join('\n') : 'Aynı alt ağda Switch L2, farklı alt ağda Router L3, DHCP DORA ve DNS çözümlemeyi test et.') + '</pre>' +
             '</div>' +
+          '</div>' +
+          '<div class="proj-batch-card" style="margin-top:12px" id="netMissionsBox">' +
+            '<div class="proj-batch-top"><strong>🛠 Etkileşimli Ağ Sorun Giderme Görevleri (' + (st.solvedMissions || []).length + '/' + MISSIONS.length + ' Çözüldü)</strong>' +
+              '<div class="tools" style="gap:6px">' +
+                MISSIONS.map(m => '<button type="button" class="' + (st.activeMission === m.id ? 'primary' : 'secondary') + ' sm" data-net-mission="' + m.id + '">' + ((st.solvedMissions || []).includes(m.id) ? '✓ ' : '') + esc(m.title.split(':')[0]) + '</button>').join('') +
+              '</div>' +
+            '</div>' +
+            (st.activeMission ? (() => {
+              const curM = MISSIONS.find(x => x.id === st.activeMission);
+              return curM ? '<div style="font-size:13px;margin-top:6px"><b>' + esc(curM.title) + ':</b> ' + esc(curM.desc) + '</div>' : '';
+            })() : '<p class="muted" style="margin:4px 0 0;font-size:12.5px">Bir sorun giderme görevi seçerek hatalı ağı gerçek IP/GW/DHCP/DNS adımlarıyla onar.</p>') +
+            (missionFeedback ? '<div id="netMissionFeedback" style="margin-top:6px;font-size:12.5px;font-weight:700;color:#059669">' + esc(missionFeedback) + '</div>' : '') +
           '</div>' +
         '</section>';
 
@@ -322,59 +396,107 @@
         store.commit(s => { const anyOn = s.nodes.some(n => n.kind === 'router' && n.on); s.nodes.forEach(n => { if (n.kind === 'router') n.on = !anyOn; }); });
         draw();
       };
-      host.querySelector('#netPingBtn').onclick = () => {
+      host.querySelectorAll('[data-net-mission]').forEach(btn => {
+        btn.onclick = () => {
+          const m = MISSIONS.find(x => x.id === btn.dataset.netMission);
+          if (!m) return;
+          missionFeedback = '';
+          store.commit(s => { s.activeMission = m.id; m.setup(s); });
+          pingLog = ['🛠 Görev yüklendi: ' + m.title, m.desc];
+          activePath = [];
+          draw();
+        };
+      });
+      host.querySelector('#netDhcpBtn').onclick = () => {
+        store.commit(s => {
+          const n1 = s.nodes.find(x => x.id === s.srcId);
+          if (!n1) return;
+          const nextOctet = Math.min(240, Math.max(100, Number(s.dhcpNext) || 100));
+          s.dhcpNext = nextOctet + 1;
+          n1.ip = '192.168.1.' + nextOctet;
+          n1.gw = '192.168.1.1';
+          s.cidr = 24;
+        });
+        const cur = store.get();
+        const n1 = cur.nodes.find(x => x.id === cur.srcId);
+        pingLog = [
+          '1) DHCP DISCOVER (Broadcast 255.255.255.255) ← ' + (n1?.name || 'PC') + ' (' + (n1?.mac || '') + ')',
+          '2) DHCP OFFER (192.168.1.1): IP=' + (n1?.ip || '') + ' /24, GW=192.168.1.1, DNS=192.168.1.53',
+          '3) DHCP REQUEST → 4) DHCP ACK ✓ Otomatik IP ataması tamamlandı!'
+        ];
+        activePath = [cur.srcId, 'sw1', 'r1'];
+        packetStep = activePath.length - 1;
+        draw();
+      };
+
+      function executePing(overrideDstIp, dnsLabel) {
         if (pktTimer) { clearInterval(pktTimer); pktTimer = null; }
         store.commit(s => {
           const n1 = s.nodes.find(x => x.id === s.srcId), n2 = s.nodes.find(x => x.id === s.dstId);
           if (n1) { n1.ip = host.querySelector('#netPc1').value.trim(); n1.gw = host.querySelector('#netGw').value.trim(); }
-          if (n2) n2.ip = host.querySelector('#netPc2').value.trim();
+          if (n2 && !overrideDstIp) n2.ip = host.querySelector('#netPc2').value.trim();
+          if (host.querySelector('#netDnsInp')) s.dnsHost = host.querySelector('#netDnsInp').value.trim();
         });
         const cur = store.get();
-        const n1 = cur.nodes.find(x => x.id === cur.srcId), n2 = cur.nodes.find(x => x.id === cur.dstId);
-        const a = analyzeSubnet(n1?.ip, cur.cidr), b = analyzeSubnet(n2?.ip, cur.cidr);
-        if (!a || !b) { pingLog = ['❌ Hata: Geçerli IPv4 adresi girin.']; activePath = []; draw(); return; }
+        const n1 = cur.nodes.find(x => x.id === cur.srcId);
+        const n2 = overrideDstIp ? (cur.nodes.find(x => x.ip === overrideDstIp) || cur.nodes.find(x => x.id === cur.dstId)) : cur.nodes.find(x => x.id === cur.dstId);
+        const targetIp = overrideDstIp || n2?.ip || '';
+        const prefixLog = dnsLabel ? ['0) DNS Query (192.168.1.53): "' + dnsLabel + '" → A Kaydı: ' + targetIp + ' ✓'] : [];
+        const a = analyzeSubnet(n1?.ip, cur.cidr), b = analyzeSubnet(targetIp, cur.cidr);
+        lastPingOk = false; lastPingDstIp = targetIp; lastUsedDns = Boolean(dnsLabel);
+        if (!a || !b || !n2) { pingLog = [...prefixLog, '❌ Hata: Geçerli IPv4 adresi veya hedef cihaz bulunamadı.']; activePath = []; draw(); return; }
         if (a.netInt === b.netInt) {
-          // Aynı alt ağ: YALNIZCA L2 Switch yoluyla (Router kapalı olsa bile!) iletişim kurar!
           const l2Path = findPath(cur.nodes, cur.links, n1.id, n2.id, false);
           if (!l2Path) {
-            pingLog = ['PING ' + n2.ip + ':', '❌ L2 Kablo Bağlantısı Yok — Aynı alt ağdaki cihazlar aynı Switch üzerinden bağlı olmalıdır.'];
+            pingLog = [...prefixLog, 'PING ' + targetIp + ':', '❌ L2 Kablo Bağlantısı Yok — Aynı alt ağdaki cihazlar aynı Switch üzerinden bağlı olmalıdır.'];
             activePath = [];
           } else {
             activePath = l2Path;
-            arpTable = [{ ip: n2.ip, mac: n2.mac }];
+            arpTable = [{ ip: targetIp, mac: n2.mac }];
+            lastPingOk = true;
             const hops = l2Path.map(id => cur.nodes.find(x => x.id === id)?.name || id).join(' → ');
             pingLog = [
-              '1) ARP Broadcast: "' + n2.ip + ' kimde?" → ' + n2.mac + ' (Switch L2)',
+              ...prefixLog,
+              '1) ARP Broadcast: "' + targetIp + ' kimde?" → ' + n2.mac + ' (Switch L2)',
               '2) Yol (Router gerekmez): ' + hops,
-              '3) ICMP Reply from ' + n2.ip + ': time=1ms TTL=64 (Aynı alt ağ — L2 Switch ✓)'
+              '3) ICMP Reply from ' + targetIp + ': time=1ms TTL=64 (Aynı alt ağ — L2 Switch ✓)'
             ];
           }
         } else {
-          // Farklı alt ağ: Varsayılan Ağ Geçidi (GW) + açık L3 Router gerektirir!
           const gwSub = analyzeSubnet(n1.gw, cur.cidr);
           if (!gwSub || gwSub.netInt !== a.netInt) {
-            pingLog = ['PING ' + n2.ip + ':', '❌ Varsayılan Ağ Geçidi (' + (n1.gw || 'boş') + ') kaynak cihazla aynı alt ağda değil!'];
+            pingLog = [...prefixLog, 'PING ' + targetIp + ':', '❌ Varsayılan Ağ Geçidi (' + (n1.gw || 'boş') + ') kaynak cihazla aynı alt ağda değil!'];
             activePath = [];
           } else {
             const l3Path = findPath(cur.nodes, cur.links, n1.id, n2.id, true);
             const rNode = l3Path && l3Path.map(id => cur.nodes.find(x => x.id === id)).find(x => x?.kind === 'router');
             const rIps = rNode ? [rNode.ip, rNode.gw].filter(Boolean) : [];
             if (!l3Path || !rNode) {
-              pingLog = ['PING ' + n2.ip + ':', '❌ Destination Host Unreachable — Farklı alt ağlar arası iletişim için yol üzerinde açık bir Router gereklidir!'];
+              pingLog = [...prefixLog, 'PING ' + targetIp + ':', '❌ Destination Host Unreachable — Farklı alt ağlar arası iletişim için yol üzerinde açık bir Router gereklidir!'];
               activePath = [];
             } else if (rIps.length && !rIps.includes(n1.gw)) {
-              pingLog = ['PING ' + n2.ip + ':', '❌ ARP Zaman Aşımı — Varsayılan Ağ Geçidi (' + n1.gw + ') adresinde aktif Router arayüzü bulunamadı (' + rNode.name + ': ' + rIps.join(' / ') + ')!'];
+              pingLog = [...prefixLog, 'PING ' + targetIp + ':', '❌ ARP Zaman Aşımı — Varsayılan Ağ Geçidi (' + n1.gw + ') adresinde aktif Router arayüzü bulunamadı (' + rNode.name + ': ' + rIps.join(' / ') + ')!'];
               activePath = [];
             } else {
               activePath = l3Path;
-              arpTable = [{ ip: n1.gw, mac: rNode.mac }, { ip: n2.ip, mac: n2.mac }];
+              arpTable = [{ ip: n1.gw, mac: rNode.mac }, { ip: targetIp, mac: n2.mac }];
+              lastPingOk = true;
               const hops = l3Path.map(id => cur.nodes.find(x => x.id === id)?.name || id).join(' → ');
               pingLog = [
+                ...prefixLog,
                 '1) Farklı alt ağ (' + a.network + ' → ' + b.network + '): Paket GW ' + n1.gw + ' (' + rNode.mac + ') yönlendirildi.',
                 '2) Router Tablosu eşleşti → Yol: ' + hops,
-                '3) ICMP Reply from ' + n2.ip + ': time=3ms TTL=63 (Router L3 üzerinden ulaşıldı ✓)'
+                '3) ICMP Reply from ' + targetIp + ': time=3ms TTL=63 (Router L3 üzerinden ulaşıldı ✓)'
               ];
             }
+          }
+        }
+        // Aktif sorun giderme görevini otomatik doğrula
+        if (cur.activeMission) {
+          const curM = MISSIONS.find(x => x.id === cur.activeMission);
+          if (curM && curM.check(cur, lastPingOk, lastPingDstIp, lastUsedDns)) {
+            missionFeedback = '🎉 Tebrikler! "' + curM.title + '" başarıyla çözüldü!';
+            store.commit(s => { s.solvedMissions = [...new Set([...(s.solvedMissions || []), curM.id])]; });
           }
         }
         packetStep = activePath.length ? 0 : -1;
@@ -385,6 +507,19 @@
             else { clearInterval(pktTimer); pktTimer = null; }
           }, 420);
         }
+      }
+
+      host.querySelector('#netPingBtn').onclick = () => executePing(null, null);
+      host.querySelector('#netDnsPingBtn').onclick = () => {
+        const domain = (host.querySelector('#netDnsInp')?.value || '').trim().toLowerCase();
+        const ip = DNS_RECORDS[domain];
+        if (!ip) {
+          pingLog = ['❌ DNS NXDOMAIN: "' + domain + '" için A kaydı bulunamadı. (Kayıtlı: ' + Object.keys(DNS_RECORDS).join(', ') + ')'];
+          activePath = [];
+          draw();
+          return;
+        }
+        executePing(ip, domain);
       };
     };
     draw();

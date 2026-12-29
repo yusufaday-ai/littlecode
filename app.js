@@ -2456,50 +2456,213 @@ if (saved.board) {
   $('board').innerHTML = '▣ <span>Normal görünüm</span>';
 }
 
-// Ortak Okul Bilgisayarı Güvenli Oturum Temizleme Akışı (v4.2)
+// Ortak Okul Bilgisayarı Güvenli Oturum Temizleme & Şema Doğrulamalı JSON Geri Yükleme (v4.3)
 (function initSharedPcCleanup() {
   const btn = $('sharedPcBtn');
   const dlg = $('sharedPcModal');
   if (!btn || !dlg) return;
+  const OWNER_KEY = 'littlecode-owner-tag-v43';
+
+  function currentOwnerTag() {
+    const loggedEmail = typeof authState !== 'undefined' && authState.user?.email ? authState.user.email.toLowerCase() : '';
+    const manual = ($('sharedPcOwnerInp')?.value || '').trim() || (localStorage.getItem(OWNER_KEY) || '').trim();
+    return loggedEmail || manual || 'misafir';
+  }
+  function isPlainObj(v) { return Boolean(v) && typeof v === 'object' && !Array.isArray(v); }
+  function hasUnsafeKeys(obj, depth = 0) {
+    if (!obj || typeof obj !== 'object' || depth > 8) return false;
+    for (const k of Object.keys(obj)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return true;
+      if (hasUnsafeKeys(obj[k], depth + 1)) return true;
+    }
+    return false;
+  }
+  function validateBackupSchema(data) {
+    if (!isPlainObj(data)) return { ok: false, error: 'Geçersiz JSON kök yapısı: Nesne bekleniyordu.' };
+    if (hasUnsafeKeys(data)) return { ok: false, error: 'Güvenlik reddi: Dosyada izin verilmeyen anahtar (__proto__/constructor) bulundu.' };
+    const validVersion = /^LittleCode-v(4\.[23]|3\.\d)/.test(String(data.version || '')) || data.schema === 'littlecode-student-backup-v4.3';
+    if (!validVersion) return { ok: false, error: 'Şema doğrulaması başarısız: Bu dosya geçerli bir LittleCode yedeği değil (eksik version/schema).' };
+    if (!isPlainObj(data.progress)) return { ok: false, error: 'Şema hatası: progress alanı nesne olmalıdır.' };
+    const p = data.progress;
+    if (p.done !== undefined && !isPlainObj(p.done)) return { ok: false, error: 'Şema hatası: progress.done geçersiz.' };
+    if (p.quiz !== undefined && !isPlainObj(p.quiz)) return { ok: false, error: 'Şema hatası: progress.quiz geçersiz.' };
+    if (p.drafts !== undefined && !isPlainObj(p.drafts)) return { ok: false, error: 'Şema hatası: progress.drafts geçersiz.' };
+    if (data.codeStudio !== null && data.codeStudio !== undefined && !isPlainObj(data.codeStudio)) {
+      return { ok: false, error: 'Şema hatası: codeStudio alanı nesne veya null olmalıdır.' };
+    }
+    if (data.kademeler !== null && data.kademeler !== undefined && !isPlainObj(data.kademeler)) {
+      return { ok: false, error: 'Şema hatası: kademeler alanı nesne veya null olmalıdır.' };
+    }
+    const cleanProgress = {
+      done: isPlainObj(p.done) ? p.done : {},
+      quiz: isPlainObj(p.quiz) ? p.quiz : {},
+      drafts: isPlainObj(p.drafts) ? p.drafts : {},
+      favorites: Array.isArray(p.favorites) ? p.favorites.filter(x => typeof x === 'string') : [],
+      badges: isPlainObj(p.badges) ? p.badges : {},
+      theme: p.theme === 'dark' || p.theme === 'light' ? p.theme : saved.theme,
+      board: Boolean(p.board),
+      bonusXp: Number(p.bonusXp) || 0,
+      studioXp: Number(p.studioXp) || 0
+    };
+    return {
+      ok: true,
+      ownerTag: String(data.ownerTag || 'bilinmiyor').trim().slice(0, 60),
+      progress: cleanProgress,
+      codeStudio: data.codeStudio || null,
+      kademeler: data.kademeler || null
+    };
+  }
+
+  let pendingRestore = null;
+  function showRestoreMsg(html, tone) {
+    const el = $('sharedPcRestoreMsg');
+    if (!el) return;
+    el.hidden = false;
+    el.style.background = tone === 'bad' ? 'rgba(239,68,68,.12)' : tone === 'warn' ? 'rgba(245,158,11,.14)' : 'rgba(16,185,129,.12)';
+    el.style.border = '1px solid ' + (tone === 'bad' ? '#ef4444' : tone === 'warn' ? '#f59e0b' : '#10b981');
+    el.innerHTML = html;
+  }
+
+  function applyValidatedBackup(v, cleanFirst) {
+    if (cleanFirst) {
+      if (typeof clearLocalProgress === 'function') clearLocalProgress();
+      else { try { localStorage.clear(); } catch {} }
+    }
+    Object.assign(saved, v.progress);
+    save();
+    if (v.codeStudio) { try { localStorage.setItem('littlecode-studio-v3', JSON.stringify(v.codeStudio)); } catch {} }
+    if (v.kademeler) { try { localStorage.setItem('littlecode-kademeler-v1', JSON.stringify(v.kademeler)); } catch {} }
+    if (v.ownerTag && v.ownerTag !== 'bilinmiyor') {
+      try { localStorage.setItem(OWNER_KEY, v.ownerTag); } catch {}
+      if ($('sharedPcOwnerInp')) $('sharedPcOwnerInp').value = v.ownerTag;
+    }
+    pendingRestore = null;
+    applyTheme();
+    if (typeof updateXp === 'function') updateXp();
+    else if (typeof syncXp === 'function') syncXp();
+    else if ($('xp')) $('xp').textContent = String(Object.values(saved.done || {}).filter(Boolean).length * 25 + Object.values(saved.quiz || {}).filter(Boolean).length * 10 + (saved.bonusXp || 0) + (saved.studioXp || 0));
+    buildSummary();
+    showRestoreMsg('<strong>✓ Yedek başarıyla geri yüklendi!</strong> Sahip: <code>' + esc(v.ownerTag) + '</code> · ' + Object.keys(v.progress.done).length + ' ders kaydı doğrulandı.', 'good');
+    home();
+  }
+
+  function handleRestoreObject(rawObj) {
+    const v = validateBackupSchema(rawObj);
+    if (!v.ok) {
+      showRestoreMsg('<strong>✕ Geri Yükleme Reddedildi:</strong> ' + esc(v.error), 'bad');
+      return { ok: false, reason: 'schema', error: v.error };
+    }
+    const activeOwner = currentOwnerTag();
+    let studioFileCnt = 0;
+    try { studioFileCnt = Object.keys((JSON.parse(localStorage.getItem('littlecode-studio-v3') || '{}') || {}).files || {}).length; } catch {}
+    const hasLocalWork = Object.values(saved.done || {}).some(Boolean) || Object.keys(saved.drafts || {}).length > 0 || studioFileCnt > 0;
+    const ownerConflict = activeOwner !== 'misafir' && v.ownerTag !== 'bilinmiyor' && activeOwner.toLowerCase() !== v.ownerTag.toLowerCase();
+    const loggedEmail = typeof authState !== 'undefined' && authState.user?.email ? authState.user.email.toLowerCase() : '';
+    const accountConflict = Boolean(loggedEmail && v.ownerTag.toLowerCase() !== loggedEmail);
+
+    // Mevcut kaydedilmemiş çalışma veya etiket/hesap farkı varsa ASLA sessizce üzerine yazma veya birleştirme!
+    if (hasLocalWork || ownerConflict || accountConflict) {
+      pendingRestore = v;
+      const reasonCode = (ownerConflict || accountConflict) ? 'owner_mismatch' : 'unsaved_local_work';
+      const titleTxt = (ownerConflict || accountConflict)
+        ? '⚠ Farklı Kullanıcı / Etiket Algılandı — Veri Karışımı Engellendi!'
+        : '⚠ Tarayıcıda Mevcut Çalışma Bulundu — Üzerine Yazma Koruması';
+      showRestoreMsg(
+        '<strong>' + titleTxt + '</strong><br>' +
+        'Aktif yerel etiket: <code>' + esc(activeOwner) + '</code> · Yedek etiketi: <code>' + esc(v.ownerTag) + '</code> ' +
+        '<small class="muted">(Not: Yerel etiket gerçek kimlik doğrulama değildir, yalnızca karışım uyarısı içindir.)</small><br>' +
+        'Mevcut kaydedilmemiş çalışmaların kaybolmaması ve iki öğrencinin verilerinin karışmaması için otomatik birleştirme yapılmaz.' +
+        '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' +
+          '<button type="button" class="secondary sm" id="sharedPcPreBackupBtn">↓ Önce Mevcut Çalışmayı Yedekle</button>' +
+          '<button type="button" class="primary sm" id="sharedPcForceSwitchBtn" style="background:#d97706">🧹 Mevcut Çalışmayı Temizleyip Yükle</button>' +
+          '<button type="button" class="secondary sm" id="sharedPcAbortRestoreBtn">İptal Et (Mevcut Çalışmayı Koru)</button>' +
+        '</div>',
+        'warn'
+      );
+      $('sharedPcPreBackupBtn')?.addEventListener('click', () => $('sharedPcExportBtn')?.click());
+      $('sharedPcForceSwitchBtn')?.addEventListener('click', () => applyValidatedBackup(pendingRestore, true));
+      $('sharedPcAbortRestoreBtn')?.addEventListener('click', () => { pendingRestore = null; $('sharedPcRestoreMsg').hidden = true; });
+      return { ok: false, reason: reasonCode, activeOwner, backupOwner: v.ownerTag, preservedLocalWork: true };
+    }
+    applyValidatedBackup(v, true);
+    return { ok: true, ownerTag: v.ownerTag };
+  }
+
   function buildSummary() {
     const draftCnt = Object.keys(saved.drafts || {}).length;
     const doneCnt = Object.values(saved.done || {}).filter(Boolean).length;
     let studioFiles = 0;
     try { studioFiles = Object.keys((JSON.parse(localStorage.getItem('littlecode-studio-v3') || '{}') || {}).files || {}).length; } catch {}
     const hasUnsaved = draftCnt > 0 || studioFiles > 0 || doneCnt > 0;
+    if ($('sharedPcOwnerInp') && !$('sharedPcOwnerInp').value) {
+      $('sharedPcOwnerInp').value = localStorage.getItem(OWNER_KEY) || (typeof authState !== 'undefined' && authState.user?.email ? authState.user.email : '');
+    }
     $('sharedPcSummary').innerHTML = hasUnsaved
-      ? '<strong>⚠ Kaydedilmemiş / Yerel Çalışma Uyarısı:</strong> Bu tarayıcıda <b>' + doneCnt + '</b> tamamlanan ders, <b>' + draftCnt + '</b> kod taslağı ve <b>' + studioFiles + '</b> Code Studio dosyası bulundu. Temizlemeden önce JSON olarak dışa aktarman önerilir.'
+      ? '<strong>⚠ Kaydedilmemiş / Yerel Çalışma Uyarısı:</strong> Aktif sahip: <code>' + esc(currentOwnerTag()) + '</code> · <b>' + doneCnt + '</b> tamamlanan ders, <b>' + draftCnt + '</b> kod taslağı ve <b>' + studioFiles + '</b> Code Studio dosyası bulundu.'
       : '<strong>✓ Temiz Durum:</strong> Bu tarayıcıda henüz kaydedilmiş ders veya kod taslağı bulunmuyor.';
   }
-  btn.onclick = () => { buildSummary(); dlg.showModal(); };
+  btn.onclick = () => { if ($('sharedPcRestoreMsg')) $('sharedPcRestoreMsg').hidden = true; buildSummary(); dlg.showModal(); };
   if ($('sharedPcCancelTop')) $('sharedPcCancelTop').onclick = () => dlg.close();
   if ($('sharedPcCancelBtn')) $('sharedPcCancelBtn').onclick = () => dlg.close();
+  if ($('sharedPcOwnerInp')) {
+    $('sharedPcOwnerInp').onchange = () => {
+      try { localStorage.setItem(OWNER_KEY, $('sharedPcOwnerInp').value.trim()); } catch {}
+      buildSummary();
+    };
+  }
   if ($('sharedPcExportBtn')) {
     $('sharedPcExportBtn').onclick = () => {
+      const owner = currentOwnerTag();
+      if (owner && owner !== 'misafir') { try { localStorage.setItem(OWNER_KEY, owner); } catch {} }
       const bundle = {
+        schema: 'littlecode-student-backup-v4.3',
         exportedAt: new Date().toISOString(),
-        version: 'LittleCode-v4.2',
+        version: 'LittleCode-v4.3',
+        ownerTag: owner,
         progress: saved,
         codeStudio: (() => { try { return JSON.parse(localStorage.getItem('littlecode-studio-v3') || 'null'); } catch { return null; } })(),
         kademeler: (() => { try { return JSON.parse(localStorage.getItem('littlecode-kademeler-v1') || 'null'); } catch { return null; } })()
       };
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' }));
-      a.download = 'littlecode-yedek-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.download = 'littlecode-yedek-' + owner.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 20) + '-' + new Date().toISOString().slice(0, 10) + '.json';
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    };
+  }
+  if ($('sharedPcImportBtn') && $('sharedPcImportInp')) {
+    $('sharedPcImportBtn').onclick = () => $('sharedPcImportInp').click();
+    $('sharedPcImportInp').onchange = e => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        showRestoreMsg('<strong>✕ Dosya Çok Büyük:</strong> Yedek dosyası 2 MB sınırını aşamaz.', 'bad');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          handleRestoreObject(parsed);
+        } catch {
+          showRestoreMsg('<strong>✕ Bozuk JSON:</strong> Dosya geçerli bir JSON biçiminde değil.', 'bad');
+        }
+      };
+      reader.readAsText(file);
     };
   }
   if ($('sharedPcConfirmBtn')) {
     $('sharedPcConfirmBtn').onclick = () => {
       if (typeof clearLocalProgress === 'function') clearLocalProgress();
       else { try { localStorage.clear(); } catch {} }
-      try { localStorage.removeItem('littlecode-weekly-plan-v42'); } catch {}
+      try { localStorage.removeItem('littlecode-weekly-plan-v42'); localStorage.removeItem(OWNER_KEY); } catch {}
       dlg.close();
       home();
       toast('<span class="toast-ico">🧹</span><span><b>Ortak bilgisayar oturumu temizlendi.</b><small>Yeni öğrenci temiz bir çalışma alanıyla başlayabilir.</small></span>', 'info');
     };
   }
+  window.LCSharedPcBackup = { validateBackupSchema, handleRestoreObject, currentOwnerTag };
 })();
 
 checkBadges(true);

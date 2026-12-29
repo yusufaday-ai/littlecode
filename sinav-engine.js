@@ -136,7 +136,9 @@
     ],
     submissions: [],
     drafts: {},
-    examDrafts: []
+    examDrafts: [],
+    examArchive: [],
+    favoriteQIds: []
   };
 
   let db = structuredClone(DEFAULT_DATA);
@@ -145,7 +147,9 @@
     if (raw && typeof raw === 'object') db = {
       ...db, ...raw,
       customQuestions: Array.isArray(raw.customQuestions) ? raw.customQuestions : [],
-      examDrafts: Array.isArray(raw.examDrafts) ? raw.examDrafts : []
+      examDrafts: Array.isArray(raw.examDrafts) ? raw.examDrafts : [],
+      examArchive: Array.isArray(raw.examArchive) ? raw.examArchive : [],
+      favoriteQIds: Array.isArray(raw.favoriteQIds) ? raw.favoriteQIds : []
     };
   } catch {}
   function saveDb() { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch {} }
@@ -460,15 +464,18 @@
     const curMeta = () => ({ ...meta, booklet: a4ModalBooklet });
     const paint = () => {
       $('a4TabStudent').className = (a4ModalMode === 'student' ? 'primary' : 'secondary') + ' sm';
+      if ($('a4TabSheet')) $('a4TabSheet').className = (a4ModalMode === 'sheet' ? 'primary' : 'secondary') + ' sm';
       $('a4TabKey').className = (a4ModalMode === 'key' ? 'primary' : 'secondary') + ' sm';
       stage.innerHTML = window.LCSinavDocx.buildA4PreviewHtml(curMeta(), questions, a4ModalMode, TYPE_LABELS);
     };
     paint();
     if ($('a4BookletSel')) $('a4BookletSel').onchange = () => { a4ModalBooklet = $('a4BookletSel').value; paint(); };
     $('a4TabStudent').onclick = () => { a4ModalMode = 'student'; paint(); };
+    if ($('a4TabSheet')) $('a4TabSheet').onclick = () => { a4ModalMode = 'sheet'; paint(); };
     $('a4TabKey').onclick = () => { a4ModalMode = 'key'; paint(); };
     $('a4PrintBtn').onclick = () => window.LCSinavDocx.printA4Document(curMeta(), questions, a4ModalMode, TYPE_LABELS);
     $('a4DocxStudentBtn').onclick = () => window.LCSinavDocx.downloadDocx(curMeta(), questions, 'student', TYPE_LABELS);
+    if ($('a4DocxSheetBtn')) $('a4DocxSheetBtn').onclick = () => window.LCSinavDocx.downloadDocx(curMeta(), questions, 'sheet', TYPE_LABELS);
     $('a4DocxKeyBtn').onclick = () => window.LCSinavDocx.downloadDocx(curMeta(), questions, 'key', TYPE_LABELS);
     $('a4CloseBtn').onclick = () => dlg.close();
     if (!dlg.open) dlg.showModal();
@@ -486,7 +493,7 @@
     content.innerHTML =
       '<section class="hero">' +
         '<div>' +
-          '<div class="eyebrow">LittleCode Sınav Merkezi 2.1 (v4.2.1) • Hiyerarşik Kazanım Seçimi &amp; Gerçek A4 / DOCX</div>' +
+          '<div class="eyebrow">LittleCode Sınav Merkezi 2.2 (v4.3) • Şablonlar, Arşiv, Soru Bankası, Optik Cevap Kâğıdı &amp; A4 / DOCX</div>' +
           '<h1>Sınav Merkezi</h1>' +
           '<p><strong>' + totalCourses + ' ders</strong>, <strong>' + totalKazanim + ' kazanım</strong> ve <strong>' + totalBank + '</strong> soruluk MEB uyumlu havuz; hiyerarşik konu/kazanım seçimi, 10 soru türü, düzenlenebilir soru kartları ve bağımsız A4 / PDF / gerçek DOCX baskı.</p>' +
         '</div>' +
@@ -506,6 +513,7 @@
 
       '<div class="ex-tabs" role="tablist">' +
         '<button type="button" class="ex-tab' + (activeTab === 'builder' ? ' active' : '') + '" data-ex-tab="builder">👩‍🏫 Sınav Hazırla, A4 Önizle &amp; DOCX</button>' +
+        '<button type="button" class="ex-tab' + (activeTab === 'archive' ? ' active' : '') + '" data-ex-tab="archive">📚 Arşiv &amp; Soru Bankası (' + ((db.examArchive || []).length + db.exams.length) + ')</button>' +
         '<button type="button" class="ex-tab' + (activeTab === 'student' ? ' active' : '') + '" data-ex-tab="student">🧑‍🎓 Sınav Kodu ile Giriş</button>' +
         '<button type="button" class="ex-tab' + (activeTab === 'classes' ? ' active' : '') + '" data-ex-tab="classes">🏫 Sınıflar &amp; Öğretmen Onayı</button>' +
         '<button type="button" class="ex-tab' + (activeTab === 'reports' ? ' active' : '') + '" data-ex-tab="reports">📊 Kazanım Denetimi &amp; Raporlar</button>' +
@@ -517,6 +525,7 @@
     const panel = $('exTabPanel');
     if (activeTab === 'student') renderStudentJoin(panel);
     else if (activeTab === 'builder') renderExamBuilder(panel);
+    else if (activeTab === 'archive') renderArchiveAndBank(panel);
     else if (activeTab === 'classes') renderClassesAndGrading(panel);
     else renderReports(panel);
   }
@@ -649,9 +658,25 @@
       bState.courseId = COURSES_META[0]?.id || 'ALL';
     }
 
+    const EXAM_TEMPLATES = {
+      'yazili-20': { label: '1. Dönem 20 Soruluk Karma Yazılı (40 dk · A/B)', title: '1. Dönem 1. Yazılı Yoklama', durationMin: 40, totalPoints: 100, booklet: 'A/B', types: { test: 8, tf: 3, fill: 2, match: 2, code_output: 2, code_fix: 1, code_write: 1, web_design: 0, circuit_task: 0, open: 1 } },
+      'kodlama-10': { label: 'Uygulamalı Kodlama & Hata Ayıklama Sınavı (10 Soru · 40 dk)', title: 'Uygulamalı Kodlama Sınavı', durationMin: 40, totalPoints: 100, booklet: 'A/B', types: { test: 2, tf: 0, fill: 0, match: 0, code_output: 3, code_fix: 2, code_write: 2, web_design: 0, circuit_task: 0, open: 1 } },
+      'quiz-10': { label: '10 Soruluk Hızlı Ders Sonu Quiz (15 dk)', title: 'Ders Sonu Hızlı Değerlendirme (Quiz)', durationMin: 15, totalPoints: 100, booklet: 'A', types: { test: 6, tf: 2, fill: 2, match: 0, code_output: 0, code_fix: 0, code_write: 0, web_design: 0, circuit_task: 0, open: 0 } },
+      'klasik-12': { label: 'Klasik + Çoktan Seçmeli Karma Yazılı (12 Soru · 40 dk)', title: '2. Dönem Karma Yazılı Sınavı', durationMin: 40, totalPoints: 100, booklet: 'A/B', types: { test: 6, tf: 2, fill: 0, match: 1, code_output: 0, code_fix: 0, code_write: 0, web_design: 0, circuit_task: 0, open: 3 } }
+    };
+
     el.innerHTML =
       '<section class="panel">' +
-        '<h2>1. Sınav Kimliği, Baskı Bilgileri &amp; Ders Seçimi</h2>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">' +
+          '<h2 style="margin:0">1. Sınav Kimliği, Hazır Şablonlar &amp; Ders Seçimi</h2>' +
+          '<div class="tools" style="gap:6px">' +
+            '<select id="exTemplateSel" aria-label="Hazır sınav şablonu" style="padding:6px 10px;border-radius:9px;border:1px solid var(--line);font-size:12.5px;background:var(--surface);color:var(--ink)">' +
+              '<option value="">📋 Hazır Sınav Şablonu Seç...</option>' +
+              Object.entries(EXAM_TEMPLATES).map(([k, t]) => '<option value="' + k + '">' + esc(t.label) + '</option>').join('') +
+            '</select>' +
+            '<button type="button" class="secondary sm" id="applyTplBtn">⚡ Şablonu Uygula</button>' +
+          '</div>' +
+        '</div>' +
         '<div class="ex-grid-4">' +
           '<div class="ex-form-group"><label for="exSchool">Okul Adı (A4 / DOCX Başlık)</label><input id="exSchool" value="' + esc(bState.schoolName) + '"></div>' +
           '<div class="ex-form-group"><label for="exCourse">Ders Seçimi (' + COURSES_META.length + ' Ders)</label>' +
@@ -720,7 +745,9 @@
             '<button type="button" class="secondary sm" id="saveDraftBtn">💾 Taslak Kaydet</button>' +
             '<button type="button" class="primary sm" id="openA4PreviewBtn">🖨 A4 Baskı Önizleme (A/B)</button>' +
             '<button type="button" class="secondary sm" id="dlStudentDocxBtn">📘 Öğrenci .DOCX</button>' +
+            '<button type="button" class="secondary sm" id="dlSheetDocxBtn">📋 Cevap Kâğıdı .DOCX</button>' +
             '<button type="button" class="secondary sm" id="dlKeyDocxBtn">🔑 Anahtar .DOCX</button>' +
+            '<button type="button" class="secondary sm" id="archiveExamBtn">📦 Arşive Kaydet</button>' +
             '<button type="button" class="primary sm" id="createExamBtn" style="background:#059669">✦ Sınav Kodu Oluştur</button>' +
           '</div>' +
         '</div>' +
@@ -1172,6 +1199,32 @@
     $('exTotalPts').onchange = () => { bState.totalPoints = Number($('exTotalPts').value) || 100; bState.picked = distributePoints(bState.picked, bState.totalPoints); renderPickedCards(); };
     $('generatePickBtn').onclick = pickQuestionsStrictly;
 
+    // Hazır Sınav Şablonu Uygulama (v4.3)
+    if ($('applyTplBtn')) {
+      $('applyTplBtn').onclick = () => {
+        const key = $('exTemplateSel')?.value;
+        const tpl = EXAM_TEMPLATES[key];
+        if (!tpl) return;
+        bState.title = tpl.title;
+        bState.durationMin = tpl.durationMin;
+        bState.totalPoints = tpl.totalPoints;
+        bState.booklet = tpl.booklet;
+        Object.keys(TYPE_LABELS).forEach(t => {
+          const q = Number(tpl.types[t] || 0);
+          bState.typeEnabled[t] = q > 0;
+          bState.typeQuota[t] = q;
+        });
+        if ($('exTitle')) $('exTitle').value = tpl.title;
+        if ($('exDur')) $('exDur').value = String(tpl.durationMin);
+        if ($('exTotalPts')) $('exTotalPts').value = String(tpl.totalPoints);
+        if ($('exBooklet')) $('exBooklet').value = tpl.booklet;
+        renderTypesGrid();
+        pickQuestionsStrictly();
+        $('builderMsg').textContent = '📋 Şablon uygulandı: ' + tpl.label + ' (' + bState.picked.length + ' soru seçildi).';
+        $('builderMsg').className = 'feedback show good';
+      };
+    }
+
     // Sınavı oluşturmadan BAĞIMSIZ A4 Baskı Önizleme ve Ayrı DOCX İndirme
     $('openA4PreviewBtn').onclick = () => openA4Modal(readMetaFromInputs(), bState.picked, 'student');
     $('dlStudentDocxBtn').onclick = () => {
@@ -1180,12 +1233,39 @@
       $('builderMsg').textContent = '✓ Öğrenci kitapçığı (gerçek .docx) indirildi: ' + r.fname + ' (' + r.size + ' bayt)';
       $('builderMsg').className = 'feedback show good';
     };
+    if ($('dlSheetDocxBtn')) {
+      $('dlSheetDocxBtn').onclick = () => {
+        if (!bState.picked.length) return;
+        const r = window.LCSinavDocx.downloadDocx(readMetaFromInputs(), bState.picked, 'sheet', TYPE_LABELS);
+        $('builderMsg').textContent = '✓ Yazdırılabilir öğrenci cevap kâğıdı (.docx) indirildi: ' + r.fname + ' (' + r.size + ' bayt)';
+        $('builderMsg').className = 'feedback show good';
+      };
+    }
     $('dlKeyDocxBtn').onclick = () => {
       if (!bState.picked.length) return;
       const r = window.LCSinavDocx.downloadDocx(readMetaFromInputs(), bState.picked, 'key', TYPE_LABELS);
       $('builderMsg').textContent = '✓ Öğretmen cevap anahtarı (ayrı .docx) indirildi: ' + r.fname + ' (' + r.size + ' bayt)';
       $('builderMsg').className = 'feedback show good';
     };
+    if ($('archiveExamBtn')) {
+      $('archiveExamBtn').onclick = () => {
+        if (!bState.picked.length) return;
+        const meta = readMetaFromInputs();
+        const entry = {
+          id: 'arc-' + Date.now(),
+          archivedAt: new Date().toLocaleDateString('tr-TR') + ' ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+          courseId: bState.courseId, schoolName: meta.schoolName, courseName: meta.courseName,
+          title: meta.title || 'Arşivlenen Sınav', date: meta.date, durationMin: meta.durationMin,
+          totalPoints: bState.picked.reduce((s, q) => s + (Number(q.points) || 10), 0),
+          booklet: meta.booklet, questions: structuredClone(bState.picked)
+        };
+        db.examArchive = db.examArchive || [];
+        db.examArchive.unshift(entry);
+        saveDb();
+        $('builderMsg').textContent = '📦 Sınav arşive kaydedildi: "' + entry.title + '" (' + entry.questions.length + ' soru). Arşiv & Soru Bankası sekmesinden erişebilirsin.';
+        $('builderMsg').className = 'feedback show good';
+      };
+    }
 
     $('createExamBtn').onclick = () => {
       const meta = readMetaFromInputs();
@@ -1241,6 +1321,125 @@
     renderTypesGrid();
     renderDraftsList();
     if (!bState.picked.length) pickQuestionsStrictly(); else renderPickedCards();
+  }
+
+  // ==================== 2B. SINAV ARŞİVİ & YENİDEN KULLANILABİLİR SORU BANKASI (v4.3) ====================
+  let bankQuery = '', bankType = 'ALL', bankOnlyFav = false;
+  function renderArchiveAndBank(el) {
+    const allArchived = [
+      ...(db.examArchive || []),
+      ...db.exams.map(ex => ({
+        id: 'ex-' + ex.code, archivedAt: ex.date || 'Aktif', isLiveCode: true, code: ex.code,
+        courseId: ex.courseId || 'ALL', schoolName: ex.schoolName || bState.schoolName,
+        courseName: ex.course, title: ex.title, date: ex.date, durationMin: ex.durationMin,
+        totalPoints: ex.totalPoints, booklet: ex.booklet || 'A/B', questions: resolveExamQuestions(ex)
+      }))
+    ];
+    const favSet = new Set(db.favoriteQIds || []);
+    const qLow = bankQuery.trim().toLocaleLowerCase('tr');
+    const filteredBank = QUESTION_BANK.filter(q => {
+      if (bankOnlyFav && !favSet.has(q.id)) return false;
+      if (bankType !== 'ALL' && q.type !== bankType) return false;
+      if (qLow && !((q.prompt + ' ' + q.kazanim + ' ' + q.unit + ' ' + q.course).toLocaleLowerCase('tr').includes(qLow))) return false;
+      return true;
+    });
+
+    el.innerHTML =
+      '<div class="ex-grid-2">' +
+        '<section class="panel">' +
+          '<h2>📦 Sınav Arşivi (' + allArchived.length + ' Kayıt)</h2>' +
+          '<p class="muted" style="font-size:13px">Önceki dönem yazılılarını ve oluşturulan sınavları arşive alıp tek tıkla kopyalayabilir, A4 kitapçık veya optik cevap kâğıdı basabilirsin.</p>' +
+          '<div style="display:grid;gap:8px;max-height:430px;overflow:auto">' +
+            (allArchived.length ? allArchived.map((a, idx) =>
+              '<div class="ex-q-card">' +
+                '<div class="ex-q-head"><strong>' + esc(a.title) + '</strong><span class="ex-q-badge">' + (a.isLiveCode ? esc(a.code) : 'Arşiv') + ' · ' + (a.questions?.length || 0) + ' soru</span></div>' +
+                '<div class="muted" style="font-size:12px">' + esc(a.courseName) + ' · ' + esc(a.archivedAt) + ' · ' + (a.durationMin || 40) + ' dk · ' + (a.totalPoints || 100) + 'p</div>' +
+                '<div class="ex-q-actions" style="margin-top:6px">' +
+                  '<button type="button" class="ex-mini-act" data-arc-clone="' + idx + '">📂 Oluşturucuya Kopyala</button>' +
+                  '<button type="button" class="ex-mini-act" data-arc-a4="' + idx + '">🖨 A4 Kitapçık</button>' +
+                  '<button type="button" class="ex-mini-act" data-arc-sheet="' + idx + '">📋 Cevap Kâğıdı</button>' +
+                  (!a.isLiveCode ? '<button type="button" class="ex-mini-act danger" data-arc-del="' + esc(a.id) + '">✕ Sil</button>' : '') +
+                '</div>' +
+              '</div>'
+            ).join('') : '<p class="muted">Henüz arşivlenmiş sınav yok.</p>') +
+          '</div>' +
+        '</section>' +
+
+        '<section class="panel">' +
+          '<h2>📚 Yeniden Kullanılabilir Soru Bankası (' + filteredBank.length + ' / ' + QUESTION_BANK.length + ')</h2>' +
+          '<div class="tools" style="margin-bottom:8px;gap:6px">' +
+            '<input id="bankSearchInp" type="search" value="' + esc(bankQuery) + '" placeholder="Soru, kazanım veya ders ara..." style="flex:1;min-width:150px;padding:7px 10px;border-radius:9px;border:1px solid var(--line)">' +
+            '<select id="bankTypeSel" aria-label="Soru türü filtresi" style="padding:7px;border-radius:9px;border:1px solid var(--line)">' +
+              '<option value="ALL">Tüm Türler</option>' +
+              Object.entries(TYPE_LABELS).map(([k, v]) => '<option value="' + k + '"' + (bankType === k ? ' selected' : '') + '>' + esc(v) + '</option>').join('') +
+            '</select>' +
+            '<label style="font-size:12.5px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="bankFavChk"' + (bankOnlyFav ? ' checked' : '') + '> ★ Favoriler (' + favSet.size + ')</label>' +
+          '</div>' +
+          '<div id="bankActionMsg" class="feedback" role="status"></div>' +
+          '<div style="display:grid;gap:8px;max-height:400px;overflow:auto">' +
+            filteredBank.slice(0, 40).map(q =>
+              '<div class="ex-q-card">' +
+                '<div class="ex-q-head"><span class="ex-type-pill">' + esc(TYPE_LABELS[q.type] || q.type) + '</span>' +
+                  '<div class="ex-q-actions">' +
+                    '<button type="button" class="ex-mini-act" data-bank-fav="' + esc(q.id) + '">' + (favSet.has(q.id) ? '★ Favori' : '☆ Favorile') + '</button>' +
+                    '<button type="button" class="ex-mini-act" data-bank-add="' + esc(q.id) + '">＋ Aktif Sınava Ekle</button>' +
+                  '</div>' +
+                '</div>' +
+                '<p style="margin:4px 0;font-size:13px">' + esc(q.prompt) + '</p>' +
+                '<small class="muted">' + esc(q.course) + ' › ' + esc(q.unit) + ' › ' + esc(q.kazanim) + '</small>' +
+              '</div>'
+            ).join('') +
+            (filteredBank.length > 40 ? '<p class="muted" style="font-size:12px">İlk 40 sonuç gösteriliyor — daraltmak için arama kutusunu kullanın.</p>' : '') +
+          '</div>' +
+        '</section>' +
+      '</div>';
+
+    el.querySelectorAll('[data-arc-clone]').forEach(b => {
+      b.onclick = () => {
+        const a = allArchived[+b.dataset.arcClone];
+        if (!a) return;
+        bState.title = a.title + ' (Arşiv Kopyası)';
+        bState.courseName = a.courseName;
+        bState.schoolName = a.schoolName || bState.schoolName;
+        bState.durationMin = a.durationMin || 40;
+        bState.picked = structuredClone(a.questions || []);
+        activeTab = 'builder';
+        render();
+      };
+    });
+    el.querySelectorAll('[data-arc-a4]').forEach(b => {
+      b.onclick = () => { const a = allArchived[+b.dataset.arcA4]; if (a) openA4Modal(a, a.questions || [], 'student'); };
+    });
+    el.querySelectorAll('[data-arc-sheet]').forEach(b => {
+      b.onclick = () => { const a = allArchived[+b.dataset.arcSheet]; if (a) openA4Modal(a, a.questions || [], 'sheet'); };
+    });
+    el.querySelectorAll('[data-arc-del]').forEach(b => {
+      b.onclick = () => { db.examArchive = (db.examArchive || []).filter(x => x.id !== b.dataset.arcDel); saveDb(); render(); };
+    });
+    $('bankSearchInp').oninput = () => { bankQuery = $('bankSearchInp').value; render(); };
+    $('bankTypeSel').onchange = () => { bankType = $('bankTypeSel').value; render(); };
+    $('bankFavChk').onchange = () => { bankOnlyFav = $('bankFavChk').checked; render(); };
+    el.querySelectorAll('[data-bank-fav]').forEach(b => {
+      b.onclick = () => {
+        const id = b.dataset.bankFav;
+        db.favoriteQIds = db.favoriteQIds || [];
+        const ix = db.favoriteQIds.indexOf(id);
+        if (ix >= 0) db.favoriteQIds.splice(ix, 1); else db.favoriteQIds.push(id);
+        saveDb(); render();
+      };
+    });
+    el.querySelectorAll('[data-bank-add]').forEach(b => {
+      b.onclick = () => {
+        const q = BANK_BY_ID.get(b.dataset.bankAdd);
+        if (!q) return;
+        bState.picked.push({ ...q });
+        bState.picked = distributePoints(bState.picked, bState.totalPoints);
+        if ($('bankActionMsg')) {
+          $('bankActionMsg').textContent = '✓ Soru aktif sınava eklendi! (Aktif sınavda ' + bState.picked.length + ' soru var.)';
+          $('bankActionMsg').className = 'feedback show good';
+        }
+      };
+    });
   }
 
   // ==================== 3. SINIFLAR & ÖĞRETMEN ONAYI ====================

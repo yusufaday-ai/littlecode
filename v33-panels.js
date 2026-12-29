@@ -400,6 +400,22 @@
           '</div>' +
         '</div>' +
 
+        '<div class="proj-batch-card" style="margin-top:14px" id="v43LessonPlansBox">' +
+          '<div class="proj-batch-top"><strong>📋 40 Dakikalık Hazır Ders Planları (A4 Yazdırılabilir — v4.3)</strong>' +
+            '<div class="tools" style="gap:6px">' +
+              '<select id="v43PlanSel" aria-label="Ders planı seçimi" style="padding:6px 10px;border-radius:8px;border:1px solid var(--line);font-size:12.5px">' +
+                '<option value="python">🐍 Python: Koşullar &amp; Döngüler (9. Sınıf · 40 dk)</option>' +
+                '<option value="html">🌐 HTML/CSS: Duyarlı Kart Tasarımı (10. Sınıf · 40 dk)</option>' +
+                '<option value="sql">🗄 SQL: WHERE &amp; GROUP BY Sorguları (10. Sınıf · 40 dk)</option>' +
+                '<option value="circuit">⚡ Circuit Lab 4.3: Breadboard, LED &amp; Multimetre (11. Sınıf · 40 dk)</option>' +
+                '<option value="network">🌐 Ağ Lab 4.3: IP, Alt Ağ, DHCP &amp; DNS (11. Sınıf · 40 dk)</option>' +
+              '</select>' +
+              '<button type="button" class="primary sm" id="v43PrintPlanBtn">🖨 A4 Ders Planı Yazdır</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="v43PlanBody" style="margin-top:8px"></div>' +
+        '</div>' +
+
         '<div class="proj-batch-card" style="margin-top:14px" id="v41PilotChecklist">' +
           '<strong>🏫 Gerçek Okul 40 Dakikalık Öğretmen Pilot Test Senaryosu (v4.2)</strong>' +
           '<div style="display:grid;gap:6px;font-size:13px">' +
@@ -430,13 +446,23 @@
           '<code id="v42QrUrlText" style="word-break:break-all;font-size:11.5px;padding:6px;border-radius:6px;background:var(--surface-2)">' + esc(safeUrl) + '</code>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
             '<button type="button" class="secondary sm" id="v42QrCopyBtn">📋 Adresi Kopyala</button>' +
-            '<button type="button" class="secondary sm" id="v42QrPrintBtn">🖨 Kartı Yazdır</button>' +
+            '<button type="button" class="primary sm" id="v42QrPrintBtn">🖨 A4 QR İstasyon Kartı Yazdır</button>' +
           '</div>' +
         '</div>';
       const cbtn = box.querySelector('#v42QrCopyBtn');
       if (cbtn) cbtn.onclick = () => { navigator.clipboard?.writeText(safeUrl).catch(() => {}); cbtn.textContent = '✓ Kopyalandı'; };
       const pbtn = box.querySelector('#v42QrPrintBtn');
-      if (pbtn) pbtn.onclick = () => window.print();
+      if (pbtn) pbtn.onclick = () => {
+        const qrSvg = buildSafeQrSvg(safeUrl);
+        const cardHtml = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>LittleCode A4 QR Ders İstasyon Kartı</title><style>@page{size:A4 portrait;margin:16mm}body{font:12pt/1.5 "Segoe UI",Arial,sans-serif;color:#0f172a;margin:0}.card{border:2px solid #4f46e5;border-radius:16px;padding:22px;display:grid;gap:14px}.head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e2e8f0;padding-bottom:10px}.qr-row{display:flex;gap:22px;align-items:center}.steps{background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 16px}.foot{font-size:10pt;color:#475569;border-top:1px dashed #cbd5e1;padding-top:8px}</style></head><body>' +
+          '<div class="card"><div class="head"><div><strong style="font-size:16pt;color:#4f46e5">LittleCode — A4 QR Ders İstasyon Kartı</strong><div>Hedef: ' + esc(type === 'lesson' ? 'Ders Bağlantısı' : type === 'project' ? 'Proje Görevi' : 'Sınav Girişi') + ' · <code>' + esc(val || 'python/1') + '</code></div></div><span>Tarih: ' + new Date().toLocaleDateString('tr-TR') + '</span></div>' +
+          '<div class="qr-row"><div>' + qrSvg + '</div><div><h3 style="margin:0 0 6px">📱 Telefon / Tablet / Akıllı Tahta ile Okut</h3><p style="margin:0 0 8px"><code>' + esc(safeUrl) + '</code></p><p style="margin:0;color:#047857;font-weight:700">✓ Gizli anahtar, cevap anahtarı ve kişisel öğrenci verisi içermez.</p></div></div>' +
+          '<div class="steps"><strong>Öğrenci İstasyon Adımları:</strong><ol style="margin:6px 0 0"><li>QR kodu okutup bağlantıyı aç.</li><li>A. Konu Anlatımı ve B. Uygulamalı Örnekleri incele.</li><li>C. Sıra Sizde görevini tamamla ve sonucunu öğretmeninle paylaş.</li><li>Ders sonunda ortak bilgisayar kullanıyorsan sağ üstten <b>🧹 Oturumu Temizle</b> ile çıkış yap.</li></ol></div>' +
+          '<div class="foot">LittleCode Bilişim Teknolojileri Akademisi · littlecode.com.tr · A4 Baskı Formatı</div></div></body></html>';
+        const w = window.open('', '_blank', 'width=840,height=980');
+        if (w) { w.document.open(); w.document.write(cardHtml); w.document.close(); setTimeout(() => { try { w.print(); } catch {} }, 250); }
+        else window.print();
+      };
     }
     renderQr();
     host.querySelector('#v42QrGenBtn').onclick = renderQr;
@@ -445,6 +471,41 @@
       host.querySelector('#v42QrTarget').value = t === 'lesson' ? 'python/1' : t === 'project' ? 'html-bilim' : 'LC-9A-TEST';
       renderQr();
     };
+
+    // 40 Dakikalık Hazır Ders Planı Oluşturucu (v4.3)
+    const PLANS_40 = {
+      python: { title: 'Python Koşul ve Döngü Yapıları', grade: '9. Sınıf · Programlama Temelleri', kazanim: 'BT.9.2.1 — Karar ve döngü yapılarını kullanarak problem çözer.', qr: 'https://littlecode.com.tr/#/ders/python/2', phases: [['0–5 dk', 'Giriş & Isınma', 'Akıllı tahtada QR kart paylaşılır; günlük hayattan karar örneği (not >= 50) tartışılır.'], ['5–15 dk', 'Kavram & Görsel', 'A. Konu Anlatımı üzerindeki sık yapılan hatalar (: ve girinti) ile döngü animasyonu incelenir.'], ['15–30 dk', 'Uygulamalı Kodlama', 'Code Studio 3.3 üzerinde öğrenciler 1..N çift sayı toplamı görevini çözer; aşamalı ipuçları kullanılır.'], ['30–40 dk', 'Değerlendirme & Çıkış', 'Kolay/Orta alıştırma kontrolü + ortak PC "🧹 Oturumu Temizle" adımı tamamlanır.']] },
+      html: { title: 'HTML5 & Duyarlı CSS Grid Tasarımı', grade: '10. Sınıf · Web Tabanlı Uygulama', kazanim: 'BT.10.1.3 — Semantik HTML ve duyarlı CSS Grid yerleşimi uygular.', qr: 'https://littlecode.com.tr/#/ders/html/1', phases: [['0–5 dk', 'Giriş', 'Mobil ve masaüstü ekran farkı canlı önizleme ile gösterilir.'], ['5–15 dk', 'Kavram & Görsel', 'Semantik etiketler (<header>, <article>) ve erişilebilir alt öznitelikleri işlenir.'], ['15–30 dk', 'Uygulamalı Tasarım', 'Code Studio Görselden Kodlama modunda 3 kartlı duyuru panosu oluşturulur.'], ['30–40 dk', 'Değerlendirme', 'Otomatik erişilebilirlik + duyarlı kontrol ve proje portfolyosu kaydı.']] },
+      sql: { title: 'SQL Filtreleme ve Gruplama (WHERE / GROUP BY)', grade: '10. Sınıf · Veri Tabanı Organizasyonu', kazanim: 'BT.10.2.2 — SQL SELECT, WHERE ve GROUP BY sorgularıyla veri analiz eder.', qr: 'https://littlecode.com.tr/#/ders/sql/1', phases: [['0–5 dk', 'Giriş', 'Okul öğrenci tablosu şeması (ogrenciler) akıllı tahtada açılır.'], ['5–15 dk', 'Kavram & Görsel', 'WHERE satır filtresi ile GROUP BY toplulaştırma farkı animasyonla gösterilir.'], ['15–30 dk', 'Uygulamalı Sorgu', 'Code Studio SQL motorunda sınıfa göre ortalama ve yüksek not sorguları yazılır.'], ['30–40 dk', 'Değerlendirme', 'Sınav Merkezi 5 soruluk hızlı quiz ile pekiştirme.']] },
+      circuit: { title: 'Breadboard Devresi & Doğrudan Pin Probuyla Ölçüm', grade: '11. Sınıf · Robotik & Kodlama', kazanim: 'BT.11.1.1 — Seri dirençli LED devresi kurar ve multimetreyle ölçüm yapar.', qr: 'https://littlecode.com.tr/circuit-lab/index.html', phases: [['0–5 dk', 'Giriş', 'Breadboard orta kanal yalıtımı ve güç rayları gösterilir.'], ['5–15 dk', 'Kavram & Güvenlik', 'Ohm Yasası (V=I·R), paralel voltaj, seri akım ve enerjisiz direnç ölçüm kuralları anlatılır.'], ['15–30 dk', 'Uygulama (Circuit Lab 4.3)', 'LED + 220 Ω direnç kurulur; doğrudan bileşen pinlerine kırmızı/siyah prob yerleştirilerek V, mA ve Ω okunur.'], ['30–40 dk', 'Değerlendirme', 'Devre kontrolü (✓) ve JSON devre kaydı dışa aktarılır.']] },
+      network: { title: 'IPv4, Alt Ağ, DHCP ve DNS Sorun Giderme', grade: '11. Sınıf · Ağ Sistemleri', kazanim: 'BT.11.3.1 — Aynı/farklı alt ağ iletişimini, DHCP ve DNS çalışma mantığını uygular.', qr: 'https://littlecode.com.tr/#/ders/arduino/0', phases: [['0–5 dk', 'Giriş', 'Aynı sınıftaki iki PC ile okul dışı sunucuya erişim farkı tartışılır.'], ['5–15 dk', 'Kavram & Paket İzleme', 'L2 Switch (ARP) vs L3 Router (Gateway) ve DHCP DORA adımları canlı gösterilir.'], ['15–30 dk', 'Sorun Giderme (Ağ Lab 4.3)', 'Öğrenciler 3 etkileşimli arıza görevini (DHCP, Gateway, DNS) çözerek doğrular.'], ['30–40 dk', 'Değerlendirme', 'Çözülen görev sayısı kontrol edilir ve ortak PC temizliği yapılır.']] }
+    };
+    function renderLessonPlan40() {
+      const k = host.querySelector('#v43PlanSel')?.value || 'python';
+      const p = PLANS_40[k] || PLANS_40.python;
+      const box = host.querySelector('#v43PlanBody');
+      if (!box) return;
+      box.innerHTML =
+        '<div style="font-size:12.8px;margin-bottom:6px"><strong>' + esc(p.title) + '</strong> · <span class="muted">' + esc(p.grade) + '</span> · <em>' + esc(p.kazanim) + '</em></div>' +
+        '<table class="ex-table" style="font-size:12px"><thead><tr><th style="width:76px">Süre</th><th style="width:155px">Aşama</th><th>Öğretmen &amp; Öğrenci Etkinliği</th></tr></thead><tbody>' +
+          p.phases.map(([t, stg, desc]) => '<tr><td><strong>' + esc(t) + '</strong></td><td>' + esc(stg) + '</td><td>' + esc(desc) + '</td></tr>').join('') +
+        '</tbody></table>';
+    }
+    renderLessonPlan40();
+    host.querySelector('#v43PlanSel')?.addEventListener('change', renderLessonPlan40);
+    host.querySelector('#v43PrintPlanBtn')?.addEventListener('click', () => {
+      const k = host.querySelector('#v43PlanSel')?.value || 'python';
+      const p = PLANS_40[k] || PLANS_40.python;
+      const qr = buildSafeQrSvg(p.qr);
+      const html = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>40 Dakikalık Ders Planı — ' + esc(p.title) + '</title><style>@page{size:A4 portrait;margin:15mm}body{font:11pt/1.5 "Segoe UI",Arial,sans-serif;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #94a3b8;padding:8px;text-align:left}th{background:#f1f5f9}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:2px solid #4f46e5;padding-bottom:10px}</style></head><body>' +
+        '<div class="top"><div><h2 style="margin:0;color:#4f46e5">LittleCode — 40 Dakikalık Ders Planı</h2><p style="margin:4px 0"><strong>Ders:</strong> ' + esc(p.title) + ' (' + esc(p.grade) + ')</p><p style="margin:0"><strong>Kazanım:</strong> ' + esc(p.kazanim) + '</p></div><div>' + qr + '</div></div>' +
+        '<table><thead><tr><th>Süre</th><th>Aşama</th><th>Etkinlik Akışı</th></tr></thead><tbody>' +
+          p.phases.map(([t, stg, desc]) => '<tr><td><b>' + esc(t) + '</b></td><td>' + esc(stg) + '</td><td>' + esc(desc) + '</td></tr>').join('') +
+        '</tbody></table></body></html>';
+      const w = window.open('', '_blank', 'width=860,height=1000');
+      if (w) { w.document.open(); w.document.write(html); w.document.close(); setTimeout(() => { try { w.print(); } catch {} }, 250); }
+      else window.print();
+    });
 
     host.querySelector('#tAddAsgBtn').onclick = () => {
       const title = host.querySelector('#tAsgTitle').value.trim();

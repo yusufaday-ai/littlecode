@@ -17,7 +17,7 @@
     })();
   </script>
   <link rel="stylesheet" href="style.css?v=3.4">
-  <link rel="stylesheet" href="code-studio.css?v=4.2.1">
+  <link rel="stylesheet" href="code-studio.css?v=4.3">
 </head>
 <body data-view="studio">
   <a class="skip-link" href="#csWorkspace">Kodlama alanına geç</a>
@@ -30,7 +30,7 @@
             <img class="brand-svg" src="favicon.svg" width="38" height="38" alt="">
             <span class="top-brand-text"><b>Little<span>Code</span></b></span>
           </a>
-          <span class="cs-brand-pill">Code Studio 3.2</span>
+          <span class="cs-brand-pill">Code Studio 3.3</span>
         </div>
         <div class="header-actions">
           <a class="xp header-xp" href="index.html#/ilerleme" title="Toplam deneyim puanı">⚡ <b id="csXp">0</b> XP</a>
@@ -189,9 +189,12 @@
               <option value="edu">⚡ Eğitim Yorumlayıcısı (Çevrimdışı)</option>
             </select>
           </label>
-          <a class="primary sm" id="csCircuitLabLink" href="circuit-lab/index.html" style="text-decoration:none" hidden>⚡ Circuit Lab 4.2’de Devreyi Kur →</a>
+          <a class="primary sm" id="csCircuitLabLink" href="circuit-lab/index.html" style="text-decoration:none" hidden>⚡ Circuit Lab 4.3’te Devreyi Kur →</a>
           <button type="button" class="secondary sm" id="csPySampleBtn" title="import math, fonksiyon, sınıf, liste, sözlük ve list comprehension örneği yükle">🧪 Pyodide Örneği</button>
           <button type="button" class="secondary sm" id="csPersonalBtn" title="Yaptığın kodlama hatalarına göre alıştırma üret">🧠 Hatalarıma Özel</button>
+          <select id="csLangExamplesSel" aria-label="Aktif dile özel hazır örnekler" style="padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:12.5px;max-width:210px"><option value="">📚 Hazır Örnekler...</option></select>
+          <button type="button" class="secondary sm" id="csMiniTopicBtn" title="Aktif dil için mini konu özeti ve sözdizimi rehberi">📖 Mini Konu Özeti</button>
+          <span class="cs-badge" id="csAdaptiveBadge" title="Başarı serisine göre uyarlanan zorluk seviyesi">🎯 Seviye: Başlangıç</span>
         </div>
 
         <div class="cs-tool-group">
@@ -212,6 +215,9 @@
           <button type="button" id="csReportBtn" hidden></button>
         </div>
       </div>
+
+      <!-- Seçili Dile Özel Mini Konu Anlatımı Çekmecesi (Code Studio 3.3) -->
+      <section id="csMiniTopicDrawer" class="cs-task-banner" hidden aria-label="Mini konu anlatımı"></section>
 
       <!-- Akıllı Görev Ayarları & Görev Paneli (Moda göre görünür) -->
       <section id="csTaskBanner" class="cs-task-banner" hidden></section>
@@ -363,7 +369,7 @@
   <input type="file" id="csFileInput" accept=".py,.html,.css,.js,.sql,.ino,.cs,.java,.kt,.php,.txt,.json" hidden>
 
   <script src="code-assist.js?v=4.2.1"></script>
-  <script src="code-studio.js?v=4.2.1"></script>
-  <script src="pwa-register.js?v=4.2"></script>
+  <script src="code-studio.js?v=4.3"></script>
+  <script src="pwa-register.js?v=4.3"></script>
 </body>
 </html>

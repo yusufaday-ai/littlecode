@@ -1,7 +1,7 @@
 /* LittleCode v4.2 — PWA Service Worker Kaydı, Çevrimdışı Durum & Yavaş Ağ Tanı Kartı */
 (function () {
   'use strict';
-  const SW_CACHE_VERSION = 'littlecode-static-v4.2.1';
+  const SW_CACHE_VERSION = 'littlecode-static-v4.3';
   const isSecure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   let swRegistered = false;
 
@@ -56,7 +56,7 @@
     host.innerHTML =
       '<section class="panel" id="v42OfflineDiagCard">' +
         '<div class="section-head" style="margin-bottom:8px">' +
-          '<div><span class="section-kicker">Okul Ortamı &amp; Yavaş İnternet Hazırlığı (v4.2)</span><h2 style="margin:2px 0 0;font-size:18px">📡 Çevrimdışı Çalışma &amp; Taslak Güvenliği</h2></div>' +
+          '<div><span class="section-kicker">Okul Ortamı &amp; Yavaş İnternet Hazırlığı (v4.3)</span><h2 style="margin:2px 0 0;font-size:18px">📡 Çevrimdışı Çalışma &amp; Taslak Güvenliği</h2></div>' +
           '<span style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:800;background:' + (s.online ? 'rgba(16,185,129,.15);color:#047857' : 'rgba(245,158,11,.2);color:#92400e') + '">' + (s.online ? '● Çevrimiçi' : '● Çevrimdışı Mod') + '</span>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;font-size:13px">' +

@@ -136,6 +136,7 @@
 
   function buildDocxXml(meta, questions, mode, typeLabels) {
     const isKey = mode === 'key';
+    const isSheet = mode === 'sheet';
     const bCode = String(meta.booklet || 'A').toUpperCase().startsWith('B') ? 'B' : 'A';
     const orderedQs = getBookletQuestions(questions, bCode);
     const totalPts = orderedQs.reduce((s, q) => s + (Number(q.points) || 10), 0);
@@ -145,9 +146,46 @@
     body.push(wP((meta.courseName || meta.course || 'Bilişim Teknolojileri') + ' — ' + (meta.title || 'Yazılı Sınav'), { align: 'center', bold: true, size: 24, before: 20, after: 60 }));
     body.push(wP(isKey
       ? 'ÖĞRETMEN CEVAP ANAHTARI VE DEĞERLENDİRME RUBRİĞİ (' + bCode + ' KİTAPÇIĞI — ÖĞRENCİLERE DAĞITILMAZ)'
-      : 'ÖĞRENCİ SINAV KİTAPÇIĞI (' + bCode + ' KİTAPÇIĞI) · Toplam ' + orderedQs.length + ' Soru · ' + totalPts + ' Puan',
-      { align: 'center', bold: true, size: 20, color: isKey ? 'B91C1C' : '4338CA', shading: isKey ? 'FEE2E2' : 'EEF2FF', before: 40, after: 120 }
+      : isSheet
+        ? 'YAZDIRILABİLİR ÖĞRENCİ CEVAP KÂĞIDI (' + bCode + ' KİTAPÇIĞI) · ' + orderedQs.length + ' Soru · ' + totalPts + ' Puan'
+        : 'ÖĞRENCİ SINAV KİTAPÇIĞI (' + bCode + ' KİTAPÇIĞI) · Toplam ' + orderedQs.length + ' Soru · ' + totalPts + ' Puan',
+      { align: 'center', bold: true, size: 20, color: isKey ? 'B91C1C' : isSheet ? '047857' : '4338CA', shading: isKey ? 'FEE2E2' : isSheet ? 'ECFDF5' : 'EEF2FF', before: 40, after: 120 }
     ));
+
+    if (isSheet) {
+      body.push(wStudentInfoTable({ ...meta, totalPoints: totalPts }));
+      body.push(wP('Kitapçık Türünü İşaretleyiniz:    (  ) A Kitapçığı        (  ) B Kitapçığı     |     Not: Her soru için yalnızca tek seçeneği karalayınız.', { bold: true, size: 19, color: '1E293B', shading: 'F8FAFC', before: 80, after: 100 }));
+      const objQs = orderedQs.map((q, idx) => ({ q, no: idx + 1 })).filter(x => Array.isArray(x.q.opts) && x.q.opts.length);
+      const wrQs = orderedQs.map((q, idx) => ({ q, no: idx + 1 })).filter(x => !Array.isArray(x.q.opts) || !x.q.opts.length);
+      if (objQs.length) {
+        body.push(wP('BÖLÜM A — ÇOKTAN SEÇMELİ / D-Y / EŞLEŞTİRME OPTİK CEVAP ALANI (' + objQs.length + ' Soru)', { bold: true, size: 20, color: '3730A3', keepNext: true, before: 80, after: 50 }));
+        const rows = [];
+        for (let r = 0; r < objQs.length; r += 2) {
+          const left = objQs[r], right = objQs[r + 1];
+          const fmtBubbles = it => {
+            if (!it) return '';
+            const letters = it.q.opts.length <= 2 ? ['D', 'Y'] : 'ABCDE'.slice(0, Math.min(5, it.q.opts.length)).split('');
+            return String(it.no).padStart(2, ' ') + '. Soru (' + (it.q.points || 10) + 'p):   ' + letters.map(ch => '( ' + ch + ' )').join('   ');
+          };
+          const cell = txt => '<w:tc><w:tcPr><w:tcW w:w="4800" w:type="dxa"/><w:tcBorders><w:top w:val="single" w:sz="4" w:color="CBD5E1"/><w:left w:val="single" w:sz="4" w:color="CBD5E1"/><w:bottom w:val="single" w:sz="4" w:color="CBD5E1"/><w:right w:val="single" w:sz="4" w:color="CBD5E1"/></w:tcBorders><w:tcMar><w:top w:w="50" w:type="dxa"/><w:bottom w:w="50" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar></w:tcPr>' + wP(txt, { mono: true, size: 19, before: 15, after: 15 }) + '</w:tc>';
+          rows.push('<w:tr><w:trPr><w:cantSplit/></w:trPr>' + cell(fmtBubbles(left)) + cell(fmtBubbles(right)) + '</w:tr>');
+        }
+        body.push('<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/></w:tblPr>' + rows.join('') + '</w:tbl>');
+      }
+      if (wrQs.length) {
+        body.push(wP('BÖLÜM B — BOŞLUK DOLDURMA / KOD YAZMA / KLASİK YANIT ALANI (' + wrQs.length + ' Soru)', { bold: true, size: 20, color: '047857', keepNext: true, before: 120, after: 50 }));
+        wrQs.forEach(({ q, no }) => {
+          const tLbl = (typeLabels && typeLabels[q.type]) || q.type;
+          body.push(wP(no + '. Soru (' + tLbl + ' · ' + (q.points || 10) + ' Puan):', { bold: true, size: 20, keepNext: true, before: 60, after: 20 }));
+          const linesCnt = (q.type === 'fill' || q.type === 'code_output' || q.type === 'code_fix') ? 1 : 3;
+          body.push(wP(Array.from({ length: linesCnt }, () => '________________________________________________________________________').join('\n'), { size: 19, color: '64748B', indent: 180, keepLines: true, before: 15, after: 50 }));
+        });
+      }
+      const sectPr = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="850" w:right="850" w:bottom="850" w:left="850" w:header="450" w:footer="450" w:gutter="0"/></w:sectPr>';
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+        '<w:body>' + body.join('') + sectPr + '</w:body></w:document>';
+    }
 
     if (!isKey) {
       body.push(wStudentInfoTable({ ...meta, totalPoints: totalPts }));
@@ -232,7 +270,8 @@
     const blob = buildDocxBlob(meta, questions, mode, typeLabels);
     const bCode = String(meta.booklet || 'A').toUpperCase().startsWith('B') ? 'B' : 'A';
     const slug = String(meta.courseName || meta.course || 'sinav').toLowerCase().replace(/[^a-z0-9ğüşöçı]+/gi, '-').replace(/^-|-$/g, '').slice(0, 36);
-    const fname = 'littlecode-' + slug + '-' + bCode.toLowerCase() + (mode === 'key' ? '-cevap-anahtari.docx' : '-ogrenci-kitapcigi.docx');
+    const suffix = mode === 'key' ? '-cevap-anahtari.docx' : mode === 'sheet' ? '-cevap-kagidi.docx' : '-ogrenci-kitapcigi.docx';
+    const fname = 'littlecode-' + slug + '-' + bCode.toLowerCase() + suffix;
     const u = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = u;
@@ -245,9 +284,45 @@
   // ==================== BAĞIMSIZ A4 BASKI / PDF HTML ŞABLONU ====================
   function buildA4PreviewHtml(meta, questions, mode, typeLabels) {
     const isKey = mode === 'key';
+    const isSheet = mode === 'sheet';
     const bCode = String(meta.booklet || 'A').toUpperCase().startsWith('B') ? 'B' : 'A';
     const orderedQs = getBookletQuestions(questions, bCode);
     const totalPts = orderedQs.reduce((s, q) => s + (Number(q.points) || 10), 0);
+    if (isSheet) {
+      const objQs = orderedQs.map((q, idx) => ({ q, no: idx + 1 })).filter(x => Array.isArray(x.q.opts) && x.q.opts.length);
+      const wrQs = orderedQs.map((q, idx) => ({ q, no: idx + 1 })).filter(x => !Array.isArray(x.q.opts) || !x.q.opts.length);
+      return '<div class="a4-sheet a4-student" data-a4-mode="sheet" data-a4-booklet="' + bCode + '">' +
+        '<header class="a4-header">' +
+          '<div class="a4-school">' + htmlEsc(meta.schoolName || 'MESLEKİ VE TEKNİK ANADOLU LİSESİ') + '</div>' +
+          '<div class="a4-title">' + htmlEsc((meta.courseName || meta.course || 'Bilişim Teknolojileri') + ' — ' + (meta.title || 'Yazılı Sınav')) + '</div>' +
+          '<div class="a4-mode-tag stu" style="background:#ecfdf5;color:#065f46;border-color:#6ee7b7">📋 YAZDIRILABİLİR ÖĞRENCİ CEVAP KÂĞIDI (' + bCode + ' KİTAPÇIĞI) · ' + orderedQs.length + ' Soru · ' + totalPts + ' Puan</div>' +
+        '</header>' +
+        '<table class="a4-meta-tbl"><tbody>' +
+          '<tr><td><strong>Adı Soyadı:</strong> ' + htmlEsc(meta.studentName || '_______________________') + '</td><td><strong>Sınıf:</strong> ' + htmlEsc(meta.studentClass || meta.className || '_______') + '</td><td><strong>Numara:</strong> ' + htmlEsc(meta.studentNo || '_______') + '</td></tr>' +
+          '<tr><td><strong>Tarih:</strong> ' + htmlEsc(meta.date || '___/___/2026') + '</td><td><strong>Kitapçık:</strong> ◯ A &nbsp; ◯ B (' + bCode + ')</td><td><strong>Puan:</strong> _____ / ' + totalPts + '</td></tr>' +
+        '</tbody></table>' +
+        (objQs.length
+          ? '<h4 style="margin:10px 0 6px;font-size:10.5pt;color:#3730a3">BÖLÜM A — Optik İşaretleme Alanı (' + objQs.length + ' Soru)</h4>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
+              objQs.map(({ q, no }) => {
+                const letters = q.opts.length <= 2 ? ['D', 'Y'] : 'ABCDE'.slice(0, Math.min(5, q.opts.length)).split('');
+                return '<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:9.5pt"><strong>' + no + '.</strong><span>' +
+                  letters.map(ch => '<span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;border:1.5px solid #334155;margin-left:5px;font-weight:700;font-size:8.5pt">' + ch + '</span>').join('') +
+                '</span></div>';
+              }).join('') +
+            '</div>'
+          : '') +
+        (wrQs.length
+          ? '<h4 style="margin:14px 0 6px;font-size:10.5pt;color:#047857">BÖLÜM B — Açık Uçlu / Kod / Boşluk Doldurma Yanıt Kutuları (' + wrQs.length + ' Soru)</h4>' +
+            '<div class="a4-questions">' +
+              wrQs.map(({ q, no }) => {
+                const tLbl = (typeLabels && typeLabels[q.type]) || q.type;
+                return '<div class="a4-q"><div class="a4-q-head"><strong>' + no + '. Soru Yanıtı</strong><span class="a4-q-meta">' + htmlEsc(tLbl) + ' · ' + (q.points || 10) + ' Puan</span></div><div class="a4-ans-box" style="min-height:' + (q.type === 'fill' || q.type === 'code_output' ? '26px' : '56px') + '"></div></div>';
+              }).join('') +
+            '</div>'
+          : '') +
+      '</div>';
+    }
     return '<div class="a4-sheet ' + (isKey ? 'a4-key' : 'a4-student') + '" data-a4-mode="' + mode + '" data-a4-booklet="' + bCode + '">' +
       '<header class="a4-header">' +
         '<div class="a4-school">' + htmlEsc(meta.schoolName || 'MESLEKİ VE TEKNİK ANADOLU LİSESİ') + '</div>' +

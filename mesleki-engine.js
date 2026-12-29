@@ -1277,6 +1277,7 @@
           '<div class="concept-box"><h3>Temel Kavramlar ve Kurallar</h3><ul>' + (item.points || []).map(p => '<li>' + fmt(p) + '</li>').join('') + '</ul></div>' +
           (item.tip ? '<div class="tip-box"><h3>Atölye &amp; Sınav İpucu</h3><p>' + fmt(item.tip) + '</p></div>' : '') +
         '</div>' +
+        '<div id="v43MeslekiPedagogyHost"></div>' +
       '</section>' +
 
       '<section class="panel" id="sec-uygulama">' +
@@ -1296,6 +1297,7 @@
       '</div>';
 
     wireVisualStages(c, item);
+    window.LCV42Pedagogy?.renderMeslekiPedagogy?.($('v43MeslekiPedagogyHost'), c, item);
     // Kod laboratuvarını bağla
     if (isCode) {
       const exCode = item.example || item.solution || '';
