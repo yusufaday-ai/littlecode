@@ -21,6 +21,7 @@
     mastery: {}, // { topic: { pass: 0, fail: 0 } }
     errorLog: {}, // { syntax, name_err, zero_div, type_err, loop_logic, cond_logic, sql_where }
     activity: {}, // { 'YYYY-MM-DD': { runs: 0, passed: 0 } }
+    adaptiveStreak: 0, // + ardışık başarı -> zorlaştır, - ardışık hata -> destekleyici görev
     fontSize: 15
   };
   try {
@@ -569,14 +570,28 @@ async function ensurePyodide() {
 }
 
 self.onmessage = async function (e) {
-  const { id, code, stdin, trace } = e.data || {};
+  const { id, code, files, stdin, trace } = e.data || {};
   try {
     const py = await ensurePyodide();
+    // Çok dosyalı proje dosyalarını sanal MEMFS çalışma dizinine yaz (modül import & dosya okuma desteği)
+    const modNames = [];
+    if (files && typeof files === 'object') {
+      for (const [rawName, content] of Object.entries(files)) {
+        const clean = String(rawName || '').trim();
+        if (!clean || clean.includes('/') || clean.includes('\\\\') || clean.includes('..')) continue;
+        try { py.FS.writeFile(clean, String(content ?? ''), { encoding: 'utf8' }); } catch {}
+        if (clean.endsWith('.py') && clean !== 'main.py') modNames.push(clean.slice(0, -3));
+      }
+    }
     py.globals.set('__lc_code', String(code || ''));
     py.globals.set('__lc_stdin', String(stdin || ''));
     py.globals.set('__lc_trace_on', Boolean(trace));
+    py.globals.set('__lc_user_mods', JSON.stringify(modNames));
     const runner = [
-      'import sys, io, builtins, traceback, json',
+      'import sys, os, io, builtins, traceback, json, importlib',
+      'if os.getcwd() not in sys.path: sys.path.insert(0, os.getcwd())',
+      'for _mn in json.loads(__lc_user_mods): sys.modules.pop(_mn, None)',
+      'importlib.invalidate_caches()',
       'MAX_OUT = 65536',
       'class _BoundedIO(io.StringIO):',
       '    def write(self, s):',
@@ -607,7 +622,12 @@ self.onmessage = async function (e) {
       '                snap[k] = {"t": type(v).__name__, "v": r[:80]}',
       '            except Exception:',
       '                snap[k] = {"t": type(v).__name__, "v": "<nesne>"}',
-      '        _lc_steps.append({"line": frame.f_lineno, "vars": snap})',
+      '        stk = []',
+      '        f = frame',
+      '        while f and len(stk) < 8:',
+      '            if f.f_code.co_filename == "main.py": stk.append(f.f_code.co_name)',
+      '            f = f.f_back',
+      '        _lc_steps.append({"line": frame.f_lineno, "vars": snap, "stack": list(reversed(stk))})',
       '    return _lc_tracer',
       '_orig_out, _orig_err, _orig_in = sys.stdout, sys.stderr, builtins.input',
       'sys.stdout, sys.stderr, builtins.input = _lc_out, _lc_err, _lc_input',
@@ -764,7 +784,7 @@ self.onmessage = async function (e) {
         resolve({ ok: false, bootFailed: true, engine: 'pyodide', kind: 'runtime', error: 'Pyodide Worker hatası: ' + (err.message || 'Bilinmeyen hata') });
       };
 
-      pyodideWorker.postMessage({ id, code, stdin: stdinText, trace });
+      pyodideWorker.postMessage({ id, code, files: { ...st.files, [st.activeFile]: code }, stdin: stdinText, trace });
     });
   }
 
@@ -1443,7 +1463,7 @@ self.onmessage = function (e) {
       const writes = [...code.matchAll(/digitalWrite\(\s*(\w+)\s*,\s*(HIGH|LOW)\s*\)/g)].map(m => 'GPIO ' + m[1] + ' -> ' + m[2]);
       const msg = '[Eğitim Simülasyonu — Gerçek Donanım Derleyicisi Değil]\n' +
         (writes.length ? 'Pin İşlemleri: ' + writes.join(', ') + '\n' : '') +
-        (logs.length ? 'Seri Monitör:\n' + logs.join('\n') : 'Seri çıktı yok. Tam devre simülasyonu için Circuit Lab 4.1 sayfasını kullan.');
+        (logs.length ? 'Seri Monitör:\n' + logs.join('\n') : 'Seri çıktı yok. Tam devre simülasyonu için Circuit Lab 4.2 sayfasını kullan.');
       showConsole(msg, false);
       return { ok: true, out: msg };
     }
@@ -1451,6 +1471,28 @@ self.onmessage = function (e) {
     const prints = [...code.matchAll(/(?:Console\.WriteLine|System\.out\.println|println|echo)\s*\(?\s*"([^"]*)"\s*\)?/g)].map(m => m[1]);
     showConsole('[Eğitim Simülatörü — GitHub Pages statik barındırmadır; tam sunucu derlemesi için Judge0 / izole konteyner servisi planlanmalıdır]\n' + (prints.length ? prints.join('\n') : 'Çıktı komutu bulunamadı.'), false);
     return { ok: true, out: prints.join('\n') };
+  }
+
+  let curTaskFails = 0;
+  function updateAdaptiveAndProgressiveHint(allOk) {
+    if (allOk) {
+      curTaskFails = 0;
+      st.adaptiveStreak = Math.max(1, (st.adaptiveStreak || 0) + 1);
+      saveStore();
+      return st.adaptiveStreak >= 2 ? '<div class="cs-test-row pass"><span>🚀</span><div><b>Otomatik Zorluk Önerisi:</b> Üst üste ' + st.adaptiveStreak + ' görevde başarılı oldun! Bir üst seviyeye (Orta/İleri) geçebilirsin.</div></div>' : '';
+    }
+    curTaskFails++;
+    st.adaptiveStreak = Math.min(-1, (st.adaptiveStreak || 0) - 1);
+    saveStore();
+    if (examLocks.hints || !curTask || !Array.isArray(curTask.hints)) return '';
+    // Çözümü ASLA doğrudan açma; yalnızca kademeli ipucu 1 -> 2 göster
+    const hintIdx = Math.min(curTaskFails - 1, 1);
+    const label = hintIdx === 0 ? 'Aşamalı İpucu 1/2 (Küçük İpucu)' : 'Aşamalı İpucu 2/2 (Detaylı Açıklama)';
+    const hintText = curTask.hints[hintIdx] || curTask.hints[0] || '';
+    if ($('csHintOut')) $('csHintOut').textContent = label + ': ' + hintText;
+    return '<div class="cs-test-row" style="border-left:4px solid #f59e0b;background:rgba(245,158,11,.08)"><span>💡</span><div><b>' + esc(label) + '</b><div>' + esc(hintText) + '</div>' +
+      (curTaskFails >= 2 && !examLocks.solution ? '<small class="muted">İstersen sağdaki <b>💡 Asistan → 3. Örnek Çözüm</b> düğmesiyle çözümü kendin açabilirsin.</small>' : '<small class="muted">Çözüm doğrudan gösterilmez; önce küçük ipucuyla tekrar dene.</small>') +
+      '</div></div>';
   }
 
   // ==================== AKILLI TEST & DEĞERLENDİRME ====================
@@ -1467,8 +1509,10 @@ self.onmessage = function (e) {
       const passed = checks.filter(c => c.ok).length;
       const allOk = passed === checks.length;
       $('csTestBadge').textContent = passed + '/' + checks.length;
+      const hintBanner = updateAdaptiveAndProgressiveHint(allOk);
       body.innerHTML =
         '<div class="cs-test-row ' + (allOk ? 'pass' : 'fail') + '"><strong>' + (allOk ? '🎉 Tüm tasarım ve erişilebilirlik kriterleri geçti! (+30 XP)' : '⚠ ' + passed + ' / ' + checks.length + ' kriter geçti') + '</strong></div>' +
+        hintBanner +
         checks.map(c => '<div class="cs-test-row ' + (c.ok ? 'pass' : 'fail') + '"><span>' + (c.ok ? '✓' : '✕') + '</span><div><b>' + esc(c.name) + '</b><div>' + esc(c.detail) + '</div></div></div>').join('');
       recordMastery(curTask.topic, allOk);
       if (allOk) { trackActivity(true); addMainXp(30); }
@@ -1479,12 +1523,14 @@ self.onmessage = function (e) {
         const rows = runSqlEngine(code);
         const res = curTask.sqlCheck(rows);
         $('csTestBadge').textContent = res.ok ? '1/1' : '0/1';
-        body.innerHTML = '<div class="cs-test-row ' + (res.ok ? 'pass' : 'fail') + '"><span>' + (res.ok ? '✓' : '✕') + '</span><div><b>SQL Sonuç Doğrulama</b><div>' + esc(res.detail) + '</div></div></div>';
+        const hintBanner = updateAdaptiveAndProgressiveHint(res.ok);
+        body.innerHTML = '<div class="cs-test-row ' + (res.ok ? 'pass' : 'fail') + '"><span>' + (res.ok ? '✓' : '✕') + '</span><div><b>SQL Sonuç Doğrulama</b><div>' + esc(res.detail) + '</div></div></div>' + hintBanner;
         recordMastery(curTask.topic, res.ok);
         if (res.ok) { trackActivity(true); addMainXp(30); }
       } catch (err) {
         $('csTestBadge').textContent = '0/1';
-        body.innerHTML = '<div class="cs-test-row fail"><span>✕</span><div><b>Sözdizimi Hatası</b><div>' + esc(err.message) + '</div></div></div>';
+        const hintBanner = updateAdaptiveAndProgressiveHint(false);
+        body.innerHTML = '<div class="cs-test-row fail"><span>✕</span><div><b>Sözdizimi Hatası</b><div>' + esc(err.message) + '</div></div></div>' + hintBanner;
       }
       return;
     }
@@ -1508,8 +1554,10 @@ self.onmessage = function (e) {
     const passed = rows.filter(x => x.ok).length;
     const allOk = passed === rows.length;
     $('csTestBadge').textContent = passed + '/' + rows.length;
+    const hintBanner = updateAdaptiveAndProgressiveHint(allOk);
     body.innerHTML =
       '<div class="cs-test-row ' + (allOk ? 'pass' : 'fail') + '"><strong>' + (allOk ? '🎉 Tüm görünür ve gizli testler geçti! (+30 XP)' : '⚠ ' + passed + ' / ' + rows.length + ' test geçti') + '</strong></div>' +
+      hintBanner +
       rows.map(r => '<div class="cs-test-row ' + (r.ok ? 'pass' : 'fail') + '"><span>' + (r.ok ? '✓' : '✕') + '</span><div><b>' + esc(r.name) + (r.hidden ? ' 🔒' : '') + '</b><div>' + esc(r.detail) + '</div></div></div>').join('');
     recordMastery(curTask.topic, allOk);
     if (allOk) { trackActivity(true); addMainXp(30); }
@@ -1537,6 +1585,7 @@ self.onmessage = function (e) {
 
   function loadTask(task) {
     curTask = task;
+    curTaskFails = 0;
     st.lang = task.lang;
     $('csLang').value = st.lang;
     const fname = task.lang === 'html' ? 'index.html' : task.lang === 'sql' ? 'sorgu.sql' : 'main.py';
@@ -1889,16 +1938,70 @@ self.onmessage = function (e) {
   $('csHint2Btn').onclick = () => { if (curTask && !examLocks.hints) $('csHintOut').textContent = '2. Açıklama: ' + (curTask.hints?.[1] || ''); };
   $('csHint3Btn').onclick = () => { if (curTask && !examLocks.solution) $('csHintOut').textContent = '3. Örnek Çözüm:\n' + (curTask.solution || ''); };
 
-  // Kod Biçimlendir & Katla
+  // ==================== v4.2 ÇOK DOSYALI GERÇEK PROJE ŞABLONLARI ====================
+  const MULTI_TEMPLATES = {
+    'web-card': {
+      lang: 'html', name: 'Okul Kulübü Web Kartı', active: 'index.html',
+      files: {
+        'index.html': '<!DOCTYPE html>\n<html lang="tr">\n<head>\n  <meta charset="utf-8">\n  <link rel="stylesheet" href="stil.css">\n</head>\n<body>\n  <article class="kart">\n    <span class="rozet">BİLİŞİM KULÜBÜ</span>\n    <h1>Robotik &amp; Yazılım Günü</h1>\n    <p id="durum">Katılımcı sayısı: 0</p>\n    <button id="katilBtn" type="button">+ Katılım Ekle</button>\n  </article>\n  <script src="app.js"></script>\n</body>\n</html>\n',
+        'stil.css': 'body{font-family:system-ui;background:#f3f1ff;padding:24px;color:#1a203a}.kart{max-width:380px;margin:auto;background:#fff;padding:22px;border-radius:18px;box-shadow:0 10px 24px rgba(104,69,229,.14)}.rozet{display:inline-block;padding:4px 10px;border-radius:999px;background:#efeaff;color:#6845e5;font-size:12px;font-weight:700}button{background:#6845e5;color:#fff;border:0;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer}\n',
+        'app.js': 'let sayi = 0;\ndocument.getElementById("katilBtn").onclick = () => {\n  sayi++;\n  document.getElementById("durum").textContent = "Katılımcı sayısı: " + sayi;\n};\n'
+      }
+    },
+    'py-grade': {
+      lang: 'python', name: 'Python Modüllü Not Sistemi', active: 'main.py',
+      files: {
+        'main.py': '# Çok Dosyalı Python Projesi — Modül Import + Dosya Okuma (Pyodide MEMFS)\nimport hesap\n\nwith open("notlar.txt", "r", encoding="utf-8") as f:\n  ham = f.read().strip()\n\nnotlar = [int(x.strip()) for x in ham.split(",") if x.strip()]\nort = hesap.ortalama_hesapla(notlar)\ngecen = hesap.gecen_sayisi(notlar, 70)\n\nprint("Dosyadan okunan notlar:", notlar)\nprint("Ortalama (hesap modülü):", round(ort, 1))\nprint("70+ Geçen Sayısı:", gecen)\nprint("Derece:", hesap.harf_notu(ort))\n',
+        'hesap.py': '# Yardımcı modül (main.py tarafından import edilir)\ndef ortalama_hesapla(liste):\n  return sum(liste) / len(liste) if liste else 0\n\ndef gecen_sayisi(liste, esik=50):\n  return sum(1 for n in liste if n >= esik)\n\ndef harf_notu(ort):\n  if ort >= 85:\n    return "Pekiyi (AA)"\n  elif ort >= 70:\n    return "İyi (BB)"\n  return "Geliştirilmeli"\n',
+        'notlar.txt': '88, 94, 72, 100, 81\n'
+      }
+    },
+    'sql-school': {
+      lang: 'sql', name: 'SQL Okul Veritabanı', active: 'sorgular.sql',
+      files: {
+        'sorgular.sql': '-- Notu 80 ve üzeri öğrencileri sırala\nSELECT ad, sinif, notu, kulup\nFROM ogrenciler\nWHERE notu >= 80\nORDER BY notu DESC;\n',
+        'schema.sql': '-- Referans Tablo Şeması\n-- CREATE TABLE ogrenciler (id INT, ad TEXT, sinif TEXT, notu INT, kulup TEXT);\n'
+      }
+    },
+    'arduino-iot': {
+      lang: 'board', name: 'ESP32 Akıllı Sensör Düğümü', active: 'sketch.ino',
+      files: {
+        'sketch.ino': '#include "config.h"\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(115200);\n  Serial.println("ESP32 dugumu hazir");\n}\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  Serial.println("Sensor okundu");\n  delay(500);\n}\n',
+        'config.h': '// Sabit Pin Tanımları\nconst int LED_PIN = 2;\nconst int SENSOR_PIN = 34;\n'
+      }
+    }
+  };
+  if ($('csTemplateSel')) {
+    $('csTemplateSel').onchange = () => {
+      const k = $('csTemplateSel').value;
+      const tpl = MULTI_TEMPLATES[k];
+      if (!tpl) return;
+      st.lang = tpl.lang;
+      $('csLang').value = tpl.lang;
+      st.projectName = tpl.name;
+      st.files = { ...tpl.files };
+      st.activeFile = tpl.active;
+      saveStore();
+      updateEngineInfo();
+      renderFileTreeAndTabs();
+      renderEditorState();
+      $('csOutStatus').textContent = '✓ Çok dosyalı şablon yüklendi (' + Object.keys(tpl.files).length + ' dosya)';
+      $('csOutStatus').className = 'cs-out-status ok';
+      $('csTemplateSel').value = '';
+    };
+  }
+
+  // Kod Biçimlendir & Katla (v4.2: elif/else/except girinti düzeltmeli)
   $('csFormatBtn').onclick = () => {
     const lines = ed.value.replace(/\r/g, '').split('\n');
     let ind = 0;
+    const fl = langForFile(st.activeFile);
     const formatted = lines.map(raw => {
       const t = raw.trim();
       if (!t) return '';
-      if (/^[}\])]/.test(t)) ind = Math.max(0, ind - 1);
+      if (/^[}\])]/.test(t) || (fl === 'python' && /^(elif|else|except|finally)\b/.test(t))) ind = Math.max(0, ind - 1);
       const res = '  '.repeat(ind) + t;
-      if (/[{(:]$/.test(t) && !t.startsWith('#') && !t.startsWith('//')) ind++;
+      if (/[{(:]$/.test(t) && !t.startsWith('#') && !t.startsWith('//') && !t.startsWith('--')) ind++;
       return res;
     }).join('\n');
     ed.value = formatted;
@@ -2067,16 +2170,27 @@ self.onmessage = function (e) {
     renderGutter();
     if (dbgIndex < 0 || !dbgSteps[dbgIndex]) return;
     const cur = dbgSteps[dbgIndex];
+    const prev = dbgIndex > 0 ? (dbgSteps[dbgIndex - 1]?.vars || {}) : {};
     const codeLines = ($('csCode').value || '').split('\n');
     const srcLine = (codeLines[cur.line - 1] || '').trim();
     const bps = getFileBps(st.activeFile);
+    const stackArr = Array.isArray(cur.stack) && cur.stack.length ? cur.stack : ['<module>'];
     lineBox.innerHTML =
       '<strong>Adım ' + (dbgIndex + 1) + ' / ' + dbgSteps.length + ' · Satır ' + cur.line + (bps.has(cur.line) ? ' 🔴 Breakpoint' : '') + '</strong>' +
+      '<div style="font-size:11.5px;margin-top:4px;color:var(--accent);font-weight:700">📚 Çağrı Yığını: ' + stackArr.map(esc).join(' → ') + '</div>' +
       '<div style="font-family:ui-monospace,Consolas,monospace;margin-top:4px">' + esc(srcLine || '(boş satır)') + '</div>';
     const entries = Object.entries(cur.vars || {});
     varsEl.innerHTML = entries.length
-      ? '<table><thead><tr><th>Değişken</th><th>Tür</th><th>Değer</th></tr></thead><tbody>' +
-        entries.map(([k, info]) => '<tr><td>' + esc(k) + '</td><td>' + esc(info.t || typeof info) + '</td><td>' + esc(info.v ?? String(info)) + '</td></tr>').join('') +
+      ? '<table><thead><tr><th>Değişken</th><th>Tür</th><th>Değer</th><th>Durum</th></tr></thead><tbody>' +
+        entries.map(([k, info]) => {
+          const valStr = String(info.v ?? info);
+          const prevStr = prev[k] ? String(prev[k].v ?? prev[k]) : null;
+          const isNew = prevStr === null;
+          const isChg = !isNew && prevStr !== valStr;
+          const rowBg = isNew ? 'background:rgba(16,185,129,.12)' : isChg ? 'background:rgba(245,158,11,.14)' : '';
+          const stateTxt = isNew ? '✨ Yeni' : isChg ? 'Δ ' + esc(prevStr) + ' →' : '—';
+          return '<tr style="' + rowBg + '"><td><strong>' + esc(k) + '</strong></td><td>' + esc(info.t || typeof info) + '</td><td><code>' + esc(valStr) + '</code></td><td style="font-size:11px">' + stateTxt + '</td></tr>';
+        }).join('') +
         '</tbody></table>'
       : '<p class="muted" style="font-size:12.5px">Bu adımda yerel değişken henüz tanımlı değil.</p>';
   }
@@ -2085,15 +2199,27 @@ self.onmessage = function (e) {
     const lines = code.replace(/\r/g, '').split('\n');
     const steps = [];
     const env = {};
+    let curFn = '<module>';
     lines.forEach((raw, idx) => {
       const t = raw.trim();
       if (!t || t.startsWith('#')) return;
-      const m = t.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);
+      const df = t.match(/^(?:def|function)\s+([A-Za-z_]\w*)\s*\(/);
+      if (df) curFn = df[1] + '()';
+      else if (raw.match(/^\s*/)[0].length === 0) curFn = '<module>';
+      const m = t.match(/^(?:(?:let|const|var)\s+)?([A-Za-z_]\w*)\s*=\s*(.+)$/);
       if (m) {
-        const valRaw = m[2].trim();
-        env[m[1]] = { t: /^\d+(\.\d+)?$/.test(valRaw) ? 'number' : /^["']/.test(valRaw) ? 'str' : 'expr', v: valRaw.slice(0, 60) };
+        const valRaw = m[2].trim().replace(/;$/, '');
+        let computed = valRaw;
+        if (/^\d+\s*[+\-*/]\s*\d+$/.test(valRaw)) {
+          try {
+            const p = valRaw.match(/^(\d+)\s*([+\-*/])\s*(\d+)$/);
+            const a = +p[1], b = +p[3];
+            computed = String(p[2] === '+' ? a + b : p[2] === '-' ? a - b : p[2] === '*' ? a * b : b ? +(a / b).toFixed(2) : 'ERR');
+          } catch {}
+        }
+        env[m[1]] = { t: /^\d+(\.\d+)?$/.test(computed) ? 'number' : /^["']/.test(valRaw) ? 'str' : 'expr', v: computed.slice(0, 60) };
       }
-      steps.push({ line: idx + 1, vars: JSON.parse(JSON.stringify(env)) });
+      steps.push({ line: idx + 1, vars: JSON.parse(JSON.stringify(env)), stack: curFn === '<module>' ? ['<module>'] : ['<module>', curFn] });
     });
     return steps;
   }

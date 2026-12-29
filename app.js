@@ -156,15 +156,15 @@ const PRO_PAGES = {
     ]
   },
   esp: {
-    url: 'circuit-lab/index.html', name: 'Circuit Lab 4.1', icon: '⚡', color: '#0d9488', storeKey: 'littlecode-circuitlab-v1',
+    url: 'circuit-lab/index.html', name: 'Circuit Lab 4.2', icon: '⚡', color: '#0d9488', storeKey: 'littlecode-circuitlab-v1',
     tasks: [],
-    meta: 'ESP32 · Arduino UNO • 52 bileşen • R1/LED1 · Multimetre & Şema',
-    desc: 'ESP32 DevKit V1 ve Arduino Uno R3 sanal elektronik laboratuvarı: 52 bileşen, benzersiz R1/LED1 kodları, 30 sütun büyük breadboard, 3 kademeli multimetre (V/mA/Ω), SVG şema ve osiloskop.',
+    meta: 'ESP32 · Arduino UNO • 52 bileşen • Benzersiz R1/R2 · Elektriksel Multimetre',
+    desc: 'ESP32 DevKit V1 ve Arduino Uno R3 sanal elektronik laboratuvarı: 52 bileşen, benzersiz R1/LED1 kodları, 30 sütun büyük breadboard, paralel V / seri mA / enerjisiz Ω multimetre, SVG şema ve osiloskop.',
     links: [
-      { re: /led|pin|dijital|analog|pwm|sensör|servo|seri|wi-fi|mqtt/i, tab: '', text: 'Circuit Lab 4.1: ESP32 ve Arduino Uno üzerinde breadboard kur, multimetreyle ölç ve şemayı incele' }
+      { re: /led|pin|dijital|analog|pwm|sensör|servo|seri|wi-fi|mqtt/i, tab: '', text: 'Circuit Lab 4.2: ESP32 ve Arduino Uno üzerinde breadboard kur, multimetreyle ölç ve şemayı incele' }
     ],
     search: [
-      ['Circuit Lab 4.1 (ESP32 & Arduino Sanal Devre Laboratuvarı)', '', 'circuit lab devre esp32 arduino uno breadboard led direnc sensor pwm seri monitor grafik sema multimetre'],
+      ['Circuit Lab 4.2 (ESP32 & Arduino Sanal Devre Laboratuvarı)', '', 'circuit lab devre esp32 arduino uno breadboard led direnc sensor pwm seri monitor grafik sema multimetre'],
       ['ESP32 & Arduino C++ Sanal Devre Simülatörü', '', 'elektronik devre simulasyonu kablo baglama deneyler pin gpio']
     ]
   }
@@ -804,7 +804,7 @@ function home() {
         '<div class="cg-banner-quick-links">' +
           '<a class="cg-banner-circuit" href="circuit-lab/index.html">' +
             '<span class="cg-circuit-ico" aria-hidden="true">' + VECTOR_ICON.esp + '</span>' +
-            '<span><b>Circuit Lab 4.1</b><small>52 bileşen · Multimetre · Şema</small></span>' +
+            '<span><b>Circuit Lab 4.2</b><small>52 bileşen · Multimetre · Şema</small></span>' +
             '<span class="cg-circuit-go" aria-hidden="true">›</span>' +
           '</a>' +
           '<a class="cg-banner-circuit" href="code-studio.html">' +
@@ -1342,6 +1342,9 @@ function renderExampleBox(a, b) {
   } else {
     resEl.innerHTML = '<pre class="terminal">' + esc(ex.result || '') + '</pre>';
   }
+  if (window.LCV42Pedagogy && $('v42LineExpHost')) {
+    window.LCV42Pedagogy.renderLineExplainer($('v42LineExpHost'), a.mode, ex.code);
+  }
 }
 
 function render() {
@@ -1413,6 +1416,7 @@ function render() {
       '<div class="lesson-top"><span class="step">A</span><h2>Konu Anlatımı — ' + esc(b.title) + '</h2><small>Ders ' + (idx + 1) + ' / ' + a.lessons.length + '</small><button type="button" class="secondary sm jump-lab-btn" id="jumpToLabBtn">⚡ C. Sıra Sizde alanına geç ↓</button></div>' +
       '<p class="theory">' + fmtInline(b.theory) + '</p>' +
       theoryExtras +
+      '<div id="v42MistakesHost"></div>' +
       (PRO_PAGES[a.id] ? (() => {
         const pp = PRO_PAGES[a.id];
         const lk = pp.links.find(x => x.re.test(b.title));
@@ -1428,6 +1432,7 @@ function render() {
         '<div class="example-container"><div class="example-head">ÖRNEK KOD <span>' + fileName(a.mode) + '</span></div><pre id="exCode"></pre></div>' +
         '<div class="example-container"><div class="example-head">ÖRNEK SONUÇ</div><div class="example-result" id="exampleResult"></div></div>' +
       '</div>' +
+      '<div id="v42LineExpHost"></div>' +
     '</section>' +
 
     '<section class="panel" id="lessonPractice">' +
@@ -1450,6 +1455,7 @@ function render() {
       '</div>' +
       '<div id="feedback" class="feedback" role="status"></div>' +
       '<div id="solBox" class="solution-box"><div class="solution-head"><span>Örnek Çözüm</span><button type="button" class="secondary" id="applySol">Editöre Uygula</button></div><pre>' + esc(b.solution || '') + '</pre></div>' +
+      '<div id="v42DrillsHost"></div>' +
       '<div class="note">' + ({
         python: 'LittleCode Python yorumlayıcısı: print, f-string, değişkenler, if/elif/else, for/while, listeler (len, sum, min, max, append) ve def fonksiyonları desteklenir.',
         board: 'Eğitim amaçlı komut tabanlı devre simülasyonu: LED, Blink, PWM, Seri Monitör, Potansiyometre, 16×2 LCD, 7 Segment ve Wi-Fi STA desteklenir.',
@@ -1475,6 +1481,15 @@ function render() {
   }
 
   $('code').value = saved.drafts[key()] ?? b.starter;
+  if (window.LCV42Pedagogy) {
+    if ($('v42MistakesHost')) window.LCV42Pedagogy.renderCommonMistakes($('v42MistakesHost'), a, b);
+    if ($('v42DrillsHost')) window.LCV42Pedagogy.renderLevelDrills($('v42DrillsHost'), a, b, (code, msg) => {
+      $('code').value = code;
+      $('code').dispatchEvent(new Event('input'));
+      run(false);
+      feedback(msg, 'info');
+    });
+  }
   if (window.LCV34Studios && $('v34LessonStudioHost')) window.LCV34Studios.renderLessonStudio($('v34LessonStudioHost'), a.id);
   if (window.LCCodeAssist) window.LCCodeAssist.attach($('code'), a.mode, () => a.id === 'esp' ? 'esp' : 'uno');
   $('code').oninput = () => {
@@ -2337,7 +2352,7 @@ function overview(teacher = false) {
       }).join('') +
       Object.keys(PRO_PAGES).map(key => { const pp = PRO_PAGES[key], cp = proProgress(key); return '<div class="stat"><h2>' + pp.icon + ' ' + esc(pp.name) + '</h2><p>' + (cp.total ? (cp.done + ' / ' + cp.total + ' görev • ' + cp.xp + ' atölye XP’si') : 'ESP32 & Arduino • 51 bileşenli devre simülatörü') + '</p>' + (cp.total ? '<progress value="' + cp.done + '" max="' + cp.total + '"></progress>' : '') + '<a class="secondary" href="' + pp.url + '">Atölyeyi Aç</a></div>'; }).join('') +
     '</section>' +
-    (teacher ? '<div id="v33TeacherHubHost"></div>' : '<div id="v33StudentPortfolioHost"></div><div id="v33AnimOverviewHost" style="margin-top:18px"></div>') +
+    (teacher ? '<div id="v33TeacherHubHost"></div>' : '<div id="v42AssistantHost"></div><div id="v33StudentPortfolioHost"></div><div id="v42OfflineDiagHost" style="margin-top:18px"></div><div id="v33AnimOverviewHost" style="margin-top:18px"></div>') +
     (teacher
       ? '<section class="panel" style="margin-top:20px"><h2>Ders Akışı Önerisi</h2><ol>' +
           '<li><strong>Akıllı Tahta Modu:</strong> Sağ üstteki <em>Akıllı tahta</em> düğmesiyle yazı boyutunu büyütüp konu anlatımı ve çoklu örnekleri sınıfla birlikte inceleyin.</li>' +
@@ -2364,7 +2379,11 @@ function overview(teacher = false) {
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     };
   } else {
+    if (window.LCV42Assistant && $('v42AssistantHost')) {
+      window.LCV42Assistant.renderPersonalAssistant($('v42AssistantHost'), saved, PROJECTS, modules, (mi, li) => openTrackLesson(mi, li), pid => projectView(pid));
+    }
     if (window.LCV33Panels && $('v33StudentPortfolioHost')) window.LCV33Panels.renderStudentPortfolio($('v33StudentPortfolioHost'), saved, PROJECTS, modules);
+    if (window.LCPwaDiag && $('v42OfflineDiagHost')) window.LCPwaDiag.renderCard($('v42OfflineDiagHost'));
     if (window.LCAnimations && $('v33AnimOverviewHost')) window.LCAnimations.renderStudio($('v33AnimOverviewHost'), 'loops');
   }
 }
@@ -2436,6 +2455,52 @@ if (saved.board) {
   document.body.classList.add('board-active');
   $('board').innerHTML = '▣ <span>Normal görünüm</span>';
 }
+
+// Ortak Okul Bilgisayarı Güvenli Oturum Temizleme Akışı (v4.2)
+(function initSharedPcCleanup() {
+  const btn = $('sharedPcBtn');
+  const dlg = $('sharedPcModal');
+  if (!btn || !dlg) return;
+  function buildSummary() {
+    const draftCnt = Object.keys(saved.drafts || {}).length;
+    const doneCnt = Object.values(saved.done || {}).filter(Boolean).length;
+    let studioFiles = 0;
+    try { studioFiles = Object.keys((JSON.parse(localStorage.getItem('littlecode-studio-v3') || '{}') || {}).files || {}).length; } catch {}
+    const hasUnsaved = draftCnt > 0 || studioFiles > 0 || doneCnt > 0;
+    $('sharedPcSummary').innerHTML = hasUnsaved
+      ? '<strong>⚠ Kaydedilmemiş / Yerel Çalışma Uyarısı:</strong> Bu tarayıcıda <b>' + doneCnt + '</b> tamamlanan ders, <b>' + draftCnt + '</b> kod taslağı ve <b>' + studioFiles + '</b> Code Studio dosyası bulundu. Temizlemeden önce JSON olarak dışa aktarman önerilir.'
+      : '<strong>✓ Temiz Durum:</strong> Bu tarayıcıda henüz kaydedilmiş ders veya kod taslağı bulunmuyor.';
+  }
+  btn.onclick = () => { buildSummary(); dlg.showModal(); };
+  if ($('sharedPcCancelTop')) $('sharedPcCancelTop').onclick = () => dlg.close();
+  if ($('sharedPcCancelBtn')) $('sharedPcCancelBtn').onclick = () => dlg.close();
+  if ($('sharedPcExportBtn')) {
+    $('sharedPcExportBtn').onclick = () => {
+      const bundle = {
+        exportedAt: new Date().toISOString(),
+        version: 'LittleCode-v4.2',
+        progress: saved,
+        codeStudio: (() => { try { return JSON.parse(localStorage.getItem('littlecode-studio-v3') || 'null'); } catch { return null; } })(),
+        kademeler: (() => { try { return JSON.parse(localStorage.getItem('littlecode-kademeler-v1') || 'null'); } catch { return null; } })()
+      };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json;charset=utf-8' }));
+      a.download = 'littlecode-yedek-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    };
+  }
+  if ($('sharedPcConfirmBtn')) {
+    $('sharedPcConfirmBtn').onclick = () => {
+      if (typeof clearLocalProgress === 'function') clearLocalProgress();
+      else { try { localStorage.clear(); } catch {} }
+      try { localStorage.removeItem('littlecode-weekly-plan-v42'); } catch {}
+      dlg.close();
+      home();
+      toast('<span class="toast-ico">🧹</span><span><b>Ortak bilgisayar oturumu temizlendi.</b><small>Yeni öğrenci temiz bir çalışma alanıyla başlayabilir.</small></span>', 'info');
+    };
+  }
+})();
 
 checkBadges(true);
 if (!openFromHash()) home();

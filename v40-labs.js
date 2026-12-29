@@ -173,20 +173,21 @@
 
   function renderNetworkLab(host) {
     if (!host) return;
-    const store = mkStore('network-lab', {
+    const store = mkStore('network-lab-v42', {
       cidr: 24,
       srcId: 'pc1', dstId: 'pc2',
       nodes: [
-        { id: 'pc1', kind: 'pc', name: 'PC-1', ip: '192.168.1.10', x: 70, y: 82, on: true },
-        { id: 'sw1', kind: 'switch', name: 'Switch-1', ip: '', x: 245, y: 82, on: true },
-        { id: 'r1', kind: 'router', name: 'Router-1', ip: '192.168.1.1', x: 405, y: 82, on: true },
-        { id: 'pc2', kind: 'pc', name: 'PC-2', ip: '192.168.1.25', x: 565, y: 82, on: true }
+        { id: 'pc1', kind: 'pc', name: 'PC-1', ip: '192.168.1.10', gw: '192.168.1.1', mac: '00:1A:2B:01:01:10', x: 78, y: 54, on: true },
+        { id: 'pc2', kind: 'pc', name: 'PC-2', ip: '192.168.1.25', gw: '192.168.1.1', mac: '00:1A:2B:01:01:25', x: 78, y: 152, on: true },
+        { id: 'sw1', kind: 'switch', name: 'Switch-1', ip: '', gw: '', mac: '00:1A:2B:FF:00:01', x: 255, y: 102, on: true },
+        { id: 'r1', kind: 'router', name: 'Router-1', ip: '192.168.1.1', gw: '10.0.0.1', mac: '00:1A:2B:FE:00:01', x: 420, y: 102, on: true },
+        { id: 'pc3', kind: 'pc', name: 'PC-3', ip: '10.0.0.50', gw: '10.0.0.1', mac: '00:1A:2B:02:02:50', x: 568, y: 102, on: true }
       ],
-      links: [['pc1', 'sw1'], ['sw1', 'r1'], ['r1', 'pc2']]
+      links: [['pc1', 'sw1'], ['pc2', 'sw1'], ['sw1', 'r1'], ['r1', 'pc3']]
     });
-    let pingLog = [];
+    let pingLog = [], arpTable = [], activePath = [], packetStep = -1, pktTimer = null;
 
-    function findPath(nodes, links, fromId, toId) {
+    function findPath(nodes, links, fromId, toId, allowRouter) {
       const adj = new Map();
       nodes.forEach(n => adj.set(n.id, []));
       links.forEach(([a, b]) => { if (adj.has(a) && adj.has(b)) { adj.get(a).push(b); adj.get(b).push(a); } });
@@ -196,7 +197,9 @@
         if (last === toId) return path;
         for (const nxt of adj.get(last) || []) {
           const nd = nodes.find(x => x.id === nxt);
-          if (!seen.has(nxt) && nd && nd.on) { seen.add(nxt); q.push([...path, nxt]); }
+          if (!seen.has(nxt) && nd && nd.on && (allowRouter || nd.kind !== 'router')) {
+            seen.add(nxt); q.push([...path, nxt]);
+          }
         }
       }
       return null;
@@ -204,17 +207,20 @@
 
     const draw = () => {
       const st = store.get();
-      const src = st.nodes.find(n => n.id === st.srcId) || st.nodes[0];
-      const dst = st.nodes.find(n => n.id === st.dstId) || st.nodes[st.nodes.length - 1];
+      const pcs = st.nodes.filter(n => n.kind === 'pc');
+      const src = st.nodes.find(n => n.id === st.srcId) || pcs[0];
+      const dst = st.nodes.find(n => n.id === st.dstId) || pcs[1] || pcs[0];
       const s1 = analyzeSubnet(src?.ip, st.cidr), s2 = analyzeSubnet(dst?.ip, st.cidr);
       const sameNet = Boolean(s1 && s2 && s1.netInt === s2.netInt);
-      const pcs = st.nodes.filter(n => n.kind === 'pc');
+      const pcOpts = pcs.map(n => '<option value="' + esc(n.id) + '">' + esc(n.name + ' (' + n.ip + ')') + '</option>').join('');
       const allOpts = st.nodes.map(n => '<option value="' + esc(n.id) + '">' + esc(n.name) + '</option>').join('');
+      const pktNode = packetStep >= 0 && activePath[packetStep] ? st.nodes.find(n => n.id === activePath[packetStep]) : null;
+      const routers = st.nodes.filter(n => n.kind === 'router');
 
       host.innerHTML =
         '<section class="panel" id="v40NetworkLab">' +
           '<div class="section-head" style="margin-bottom:10px">' +
-            '<div><span class="section-kicker">Ağ Teknolojileri Laboratuvarı (v4.1 — Düzenlenebilir Topoloji)</span><h2 style="margin:2px 0 0">Cihaz Ekle, Kablo Bağla, IP Yapılandır &amp; Ping İzle</h2></div>' +
+            '<div><span class="section-kicker">Ağ Teknolojileri Laboratuvarı (v4.2 — Gerçek L2 Switch / L3 Router, ARP &amp; Paket İzleme)</span><h2 style="margin:2px 0 0">Aynı Alt Ağ (Switch) · Farklı Alt Ağ (Router) · ARP &amp; Yönlendirme Tablosu</h2></div>' +
             '<div class="tools">' +
               '<button type="button" class="secondary sm" data-net-add="pc">＋ PC Ekle</button>' +
               '<button type="button" class="secondary sm" data-net-add="switch">＋ Switch</button>' +
@@ -222,60 +228,80 @@
             '</div>' +
           '</div>' +
           store.renderBarHtml() +
-          '<svg viewBox="0 0 640 190" style="width:100%;background:#0b1520;border-radius:14px;border:1px solid #263f4b;margin-bottom:12px" role="img" aria-label="Düzenlenebilir ağ topolojisi">' +
+          '<svg viewBox="0 0 640 205" style="width:100%;background:#0b1520;border-radius:14px;border:1px solid #263f4b;margin-bottom:12px" role="img" aria-label="L2/L3 ağ topolojisi">' +
+            '<text x="16" y="18" fill="#94a3b8" font-size="10">LAN-A (192.168.1.0/24 — Switch L2)</text>' +
+            '<text x="485" y="18" fill="#94a3b8" font-size="10">LAN-B (10.0.0.0/24)</text>' +
             st.links.map(([aId, bId]) => {
               const a = st.nodes.find(n => n.id === aId), b = st.nodes.find(n => n.id === bId);
               if (!a || !b) return '';
               const live = a.on && b.on;
-              return '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + (live ? '#38bdf8' : '#ef4444') + '" stroke-width="3" stroke-dasharray="' + (live ? '' : '5 4') + '"/>';
+              const onPath = activePath.some((id, idx) => (id === aId && activePath[idx + 1] === bId) || (id === bId && activePath[idx + 1] === aId));
+              return '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '" stroke="' + (!live ? '#ef4444' : onPath ? '#facc15' : '#38bdf8') + '" stroke-width="' + (onPath ? 4 : 2.6) + '" stroke-dasharray="' + (live ? '' : '5 4') + '"/>';
             }).join('') +
             st.nodes.map(n => {
               const fill = !n.on ? '#450a0a' : n.kind === 'router' ? '#064e3b' : n.kind === 'switch' ? '#1e3a5f' : '#1e293b';
               const stroke = !n.on ? '#f87171' : n.kind === 'router' ? '#34d399' : '#38bdf8';
               const ico = n.kind === 'router' ? '🌐' : n.kind === 'switch' ? '🔀' : '💻';
-              return '<g><rect x="' + (n.x - 45) + '" y="' + (n.y - 28) + '" width="90" height="56" rx="' + (n.kind === 'router' ? 28 : 10) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2"/>' +
-                '<text x="' + n.x + '" y="' + (n.y - 4) + '" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">' + ico + ' ' + esc(n.name) + '</text>' +
-                '<text x="' + n.x + '" y="' + (n.y + 15) + '" fill="#7dd3fc" font-size="9.5" text-anchor="middle">' + esc(n.ip || (n.on ? 'L2 Aktif' : 'Kapalı')) + '</text></g>';
+              return '<g><rect x="' + (n.x - 52) + '" y="' + (n.y - 29) + '" width="104" height="58" rx="' + (n.kind === 'router' ? 28 : 10) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2"/>' +
+                '<text x="' + n.x + '" y="' + (n.y - 8) + '" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">' + ico + ' ' + esc(n.name) + '</text>' +
+                '<text x="' + n.x + '" y="' + (n.y + 8) + '" fill="#7dd3fc" font-size="9.5" text-anchor="middle">' + esc(n.ip || (n.on ? 'L2 Switch' : 'Kapalı')) + '</text>' +
+                '<text x="' + n.x + '" y="' + (n.y + 21) + '" fill="#94a3b8" font-size="7.5" text-anchor="middle">' + esc(n.mac || '') + '</text></g>';
             }).join('') +
+            (pktNode ? '<circle cx="' + pktNode.x + '" cy="' + (pktNode.y - 34) + '" r="8" fill="#facc15" stroke="#0f172a" stroke-width="2"/><text x="' + pktNode.x + '" y="' + (pktNode.y - 31) + '" fill="#0f172a" font-size="8" font-weight="800" text-anchor="middle">✉</text>' : '') +
           '</svg>' +
           '<div class="ex-grid-2">' +
             '<div class="proj-batch-card">' +
-              '<strong>🔌 Kablo Bağla &amp; IP Yapılandır (' + st.nodes.length + ' cihaz · ' + st.links.length + ' kablo)</strong>' +
-              '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
-                '<select id="netCabA" style="padding:5px;border-radius:8px;border:1px solid var(--line)">' + allOpts + '</select>' +
-                '<span>↔</span>' +
-                '<select id="netCabB" style="padding:5px;border-radius:8px;border:1px solid var(--line)">' + allOpts + '</select>' +
-                '<button type="button" class="secondary sm" id="netLinkBtn">＋ Bağla / Kopar</button>' +
+              '<strong>🔌 Ping Hedefi, Kablo &amp; IP Ayarları (' + st.nodes.length + ' cihaz · ' + st.links.length + ' kablo)</strong>' +
+              '<div class="ex-grid-2">' +
+                '<div class="ex-form-group"><label for="netSrcSel">Kaynak PC</label><select id="netSrcSel">' + pcOpts + '</select></div>' +
+                '<div class="ex-form-group"><label for="netDstSel">Hedef PC</label><select id="netDstSel">' + pcOpts + '</select></div>' +
               '</div>' +
               '<div class="ex-grid-2">' +
-                '<div class="ex-form-group"><label for="netPc1">Kaynak PC (' + esc(src?.name || '') + ') IPv4</label><input id="netPc1" value="' + esc(src?.ip || '') + '"></div>' +
-                '<div class="ex-form-group"><label for="netPc2">Hedef PC (' + esc(dst?.name || '') + ') IPv4</label><input id="netPc2" value="' + esc(dst?.ip || '') + '"></div>' +
+                '<div class="ex-form-group"><label for="netPc1">Kaynak IPv4</label><input id="netPc1" value="' + esc(src?.ip || '') + '"></div>' +
+                '<div class="ex-form-group"><label for="netPc2">Hedef IPv4</label><input id="netPc2" value="' + esc(dst?.ip || '') + '"></div>' +
               '</div>' +
-              '<div class="ex-form-group"><label for="netCidr">Alt Ağ Maskesi (CIDR)</label><select id="netCidr"><option value="24"' + (st.cidr === 24 ? ' selected' : '') + '>/24 (255.255.255.0 · 254 host)</option><option value="26"' + (st.cidr === 26 ? ' selected' : '') + '>/26 (255.255.255.192 · 62 host)</option><option value="16"' + (st.cidr === 16 ? ' selected' : '') + '>/16 (255.255.0.0 · 65534 host)</option></select></div>' +
+              '<div class="ex-grid-2">' +
+                '<div class="ex-form-group"><label for="netGw">Kaynak Ağ Geçidi (GW)</label><input id="netGw" value="' + esc(src?.gw || '192.168.1.1') + '"></div>' +
+                '<div class="ex-form-group"><label for="netCidr">CIDR Maskesi</label><select id="netCidr"><option value="24"' + (st.cidr === 24 ? ' selected' : '') + '>/24 (255.255.255.0)</option><option value="26"' + (st.cidr === 26 ? ' selected' : '') + '>/26 (255.255.255.192)</option><option value="16"' + (st.cidr === 16 ? ' selected' : '') + '>/16 (255.255.0.0)</option></select></div>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">' +
+                '<select id="netCabA" style="padding:5px;border-radius:8px;border:1px solid var(--line)">' + allOpts + '</select><span>↔</span>' +
+                '<select id="netCabB" style="padding:5px;border-radius:8px;border:1px solid var(--line)">' + allOpts + '</select>' +
+                '<button type="button" class="secondary sm" id="netLinkBtn">🔌 Bağla / Kopar</button>' +
+              '</div>' +
               '<div class="tools">' +
-                '<button type="button" class="primary sm" id="netPingBtn">📡 Ping Gönder</button>' +
-                '<button type="button" class="secondary sm" id="netRouterBtn">' + (st.nodes.some(n => n.kind === 'router' && n.on) ? '🟢 Router Açık' : '🔴 Router Kapalı') + '</button>' +
+                '<button type="button" class="primary sm" id="netPingBtn">📡 Ping &amp; Paket Canlandır</button>' +
+                '<button type="button" class="secondary sm" id="netRouterBtn">' + (routers.some(n => n.on) ? '🟢 Router Açık' : '🔴 Router Kapalı') + '</button>' +
               '</div>' +
             '</div>' +
             '<div class="proj-batch-card">' +
-              '<strong>📊 Alt Ağ Çözümleme &amp; Ping İzleme</strong>' +
-              (s1 ? '<div style="font-size:12px">Ağ: <code>' + s1.network + '/' + s1.cidr + '</code> · Maske: <code>' + s1.mask + '</code> · Host: <b>' + s1.hosts + '</b> · Yayın: <code>' + s1.broadcast + '</code></div>' : '<div style="color:#dc2626">Geçersiz IPv4</div>') +
-              '<div style="font-size:12px">Aynı Alt Ağ mı?: <strong>' + (sameNet ? '✓ EVET (L2 Switch)' : '✗ HAYIR (L3 Router Gerekli)') + '</strong> · PC Sayısı: <b>' + pcs.length + '</b></div>' +
-              '<pre id="netPingOut" class="ex-code-box" style="margin:0;min-height:95px;font-size:11.5px">' + esc(pingLog.length ? pingLog.join('\n') : 'Ping göndermek için "Ping Gönder" düğmesine tıkla.') + '</pre>' +
+              '<strong>📊 Yönlendirme Tablosu, ARP Önbelleği &amp; Ping İzleme</strong>' +
+              (s1 ? '<div style="font-size:12px">Kaynak Ağı: <code>' + s1.network + '/' + s1.cidr + '</code> · Yayın: <code>' + s1.broadcast + '</code> · <strong>' + (sameNet ? 'Aynı alt ağ (L2 Switch — Router gerekmez!)' : 'Farklı alt ağ (L3 Router + GW gerekli)') + '</strong></div>' : '') +
+              '<table class="ex-table" style="font-size:11.5px;margin:4px 0"><thead><tr><th>Hedef Ağ</th><th>Arayüz / Geçit</th><th>Durum</th></tr></thead><tbody>' +
+                '<tr><td><code>192.168.1.0/' + st.cidr + '</code></td><td>eth0 (Switch-1 · Doğrudan)</td><td>Aktif</td></tr>' +
+                '<tr><td><code>10.0.0.0/' + st.cidr + '</code></td><td>eth1 (Router-1 · 192.168.1.1)</td><td>' + (routers.some(n => n.on) ? 'Yönlendiriliyor' : 'Kapalı') + '</td></tr>' +
+              '</tbody></table>' +
+              (arpTable.length ? '<div style="font-size:11.5px"><b>ARP Tablosu:</b> ' + arpTable.map(a => '<code>' + esc(a.ip + ' → ' + a.mac) + '</code>').join(' · ') + '</div>' : '') +
+              '<pre id="netPingOut" class="ex-code-box" style="margin:0;min-height:86px;font-size:11.5px">' + esc(pingLog.length ? pingLog.join('\n') : 'Aynı alt ağda (PC-1 → PC-2) Switch L2, farklı alt ağda (PC-1 → PC-3) Router L3 iletişimini test et.') + '</pre>' +
             '</div>' +
           '</div>' +
         '</section>';
 
       store.bindBar(host, draw);
+      host.querySelector('#netSrcSel').value = src?.id || '';
+      host.querySelector('#netDstSel').value = dst?.id || '';
       if (st.nodes.length > 1) host.querySelector('#netCabB').value = st.nodes[st.nodes.length - 1].id;
+
+      host.querySelector('#netSrcSel').onchange = e => { store.commit(s => { s.srcId = e.target.value; }); draw(); };
+      host.querySelector('#netDstSel').onchange = e => { store.commit(s => { s.dstId = e.target.value; }); draw(); };
       host.querySelectorAll('[data-net-add]').forEach(b => b.onclick = () => {
         const k = b.dataset.netAdd;
         store.commit(s => {
-          const idx = s.nodes.length + 1;
-          const id = k + idx;
+          const idx = s.nodes.length + 1, id = k + idx;
           const name = (k === 'pc' ? 'PC-' : k === 'switch' ? 'Switch-' : 'Router-') + idx;
-          const x = Math.min(580, 90 + ((idx - 1) % 4) * 145), y = idx <= 4 ? 82 : 148;
-          s.nodes.push({ id, kind: k, name, ip: k === 'pc' ? ('192.168.1.' + (30 + idx)) : k === 'router' ? ('10.0.' + idx + '.1') : '', x, y, on: true });
+          const x = Math.min(570, 90 + ((idx - 1) % 4) * 145), y = idx <= 5 ? 165 : 54;
+          const mac = '00:1A:2B:0' + (idx % 9) + ':00:' + String(10 + idx).padStart(2, '0');
+          s.nodes.push({ id, kind: k, name, ip: k === 'pc' ? ('192.168.1.' + (40 + idx)) : k === 'router' ? ('10.0.' + idx + '.1') : '', gw: '192.168.1.1', mac, x, y, on: true });
           const sw = s.nodes.find(x => x.kind === 'switch') || s.nodes[0];
           if (sw) s.links.push([sw.id, id]);
         }); draw();
@@ -290,36 +316,75 @@
       };
       host.querySelector('#netPc1').onchange = e => { store.commit(s => { const n = s.nodes.find(x => x.id === s.srcId); if (n) n.ip = e.target.value.trim(); }); draw(); };
       host.querySelector('#netPc2').onchange = e => { store.commit(s => { const n = s.nodes.find(x => x.id === s.dstId); if (n) n.ip = e.target.value.trim(); }); draw(); };
+      host.querySelector('#netGw').onchange = e => { store.commit(s => { const n = s.nodes.find(x => x.id === s.srcId); if (n) n.gw = e.target.value.trim(); }); draw(); };
       host.querySelector('#netCidr').onchange = e => { store.commit(s => { s.cidr = Number(e.target.value); }); draw(); };
       host.querySelector('#netRouterBtn').onclick = () => {
         store.commit(s => { const anyOn = s.nodes.some(n => n.kind === 'router' && n.on); s.nodes.forEach(n => { if (n.kind === 'router') n.on = !anyOn; }); });
         draw();
       };
       host.querySelector('#netPingBtn').onclick = () => {
+        if (pktTimer) { clearInterval(pktTimer); pktTimer = null; }
         store.commit(s => {
           const n1 = s.nodes.find(x => x.id === s.srcId), n2 = s.nodes.find(x => x.id === s.dstId);
-          if (n1) n1.ip = host.querySelector('#netPc1').value.trim();
+          if (n1) { n1.ip = host.querySelector('#netPc1').value.trim(); n1.gw = host.querySelector('#netGw').value.trim(); }
           if (n2) n2.ip = host.querySelector('#netPc2').value.trim();
         });
         const cur = store.get();
         const n1 = cur.nodes.find(x => x.id === cur.srcId), n2 = cur.nodes.find(x => x.id === cur.dstId);
         const a = analyzeSubnet(n1?.ip, cur.cidr), b = analyzeSubnet(n2?.ip, cur.cidr);
-        if (!a || !b) { pingLog = ['❌ Hata: Geçerli IPv4 adresi girin.']; draw(); return; }
-        const path = findPath(cur.nodes, cur.links, n1.id, n2.id);
-        if (!path) {
-          pingLog = ['PING ' + n2.ip + ':', '❌ Destination Host Unreachable — Aktif kablo veya açık cihaz yolu bulunamadı!'];
-        } else {
-          const hopNames = path.map(id => cur.nodes.find(x => x.id === id)?.name || id).join(' → ');
-          const hasRouter = path.some(id => cur.nodes.find(x => x.id === id)?.kind === 'router');
-          if (a.netInt === b.netInt) {
-            pingLog = ['PING ' + n2.ip + ' (Yol: ' + hopNames + '):', 'ICMP Reply from ' + n2.ip + ': time=1ms TTL=64 (Aynı alt ağ ✓)'];
-          } else if (hasRouter) {
-            pingLog = ['PING ' + n2.ip + ' (Yol: ' + hopNames + '):', 'ICMP Reply from ' + n2.ip + ': time=3ms TTL=63 (Router üzerinden ulaşıldı ✓)'];
+        if (!a || !b) { pingLog = ['❌ Hata: Geçerli IPv4 adresi girin.']; activePath = []; draw(); return; }
+        if (a.netInt === b.netInt) {
+          // Aynı alt ağ: YALNIZCA L2 Switch yoluyla (Router kapalı olsa bile!) iletişim kurar!
+          const l2Path = findPath(cur.nodes, cur.links, n1.id, n2.id, false);
+          if (!l2Path) {
+            pingLog = ['PING ' + n2.ip + ':', '❌ L2 Kablo Bağlantısı Yok — Aynı alt ağdaki cihazlar aynı Switch üzerinden bağlı olmalıdır.'];
+            activePath = [];
           } else {
-            pingLog = ['PING ' + n2.ip + ':', '❌ Destination Host Unreachable — Farklı alt ağlar arası iletişim için yol üzerinde açık bir Router gereklidir!'];
+            activePath = l2Path;
+            arpTable = [{ ip: n2.ip, mac: n2.mac }];
+            const hops = l2Path.map(id => cur.nodes.find(x => x.id === id)?.name || id).join(' → ');
+            pingLog = [
+              '1) ARP Broadcast: "' + n2.ip + ' kimde?" → ' + n2.mac + ' (Switch L2)',
+              '2) Yol (Router gerekmez): ' + hops,
+              '3) ICMP Reply from ' + n2.ip + ': time=1ms TTL=64 (Aynı alt ağ — L2 Switch ✓)'
+            ];
+          }
+        } else {
+          // Farklı alt ağ: Varsayılan Ağ Geçidi (GW) + açık L3 Router gerektirir!
+          const gwSub = analyzeSubnet(n1.gw, cur.cidr);
+          if (!gwSub || gwSub.netInt !== a.netInt) {
+            pingLog = ['PING ' + n2.ip + ':', '❌ Varsayılan Ağ Geçidi (' + (n1.gw || 'boş') + ') kaynak cihazla aynı alt ağda değil!'];
+            activePath = [];
+          } else {
+            const l3Path = findPath(cur.nodes, cur.links, n1.id, n2.id, true);
+            const rNode = l3Path && l3Path.map(id => cur.nodes.find(x => x.id === id)).find(x => x?.kind === 'router');
+            const rIps = rNode ? [rNode.ip, rNode.gw].filter(Boolean) : [];
+            if (!l3Path || !rNode) {
+              pingLog = ['PING ' + n2.ip + ':', '❌ Destination Host Unreachable — Farklı alt ağlar arası iletişim için yol üzerinde açık bir Router gereklidir!'];
+              activePath = [];
+            } else if (rIps.length && !rIps.includes(n1.gw)) {
+              pingLog = ['PING ' + n2.ip + ':', '❌ ARP Zaman Aşımı — Varsayılan Ağ Geçidi (' + n1.gw + ') adresinde aktif Router arayüzü bulunamadı (' + rNode.name + ': ' + rIps.join(' / ') + ')!'];
+              activePath = [];
+            } else {
+              activePath = l3Path;
+              arpTable = [{ ip: n1.gw, mac: rNode.mac }, { ip: n2.ip, mac: n2.mac }];
+              const hops = l3Path.map(id => cur.nodes.find(x => x.id === id)?.name || id).join(' → ');
+              pingLog = [
+                '1) Farklı alt ağ (' + a.network + ' → ' + b.network + '): Paket GW ' + n1.gw + ' (' + rNode.mac + ') yönlendirildi.',
+                '2) Router Tablosu eşleşti → Yol: ' + hops,
+                '3) ICMP Reply from ' + n2.ip + ': time=3ms TTL=63 (Router L3 üzerinden ulaşıldı ✓)'
+              ];
+            }
           }
         }
+        packetStep = activePath.length ? 0 : -1;
         draw();
+        if (activePath.length > 1) {
+          pktTimer = setInterval(() => {
+            if (packetStep < activePath.length - 1) { packetStep++; draw(); }
+            else { clearInterval(pktTimer); pktTimer = null; }
+          }, 420);
+        }
       };
     };
     draw();

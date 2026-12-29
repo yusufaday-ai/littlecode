@@ -30,7 +30,7 @@
             <img class="brand-svg" src="favicon.svg" width="38" height="38" alt="">
             <span class="top-brand-text"><b>Little<span>Code</span></b></span>
           </a>
-          <span class="cs-brand-pill">Code Studio 2.0</span>
+          <span class="cs-brand-pill">Code Studio 3.1</span>
         </div>
         <div class="header-actions">
           <a class="xp header-xp" href="index.html#/ilerleme" title="Toplam deneyim puanı">⚡ <b id="csXp">0</b> XP</a>
@@ -241,6 +241,15 @@
           <div class="cs-project-name-row">
             <input id="csProjectName" type="text" value="LittleCode Projesi" aria-label="Proje adı">
           </div>
+          <div class="cs-project-name-row" style="padding-top:0">
+            <select id="csTemplateSel" aria-label="Çok dosyalı gerçek proje şablonu" style="width:100%;font-size:12px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)">
+              <option value="">📦 Çok Dosyalı Şablon Yükle...</option>
+              <option value="web-card">🌐 Web Kart Uygulaması (HTML+CSS+JS)</option>
+              <option value="py-grade">🐍 Python Modüllü Not Sistemi (2 dosya)</option>
+              <option value="sql-school">🗄 SQL Okul Veritabanı (2 dosya)</option>
+              <option value="arduino-iot">⚡ ESP32 Akıllı Sensör (2 dosya)</option>
+            </select>
+          </div>
           <div id="csFileList" class="cs-file-list"></div>
           <div class="cs-engine-box" id="csEngineBox">
             <small>Yürütme Motoru</small>
@@ -353,8 +362,8 @@
   </dialog>
   <input type="file" id="csFileInput" accept=".py,.html,.css,.js,.sql,.ino,.cs,.java,.kt,.php,.txt,.json" hidden>
 
-  <script src="code-assist.js?v=4.0"></script>
-  <script src="code-studio.js?v=3.3"></script>
-  <script src="pwa-register.js?v=3.3"></script>
+  <script src="code-assist.js?v=4.2"></script>
+  <script src="code-studio.js?v=4.2"></script>
+  <script src="pwa-register.js?v=4.2"></script>
 </body>
 </html>

@@ -82,7 +82,7 @@
         <li><a href="https://littlecode.com.tr/css-atolyesi.html">CSS Atölyesi Pro — Etkileşimli CSS Laboratuvarı</a></li>
         <li><a href="https://littlecode.com.tr/mobil-atolyesi.html">Mobil Atölyesi Pro — Android Studio ve Java</a></li>
         <li><a href="https://littlecode.com.tr/yapay-zeka-atolyesi.html">Yapay Zekâ Stüdyosu Pro — 2026 YZ Araçları, Opus Film &amp; Oyun, MCP</a></li>
-        <li><a href="https://littlecode.com.tr/circuit-lab/index.html">Circuit Lab 4.1 — ESP32 ve Arduino Uno Sanal Devre Laboratuvarı</a></li>
+        <li><a href="https://littlecode.com.tr/circuit-lab/index.html">Circuit Lab 4.2 — ESP32 ve Arduino Uno Sanal Devre Laboratuvarı</a></li>
         <li><a href="https://littlecode.com.tr/mesleki-dersler.html">Mesleki Derslerim — Bilişim Teknolojileri Alanı 13 Ders ve 414 Kazanım</a></li>
         <li><a href="https://littlecode.com.tr/kademeler.html">Kademeler — Okul Öncesinden Liseye (4–18 Yaş) 48 Etkileşimli Ders</a></li>
       </ul>
@@ -107,6 +107,7 @@
           <a class="xp header-xp" href="#/ilerleme" id="headerXpLink" title="Toplam deneyim puanı">⚡ <b id="xp">0</b> XP</a>
           <button id="themeBtn" class="soft header-ico-btn" type="button" aria-pressed="false" aria-label="Koyu tema" title="Açık / koyu tema">☾ <span>Koyu tema</span></button>
           <button id="board" class="soft header-ico-btn" type="button" aria-label="Akıllı tahta" title="Akıllı tahta görünümü">▣ <span>Akıllı tahta</span></button>
+          <button id="sharedPcBtn" class="soft header-ico-btn" type="button" aria-label="Ortak PC oturumunu temizle" title="Ortak okul bilgisayarı: yerel taslakları dışa aktar ve temizle">🧹 <span>Oturumu temizle</span></button>
           <button id="topAdminBtn" class="soft admin-pill" type="button" hidden>🛡 <span>Yönetim</span></button>
           <button id="authTopBtn" class="primary auth-top-btn" type="button">Giriş Yap</button>
         </div>
@@ -204,7 +205,7 @@
               <li><a href="css-atolyesi.html">CSS Atölyesi Pro</a> — Kutu modeli, Flexbox, Grid, Position, duyarlı tasarım, seçici oyunu ve canlı CSS editörü.</li>
               <li><a href="mobil-atolyesi.html">Mobil Atölyesi Pro</a> — Android Studio ve Java telefon simülatörü, XML düzenleri, Intent, kullanıcı girişi ve SQLite.</li>
               <li><a href="yapay-zeka-atolyesi.html">Yapay Zekâ Stüdyosu Pro</a> — 2026 YZ araçları radarı, Claude Opus ile film &amp; oyun üretimi, MCP ajan ve prompt laboratuvarı.</li>
-              <li><a href="circuit-lab/index.html">Circuit Lab 4.1</a> — ESP32 DevKit V1 ve Arduino Uno R3 için 52 bileşenli, R1/LED1 kodlu, 3 kademeli multimetreli, 30 sütun breadboard ve canlı SVG şemalı sanal elektronik laboratuvarı.</li>
+              <li><a href="circuit-lab/index.html">Circuit Lab 4.2</a> — ESP32 DevKit V1 ve Arduino Uno R3 için 52 bileşenli, benzersiz R1/R2 kodlu, elektriksel kurallı multimetreli, 30 sütun breadboard ve canlı SVG şemalı sanal elektronik laboratuvarı.</li>
               <li><a href="mesleki-dersler.html">Mesleki Derslerim</a> — 9, 10, 11. sınıf ve seçmeli 13 meslek dersinde 414 MEB kazanımı, interaktif örnekler ve 983 değerlendirme sorusu.</li>
               <li><a href="kademeler.html">Kademeler</a> — Okul öncesinden liseye (4–18 yaş) 4 yaş grubunda 48 etkileşimli kodlama, mantık ve veri etkinliği.</li>
             </ul>
@@ -253,6 +254,23 @@
     </div>
   </div>
 
+  <!-- Ortak Okul Bilgisayarı Güvenli Oturum Temizleme Modalı (v4.2) -->
+  <dialog id="sharedPcModal" class="cs-modal" aria-labelledby="sharedPcTitle" style="max-width:480px;width:calc(100vw - 24px);border-radius:16px;border:1px solid var(--line);padding:0;background:var(--surface);color:var(--ink)">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)">
+      <h2 id="sharedPcTitle" style="margin:0;font-size:17px">🧹 Ortak Bilgisayar — Oturumu Temizle</h2>
+      <button type="button" class="secondary sm" id="sharedPcCancelTop" aria-label="Kapat">✕</button>
+    </div>
+    <div style="padding:16px 18px;display:grid;gap:12px;font-size:13.5px">
+      <div id="sharedPcSummary" style="padding:10px 12px;border-radius:10px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4)"></div>
+      <p style="margin:0" class="muted">Bu işlem bu tarayıcıdaki ders ilerlemelerini, kod taslaklarını, Code Studio projelerini, Circuit Lab devrelerini ve sınav taslaklarını siler. Bir sonraki öğrenci kendi temiz oturumuyla başlar.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <button type="button" class="secondary" id="sharedPcExportBtn">↓ Önce İlerlemeyi Dışa Aktar (JSON)</button>
+        <button type="button" class="secondary" id="sharedPcCancelBtn">Vazgeç</button>
+        <button type="button" class="primary" id="sharedPcConfirmBtn" style="background:#dc2626">✓ Onaylıyorum, Temizle</button>
+      </div>
+    </div>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
   <script src="lessons.js?v=3.4"></script>
   <script src="extra-lessons.js?v=3.4"></script>
@@ -262,15 +280,17 @@
   <script src="projeler-grup3.js?v=3.4"></script>
   <script src="projeler-grup4.js?v=3.4"></script>
   <script src="projeler-grup5.js?v=3.4"></script>
-  <script src="interaktif-animasyonlar.js?v=4.1"></script>
-  <script src="studio-persistence.js?v=4.1"></script>
-  <script src="v34-studios.js?v=4.1"></script>
-  <script src="v40-labs.js?v=4.1"></script>
-  <script src="v33-panels.js?v=4.1"></script>
-  <script src="auth-admin.js?v=4.1"></script>
-  <script src="code-assist.js?v=4.1"></script>
+  <script src="interaktif-animasyonlar.js?v=4.2"></script>
+  <script src="studio-persistence.js?v=4.2"></script>
+  <script src="v34-studios.js?v=4.2"></script>
+  <script src="v40-labs.js?v=4.2"></script>
+  <script src="v42-pedagogy.js?v=4.2"></script>
+  <script src="v42-assistant.js?v=4.2"></script>
+  <script src="v33-panels.js?v=4.2"></script>
+  <script src="auth-admin.js?v=4.2"></script>
+  <script src="code-assist.js?v=4.2"></script>
   <script src="littlecode-live-adapter.js?v=3.4"></script>
-  <script src="app.js?v=4.1"></script>
-  <script src="pwa-register.js?v=3.4"></script>
+  <script src="app.js?v=4.2"></script>
+  <script src="pwa-register.js?v=4.2"></script>
 </body>
 </html>
