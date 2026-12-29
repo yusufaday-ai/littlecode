@@ -957,12 +957,13 @@ function projectsView() {
 
   const batches = Array.isArray(window.LITTLECODE_PROJECT_BATCHES) ? window.LITTLECODE_PROJECT_BATCHES : [];
   const batchApprovals = saved.projBatchApprovals || {};
+  const canApproveBatches = typeof isTeacherOrAdmin === 'function' && isTeacherOrAdmin();
   $('content').innerHTML =
     '<section class="hero">' +
       '<div>' +
-        '<div class="eyebrow">17 Eğitim Alanında Doğrulanmış Projeler • Hedef: 170 Proje (Grup 1 + 2: ' + PROJECTS.length + '/170)</div>' +
+        '<div class="eyebrow">17 Eğitim Alanında Doğrulanmış Projeler • Hedef: 170 Proje (Grup 1–3: ' + PROJECTS.length + '/170)</div>' +
         '<h1>Projeler Merkezi</h1>' +
-        '<p>4 temel proje + 17 alanda teknik ve pedagojik denetimden geçmiş 51 proje (toplam <strong>' + PROJECTS.length + ' / 170</strong>). Bir proje seç, çözümünü yaz ve test et.</p>' +
+        '<p>4 temel proje + 17 alanda teknik ve pedagojik denetimden geçmiş projeler (toplam <strong>' + PROJECTS.length + ' / 170</strong>). Bir proje seç, görevleri adım adım çöz ve doğrula.</p>' +
       '</div>' +
       '<div class="progress-wrap"><b>' + doneCnt + ' / ' + PROJECTS.length + '</b><div class="bar"><span style="width:' + Math.round(doneCnt / PROJECTS.length * 100) + '%"></span></div><small>Tamamlanan proje</small></div>' +
     '</section>' +
@@ -994,28 +995,30 @@ function projectsView() {
     '</div>' +
     '<section class="proj-audit-panel" id="projAuditQueue">' +
       '<div class="proj-audit-head">' +
-        '<div><span class="section-kicker">3 Ajanlı Denetim &amp; Öğretmen Onay Kuyruğu</span><h2 style="margin:2px 0 0">Üretim ve Denetim Kayıtları (' + PROJECTS.length + ' / 170)</h2></div>' +
+        '<div><span class="section-kicker">3 Aşamalı Denetim &amp; Yetkili Öğretmen Onay Kuyruğu</span><h2 style="margin:2px 0 0">Üretim ve Denetim Kayıtları (' + PROJECTS.length + ' / 170)</h2></div>' +
         '<a class="secondary sm" href="code-studio.html#project" style="text-decoration:none">📁 Code Studio’da Proje Başlat →</a>' +
       '</div>' +
       '<div class="proj-audit-grid">' +
         batches.map(b => {
-          const isApproved = b.status === 'approved' || batchApprovals[b.id] === 'approved';
+          const isApproved = b.status === 'approved' || (canApproveBatches && batchApprovals[b.id] === 'approved');
           return '<div class="proj-batch-card ' + (isApproved ? 'approved' : 'pending') + '">' +
             '<div class="proj-batch-top"><strong>' + esc(b.name) + '</strong><span class="proj-status-pill ' + (isApproved ? 'ok' : 'wait') + '">' + (isApproved ? '✓ Öğretmen Onaylı' : '⏳ Öğretmen Onayı Bekliyor') + '</span></div>' +
             '<div><b>Kapsam:</b> ' + b.count + ' proje · ' + esc(b.domains) + '</div>' +
-            '<div><b>Teknik Denetim Ajanı:</b> ' + esc(b.techAudit) + '</div>' +
-            '<div><b>Eğitim Denetim Ajanı:</b> ' + esc(b.eduAudit) + '</div>' +
+            '<div><b>Teknik Denetim:</b> ' + esc(b.techAudit) + '</div>' +
+            '<div><b>Pedagojik Denetim:</b> ' + esc(b.eduAudit) + '</div>' +
             (b.status !== 'approved'
-              ? '<div style="margin-top:4px"><button type="button" class="' + (isApproved ? 'secondary' : 'primary') + ' sm" data-toggle-batch="' + esc(b.id) + '">' + (isApproved ? '↺ Onayı Geri Al' : '✓ Öğretmen Olarak Onayla') + '</button></div>'
+              ? (canApproveBatches
+                ? '<div style="margin-top:4px"><button type="button" class="' + (isApproved ? 'secondary' : 'primary') + ' sm" data-toggle-batch="' + esc(b.id) + '">' + (isApproved ? '↺ Onayı Geri Al' : '✓ Yetkili Öğretmen Olarak Onayla') + '</button></div>'
+                : '<div class="muted" style="font-size:12px;margin-top:4px">🔒 Onay yetkisi yalnızca giriş yapmış <strong>Öğretmen / Yönetici</strong> hesaplarına açıktır.</div>')
               : '') +
           '</div>';
         }).join('') +
       '</div>' +
       '<div class="proj-agent-flow">' +
-        '<div class="proj-agent-step"><b>1. Proje Üretim Ajanı</b>Amaç, seviye, süre, ön bilgi, görev yönergesi, başlangıç kodu ve rubrik taslağını hazırlar.</div>' +
-        '<div class="proj-agent-step"><b>2. Teknik Denetim Ajanı</b>Her projenin çözümünü gerçek tarayıcı motorunda çalıştırır ve başlangıç kodunun sahte geçiş vermediğini doğrular.</div>' +
-        '<div class="proj-agent-step"><b>3. Eğitim Denetim Ajanı</b>Yaş/seviye uyumu, MEB kazanım ilişkisi ve anlatım kalitesini denetler; başarısızı geri çevirir.</div>' +
-        '<div class="proj-agent-step"><b>4. Öğretmen Onay Kuyruğu</b>Kalan ' + Math.max(0, 170 - PROJECTS.length) + ' proje denetlenmiş küçük gruplar hâlinde onay kuyruğuna eklenir.</div>' +
+        '<div class="proj-agent-step"><b>1. Üretim Aşaması</b>Amaç, ön bilgi, kazanım, görsel hedef, en az 3 aşamalı görev, kademeli ipucu, alternatif çözüm ve rubrik üretir.</div>' +
+        '<div class="proj-agent-step"><b>2. Teknik Denetim Aşaması</b>Her projenin ana çözümünü, alternatif çözümünü ve başlangıç kodunu gerçek tarayıcı motorlarında doğrular.</div>' +
+        '<div class="proj-agent-step"><b>3. Pedagojik Denetim Aşaması</b>MEB kazanım uyumu, yaş/seviye doğruluğu ve anlatım kalitesini denetler; tek satırlık görevleri ileri sınıf saymaz.</div>' +
+        '<div class="proj-agent-step"><b>4. Yetkili Öğretmen Onayı</b>Misafir ve öğrenci hesapları onay veremez; kalan ' + Math.max(0, 170 - PROJECTS.length) + ' proje sonraki gruplarda (89 → 123 → 157 → 170) eklenir.</div>' +
       '</div>' +
     '</section>';
 
@@ -1027,6 +1030,7 @@ function projectsView() {
   });
   document.querySelectorAll('[data-toggle-batch]').forEach(btn => {
     btn.onclick = () => {
+      if (typeof isTeacherOrAdmin !== 'function' || !isTeacherOrAdmin()) return;
       const bid = btn.dataset.toggleBatch;
       saved.projBatchApprovals = saved.projBatchApprovals || {};
       saved.projBatchApprovals[bid] = saved.projBatchApprovals[bid] === 'approved' ? 'pending' : 'approved';
@@ -1053,18 +1057,30 @@ function projectView(pid) {
 
   const outLabel = p.mode === 'html' ? 'TARAYICI ÖNİZLEMESİ' : p.mode === 'board' ? 'DEVRE SİMÜLASYONU' : p.mode === 'fusion' ? 'CANLI ÖNİZLEME' : 'ÇIKTI KONSOLU';
 
+  const metaBoxHtml = (p.goal || p.kazanim || (p.tasks && p.tasks.length))
+    ? '<div class="proj-meta-card" style="display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:14px;font-size:13.5px">' +
+        (p.goal ? '<div><strong>🎯 Amaç:</strong> ' + esc(p.goal) + '</div>' : '') +
+        (p.kazanim ? '<div><strong>🎓 Kazanım:</strong> ' + esc(p.kazanim) + '</div>' : '') +
+        (p.prereq ? '<div><strong>📚 Ön Bilgi:</strong> ' + esc(p.prereq) + ' · <strong>Seviye:</strong> ' + esc(p.level || 'Orta') + ' · <strong>Süre:</strong> ' + esc(p.duration || '20 dk') + '</div>' : '') +
+        (p.visualTarget ? '<div><strong>👁 Hedef Çıktı / Görünüm:</strong> ' + esc(p.visualTarget) + '</div>' : '') +
+        (Array.isArray(p.tasks) && p.tasks.length ? '<div><strong>📋 Proje Görev Adımları:</strong><ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:3px">' + p.tasks.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></div>' : '') +
+        (Array.isArray(p.rubric) && p.rubric.length ? '<div><strong>✓ Değerlendirme Rubriği:</strong> ' + p.rubric.map(r => '<span class="proj-cat-badge" style="margin-right:5px">' + esc(r) + '</span>').join('') + '</div>' : '') +
+      '</div>'
+    : '';
+
   $('content').innerHTML =
     '<section class="hero">' +
       '<div>' +
         '<div class="eyebrow"><a href="#/projeler" id="projBackCrumb" style="color:inherit;text-decoration:none">Projeler</a> / ' + esc(p.cat) + '</div>' +
         '<h1>' + esc(p.title) + '</h1>' +
-        '<p>' + esc(p.cat) + ' projesi • Görevi çöz, çalıştır ve doğrula.</p>' +
+        '<p>' + esc(p.cat) + ' projesi • ' + esc(p.level || 'Başlangıç') + ' · ' + esc(p.duration || '15 dk') + ' • Görevi çöz, çalıştır ve doğrula.</p>' +
       '</div>' +
       '<div class="progress-wrap"><b id="projStatVal">' + (isDone ? '1 / 1' : '0 / 1') + '</b><div class="bar"><span id="projStatBar" style="width:' + (isDone ? '100%' : '0%') + '"></span></div><small>Tamamlanan görev</small></div>' +
     '</section>' +
 
     '<section class="panel" style="margin-top:18px">' +
-      '<div class="lesson-top"><span class="step">1</span><h2>Konu anlatımı ve örnek</h2><button type="button" class="secondary sm jump-lab-btn" id="projJumpLab">⚡ Deneme alanına geç ↓</button></div>' +
+      '<div class="lesson-top"><span class="step">1</span><h2>Konu anlatımı, hedef ve örnek</h2><button type="button" class="secondary sm jump-lab-btn" id="projJumpLab">⚡ Deneme alanına geç ↓</button></div>' +
+      metaBoxHtml +
       '<p class="theory">' + fmtInline(p.theory) + '</p>' +
       '<div class="example">' +
         '<div class="example-container"><div class="example-head">ÖRNEK KOD <span>' + esc(fileName(p.mode)) + '</span></div><pre>' + esc(p.example) + '</pre></div>' +
@@ -1161,7 +1177,16 @@ function projectView(pid) {
   });
   $('projRun').onclick = () => runProj(false);
   $('projVerify').onclick = () => runProj(true);
-  $('projHint').onclick = () => feedback('İpucu: ' + p.hint, 'info');
+  let hintStep = 0;
+  $('projHint').onclick = () => {
+    if (Array.isArray(p.hints) && p.hints.length) {
+      const idx = Math.min(hintStep, p.hints.length - 1);
+      feedback('İpucu (' + (idx + 1) + '/' + p.hints.length + '): ' + p.hints[idx], 'info');
+      hintStep = (hintStep + 1) % p.hints.length;
+    } else {
+      feedback('İpucu: ' + p.hint, 'info');
+    }
+  };
   $('projShowSol').onclick = () => $('projSolBox').classList.toggle('show');
   $('projApplySol').onclick = () => { ed.value = p.solution; ed.dispatchEvent(new Event('input')); runProj(false); };
   $('projReset').onclick = () => { ed.value = p.starter; ed.dispatchEvent(new Event('input')); runProj(false); feedback('Başlangıç kodu geri yüklendi.', 'info'); };

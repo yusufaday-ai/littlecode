@@ -16,8 +16,8 @@
       document.documentElement.setAttribute('data-theme', t);
     })();
   </script>
-  <link rel="stylesheet" href="style.css?v=3.1">
-  <link rel="stylesheet" href="code-studio.css?v=3.1">
+  <link rel="stylesheet" href="style.css?v=3.2">
+  <link rel="stylesheet" href="code-studio.css?v=3.2">
 </head>
 <body data-view="studio">
   <a class="skip-link" href="#csWorkspace">Kodlama alanına geç</a>
@@ -30,7 +30,7 @@
             <img class="brand-svg" src="favicon.svg" width="38" height="38" alt="">
             <span class="top-brand-text"><b>Little<span>Code</span></b></span>
           </a>
-          <span class="cs-brand-pill">Code Studio v3.1</span>
+          <span class="cs-brand-pill">Code Studio 2.0</span>
         </div>
         <div class="header-actions">
           <a class="xp header-xp" href="index.html#/ilerleme" title="Toplam deneyim puanı">⚡ <b id="csXp">0</b> XP</a>
@@ -83,6 +83,73 @@
     </header>
 
     <main id="csWorkspace" class="cs-shell">
+      <!-- IDE Üst Menü Çubuğu (Dosya / Düzenle / Görünüm / Çalıştır / Görevler / Ayarlar) -->
+      <div class="cs-menubar" role="menubar" aria-label="Code Studio menüsü" id="csMenubar">
+        <div class="cs-menu-group">
+          <button type="button" class="cs-menu-trigger" data-cs-menu="file" aria-haspopup="true" aria-expanded="false">Dosya</button>
+          <div class="cs-menu-drop" data-cs-drop="file" role="menu" hidden>
+            <button type="button" role="menuitem" data-cs-act="newFile">＋ Yeni Dosya</button>
+            <button type="button" role="menuitem" data-cs-act="save">▣ Projeyi Kaydet</button>
+            <button type="button" role="menuitem" data-cs-act="projects">▤ Kayıtlı Projelerim</button>
+            <button type="button" role="menuitem" data-cs-act="history">↺ Sürüm Geçmişi</button>
+            <button type="button" role="menuitem" data-cs-act="import">↑ Dosya İçe Aktar</button>
+            <button type="button" role="menuitem" data-cs-act="exportZip">↓ ZIP Olarak Dışa Aktar</button>
+          </div>
+        </div>
+        <div class="cs-menu-group">
+          <button type="button" class="cs-menu-trigger" data-cs-menu="edit" aria-haspopup="true" aria-expanded="false">Düzenle</button>
+          <div class="cs-menu-drop" data-cs-drop="edit" role="menu" hidden>
+            <button type="button" role="menuitem" data-cs-act="find">⌕ Bul ve Değiştir (Ctrl+F)</button>
+            <button type="button" role="menuitem" data-cs-act="format">≡ Kodu Biçimlendir</button>
+            <button type="button" role="menuitem" data-cs-act="fold">▾ Blokları Katla / Aç</button>
+            <button type="button" role="menuitem" data-cs-act="clearBp">○ Breakpoint’leri Temizle</button>
+          </div>
+        </div>
+        <div class="cs-menu-group">
+          <button type="button" class="cs-menu-trigger" data-cs-menu="view" aria-haspopup="true" aria-expanded="false">Görünüm</button>
+          <div class="cs-menu-drop" data-cs-drop="view" role="menu" hidden>
+            <button type="button" role="menuitem" data-cs-act="split">◫ Bölünmüş Görünüm</button>
+            <button type="button" role="menuitem" data-cs-act="fullscreen">⛶ Tam Ekran</button>
+            <button type="button" role="menuitem" data-cs-act="board">▣ Akıllı Tahta Modu</button>
+            <button type="button" role="menuitem" data-cs-act="theme">☾ Açık / Koyu Tema</button>
+          </div>
+        </div>
+        <div class="cs-menu-group">
+          <button type="button" class="cs-menu-trigger" data-cs-menu="run" aria-haspopup="true" aria-expanded="false">Çalıştır</button>
+          <div class="cs-menu-drop" data-cs-drop="run" role="menu" hidden>
+            <button type="button" role="menuitem" data-cs-act="run">▶ Çalıştır (Ctrl+Enter)</button>
+            <button type="button" role="menuitem" data-cs-act="debug">🐛 Adım Adım Hata Ayıkla</button>
+            <button type="button" role="menuitem" data-cs-act="stop">■ Çalıştırmayı Durdur</button>
+            <button type="button" role="menuitem" data-cs-act="test">✓ Görev Testlerini Çalıştır</button>
+            <button type="button" role="menuitem" data-cs-act="pySample">🧪 Pyodide Tam Özellik Testi</button>
+          </div>
+        </div>
+        <div class="cs-menu-group">
+          <button type="button" class="cs-menu-trigger" data-cs-menu="tasks" aria-haspopup="true" aria-expanded="false">Görevler</button>
+          <div class="cs-menu-drop" data-cs-drop="tasks" role="menu" hidden>
+            <button type="button" role="menuitem" data-cs-mode-pick="free">⌨ Serbest Kodlama</button>
+            <button type="button" role="menuitem" data-cs-mode-pick="smart">🎯 Akıllı Görev</button>
+            <button type="button" role="menuitem" data-cs-mode-pick="visual">🎨 Görselden Kodlama</button>
+            <button type="button" role="menuitem" data-cs-mode-pick="bug">🐞 Hata Avı</button>
+            <button type="button" role="menuitem" data-cs-mode-pick="fill">🧩 Eksik Kod</button>
+            <button type="button" role="menuitem" data-cs-mode-pick="predict">🔮 Kod Çıktısı</button>
+            <button type="button" role="menuitem" data-cs-mode-pick="project">📁 Proje Geliştirme</button>
+            <button type="button" role="menuitem" data-cs-mode-pick="exam">⏱ Sınav Modu</button>
+            <button type="button" role="menuitem" data-cs-mode-pick="algo">📊 Algoritma Lab</button>
+          </div>
+        </div>
+        <div class="cs-menu-group">
+          <button type="button" class="cs-menu-trigger" data-cs-menu="settings" aria-haspopup="true" aria-expanded="false">Ayarlar</button>
+          <div class="cs-menu-drop" data-cs-drop="settings" role="menu" hidden>
+            <button type="button" role="menuitem" data-cs-act="fontUp">A+ Yazı Boyutunu Büyüt</button>
+            <button type="button" role="menuitem" data-cs-act="fontDown">A− Yazı Boyutunu Küçült</button>
+            <button type="button" role="menuitem" data-cs-act="report">📈 Günlük / Haftalık Gelişim Raporu</button>
+            <button type="button" role="menuitem" data-cs-act="sandboxInfo">🔒 Yürütme Limitleri ve Güvenlik</button>
+          </div>
+        </div>
+        <span class="cs-menubar-hint">Satır numarasına tıklayarak kırmızı <b>Breakpoint</b> koyabilirsin</span>
+      </div>
+
       <!-- Stüdyo Mod Çubuğu (9 Çalışma Modu) -->
       <div class="cs-modebar" role="tablist" aria-label="Çalışma modları">
         <button type="button" class="cs-mode-btn active" data-cs-mode="free" role="tab" aria-selected="true">⌨ Serbest Kodlama</button>
@@ -121,6 +188,7 @@
             </select>
           </label>
           <button type="button" class="primary cs-run-btn" id="csRunBtn">▶ Çalıştır</button>
+          <button type="button" class="secondary sm" id="csDebugBtn" title="Python / JS adım adım hata ayıklama ve değişken izleme">🐛 Hata Ayıkla</button>
           <button type="button" class="cs-stop-btn" id="csStopBtn" disabled>■ Durdur</button>
           <button type="button" class="secondary sm" id="csTestBtn">✓ Test Et</button>
           <button type="button" class="secondary sm" id="csPySampleBtn" title="import math, fonksiyon, sınıf, liste, sözlük ve list comprehension örneği yükle">🧪 Pyodide Örneği</button>
@@ -202,9 +270,10 @@
         <section class="cs-right-pane" aria-label="Çıktı, önizleme ve değerlendirme">
           <div class="cs-right-tabs" role="tablist">
             <button type="button" class="cs-rtab active" data-rtab="output" role="tab" aria-selected="true">▶ Çıktı / Önizleme</button>
+            <button type="button" class="cs-rtab" data-rtab="debug" role="tab" aria-selected="false">🐛 Hata Ayıkla <span id="csDebugBadge" class="cs-pill-cnt">0</span></button>
             <button type="button" class="cs-rtab" data-rtab="tests" role="tab" aria-selected="false">✓ Testler <span id="csTestBadge" class="cs-pill-cnt">0</span></button>
-            <button type="button" class="cs-rtab" data-rtab="assist" role="tab" aria-selected="false">💡 Akıllı Asistan</button>
-            <button type="button" class="cs-rtab" data-rtab="target" role="tab" aria-selected="false" id="csTargetTab" hidden>🎯 Hedef Tasarım</button>
+            <button type="button" class="cs-rtab" data-rtab="assist" role="tab" aria-selected="false">💡 Asistan</button>
+            <button type="button" class="cs-rtab" data-rtab="target" role="tab" aria-selected="false" id="csTargetTab" hidden>🎯 Hedef</button>
           </div>
 
           <div class="cs-right-body">
@@ -223,6 +292,19 @@
               <div id="csStdinWrap" class="cs-stdin-wrap">
                 <label for="csStdin">Program girdisi (input() satırları — her satır bir girdi):</label>
                 <textarea id="csStdin" rows="2" placeholder="Örn:&#10;Ada&#10;95"></textarea>
+              </div>
+            </div>
+
+            <div class="cs-rpanel" data-rpanel="debug">
+              <div id="csDebugBody" class="cs-debug-body">
+                <div class="cs-debug-controls">
+                  <button type="button" class="primary sm" id="csDbgStart">▶ İzlemeyi Başlat</button>
+                  <button type="button" class="secondary sm" id="csDbgPrev" disabled>⏮ Geri</button>
+                  <button type="button" class="secondary sm" id="csDbgStep" disabled>⏭ Adım</button>
+                  <button type="button" class="secondary sm" id="csDbgNextBp" disabled>⏩ Breakpoint</button>
+                </div>
+                <div id="csDbgLineBox" class="cs-dbg-line">Satır numaralarına tıklayıp breakpoint ekle, ardından <strong>▶ İzlemeyi Başlat</strong> düğmesine bas.</div>
+                <div id="csDbgVars" class="cs-dbg-vars"></div>
               </div>
             </div>
 
@@ -270,7 +352,7 @@
   </dialog>
   <input type="file" id="csFileInput" accept=".py,.html,.css,.js,.sql,.ino,.cs,.java,.kt,.php,.txt,.json" hidden>
 
-  <script src="code-assist.js?v=3.1"></script>
-  <script src="code-studio.js?v=3.1"></script>
+  <script src="code-assist.js?v=3.2"></script>
+  <script src="code-studio.js?v=3.2"></script>
 </body>
 </html>

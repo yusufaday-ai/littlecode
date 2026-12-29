@@ -17,6 +17,7 @@ const authState = {
 };
 
 const isAdmin = () => Boolean(authState.profile && authState.profile.role === 'admin' && authState.profile.is_active !== false);
+const isTeacherOrAdmin = () => Boolean(authState.profile && (authState.profile.role === 'teacher' || authState.profile.role === 'admin') && authState.profile.is_active !== false);
 
 function trError(err) {
   const m = String(err?.message || err || 'Bilinmeyen hata');
@@ -39,7 +40,7 @@ function updateAuthUI() {
     const name = authState.profile.full_name || authState.user.email.split('@')[0];
     const initials = name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || 'LC';
     topBtn.className = 'soft user-chip';
-    topBtn.innerHTML = '<span class="chip-avatar">' + esc(initials) + '</span><span>' + esc(name) + '</span>' + (isAdmin() ? '<span class="role-badge admin">Admin</span>' : '');
+    topBtn.innerHTML = '<span class="chip-avatar">' + esc(initials) + '</span><span>' + esc(name) + '</span>' + (isAdmin() ? '<span class="role-badge admin">Admin</span>' : authState.profile.role === 'teacher' ? '<span class="role-badge admin" style="background:#059669">Öğretmen</span>' : '');
     topBtn.onclick = () => accountView();
     if (accNav) accNav.innerHTML = '◎ &nbsp; Hesabım (' + esc(name.split(' ')[0]) + ')';
     if (syncEl) syncEl.textContent = 'Bulut senkronizasyonu aktif (' + authState.user.email + ')';

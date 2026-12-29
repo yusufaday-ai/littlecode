@@ -1,6 +1,6 @@
--- LittleCode v3.1 — Sınav Merkezi ve Sınıf Yönetimi Güvenli Supabase RLS Geçiş Şeması
+-- LittleCode v3.2 — Sınav Merkezi, Sınıf Yönetimi ve Proje Onay Güvenli Supabase RLS Şeması
 -- Hedef: PostgreSQL 17 (Supabase) — Canlı geçiş öncesi kullanıcı onayı gerektirir.
--- Geri alma dosyası: supabase-v3-sinav-rollback.sql
+-- Veri korumalı geri alma dosyası: supabase-v3-sinav-rollback.sql
 
 -- 1) Mevcut profiles.role kısıtına 'teacher' rolünü mevcut kayıtları bozmadan ekle
 alter table public.profiles drop constraint if exists profiles_role_check;
@@ -128,7 +128,7 @@ create table if not exists public.lc_exam_answer_keys (
   hidden_tests jsonb
 );
 
--- 5) Sunucu Zamanıyla Doğrulanan Sınav Oturumları
+-- 5) Sunucu Zamanıyla Doğrulanan Sınav Oturumları (Çift teslim & puan korumalı)
 create table if not exists public.lc_exam_sessions (
   id uuid primary key default gen_random_uuid(),
   exam_id uuid not null references public.lc_exams(id) on delete cascade,
@@ -143,6 +143,49 @@ create table if not exists public.lc_exam_sessions (
   status text not null default 'in_progress' check (status in ('in_progress', 'submitted', 'graded')),
   unique (exam_id, student_id)
 );
+
+-- 6) Proje Grupları Öğretmen Onay Tablosu (Misafir ve öğrenciler onay veremez!)
+create table if not exists public.lc_project_batch_approvals (
+  batch_id text primary key,
+  status text not null default 'pending_teacher' check (status in ('pending_teacher', 'approved', 'rejected')),
+  approved_by uuid references public.profiles(id) on delete set null,
+  approved_at timestamptz,
+  audit_summary jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+-- Çift teslim ve öğrenci alan kilidi tetikleyicisi
+create or replace function private.lc_enforce_session_integrity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.lc_is_teacher_or_admin() then
+    if old.status in ('submitted', 'graded') then
+      raise exception 'Double submission or post-submit modification is blocked.';
+    end if;
+    if new.exam_id <> old.exam_id
+       or new.student_id <> old.student_id
+       or new.started_at <> old.started_at
+       or new.expires_at <> old.expires_at
+       or new.auto_score <> old.auto_score
+       or new.teacher_score <> old.teacher_score then
+      raise exception 'Students cannot modify immutable exam session fields or scores.';
+    end if;
+    if new.status = 'submitted' and old.status = 'in_progress' then
+      new.submitted_at := now();
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_lc_exam_sessions_integrity on public.lc_exam_sessions;
+create trigger trg_lc_exam_sessions_integrity
+  before update on public.lc_exam_sessions
+  for each row execute function private.lc_enforce_session_integrity();
 
 -- İndeksler
 create index if not exists idx_lc_classes_teacher on public.lc_classes(teacher_id);
@@ -160,41 +203,49 @@ alter table public.lc_exams enable row level security;
 alter table public.lc_exam_questions enable row level security;
 alter table public.lc_exam_answer_keys enable row level security;
 alter table public.lc_exam_sessions enable row level security;
+alter table public.lc_project_batch_approvals enable row level security;
 
-revoke all on public.lc_classes, public.lc_class_members, public.lc_exams, public.lc_exam_questions, public.lc_exam_answer_keys, public.lc_exam_sessions from anon;
-grant select, insert, update, delete on public.lc_classes, public.lc_class_members, public.lc_exams, public.lc_exam_questions, public.lc_exam_answer_keys, public.lc_exam_sessions to authenticated;
+revoke all on public.lc_classes, public.lc_class_members, public.lc_exams, public.lc_exam_questions, public.lc_exam_answer_keys, public.lc_exam_sessions, public.lc_project_batch_approvals from anon;
+grant select, insert, update, delete on public.lc_classes, public.lc_class_members, public.lc_exams, public.lc_exam_questions, public.lc_exam_answer_keys, public.lc_exam_sessions, public.lc_project_batch_approvals to authenticated;
 
 -- POLİTİKALAR: lc_classes
+drop policy if exists "classes_teacher_admin_all" on public.lc_classes;
 create policy "classes_teacher_admin_all" on public.lc_classes
   for all to authenticated
   using (teacher_id = (select auth.uid()) or private.lc_is_admin())
   with check ((teacher_id = (select auth.uid()) and private.lc_is_teacher_or_admin()) or private.lc_is_admin());
 
+drop policy if exists "classes_student_select_own" on public.lc_classes;
 create policy "classes_student_select_own" on public.lc_classes
   for select to authenticated
   using (private.lc_is_student_in_class(id));
 
 -- POLİTİKALAR: lc_class_members
+drop policy if exists "members_teacher_admin_all" on public.lc_class_members;
 create policy "members_teacher_admin_all" on public.lc_class_members
   for all to authenticated
   using (private.lc_is_class_teacher(class_id) or private.lc_is_admin())
   with check (private.lc_is_class_teacher(class_id) or private.lc_is_admin());
 
+drop policy if exists "members_student_select_self" on public.lc_class_members;
 create policy "members_student_select_self" on public.lc_class_members
   for select to authenticated
   using (student_id = (select auth.uid()));
 
 -- POLİTİKALAR: lc_exams
+drop policy if exists "exams_teacher_admin_all" on public.lc_exams;
 create policy "exams_teacher_admin_all" on public.lc_exams
   for all to authenticated
   using (teacher_id = (select auth.uid()) or private.lc_is_admin())
-  with check ((teacher_id = (select auth.uid()) and private.lc_is_teacher_or_admin()) or private.lc_is_admin());
+  with check ((teacher_id = (select auth.uid()) and private.lc_is_class_teacher(class_id) and private.lc_is_teacher_or_admin()) or private.lc_is_admin());
 
+drop policy if exists "exams_student_select_assigned" on public.lc_exams;
 create policy "exams_student_select_assigned" on public.lc_exams
   for select to authenticated
   using (private.lc_is_student_in_class(class_id) and now() between starts_at and ends_at);
 
 -- POLİTİKALAR: lc_exam_questions (Sınıflar arası erişim engeli!)
+drop policy if exists "questions_teacher_admin_all" on public.lc_exam_questions;
 create policy "questions_teacher_admin_all" on public.lc_exam_questions
   for all to authenticated
   using (
@@ -206,6 +257,7 @@ create policy "questions_teacher_admin_all" on public.lc_exam_questions
     or private.lc_is_admin()
   );
 
+drop policy if exists "questions_student_select_own_class_active" on public.lc_exam_questions;
 create policy "questions_student_select_own_class_active" on public.lc_exam_questions
   for select to authenticated
   using (
@@ -218,6 +270,7 @@ create policy "questions_student_select_own_class_active" on public.lc_exam_ques
   );
 
 -- POLİTİKALAR: lc_exam_answer_keys (ÖĞRENCİLERE 0 ERİŞİM!)
+drop policy if exists "answer_keys_teacher_admin_only" on public.lc_exam_answer_keys;
 create policy "answer_keys_teacher_admin_only" on public.lc_exam_answer_keys
   for all to authenticated
   using (
@@ -238,10 +291,12 @@ create policy "answer_keys_teacher_admin_only" on public.lc_exam_answer_keys
   );
 
 -- POLİTİKALAR: lc_exam_sessions
+drop policy if exists "sessions_student_select_own" on public.lc_exam_sessions;
 create policy "sessions_student_select_own" on public.lc_exam_sessions
   for select to authenticated
   using (student_id = (select auth.uid()));
 
+drop policy if exists "sessions_student_insert_own_active" on public.lc_exam_sessions;
 create policy "sessions_student_insert_own_active" on public.lc_exam_sessions
   for insert to authenticated
   with check (
@@ -257,6 +312,7 @@ create policy "sessions_student_insert_own_active" on public.lc_exam_sessions
     )
   );
 
+drop policy if exists "sessions_student_update_before_expiry" on public.lc_exam_sessions;
 create policy "sessions_student_update_before_expiry" on public.lc_exam_sessions
   for update to authenticated
   using (
@@ -272,6 +328,7 @@ create policy "sessions_student_update_before_expiry" on public.lc_exam_sessions
     and now() <= expires_at
   );
 
+drop policy if exists "sessions_teacher_admin_all" on public.lc_exam_sessions;
 create policy "sessions_teacher_admin_all" on public.lc_exam_sessions
   for all to authenticated
   using (
@@ -282,3 +339,15 @@ create policy "sessions_teacher_admin_all" on public.lc_exam_sessions
     exists (select 1 from public.lc_exams e where e.id = exam_id and e.teacher_id = (select auth.uid()))
     or private.lc_is_admin()
   );
+
+-- POLİTİKALAR: lc_project_batch_approvals (YALNIZCA ÖĞRETMEN/YÖNETİCİ YAZABİLİR!)
+drop policy if exists "batch_approvals_auth_read" on public.lc_project_batch_approvals;
+create policy "batch_approvals_auth_read" on public.lc_project_batch_approvals
+  for select to authenticated
+  using (true);
+
+drop policy if exists "batch_approvals_teacher_admin_write" on public.lc_project_batch_approvals;
+create policy "batch_approvals_teacher_admin_write" on public.lc_project_batch_approvals
+  for all to authenticated
+  using (private.lc_is_teacher_or_admin())
+  with check (private.lc_is_teacher_or_admin() and (approved_by is null or approved_by = (select auth.uid()) or private.lc_is_admin()));

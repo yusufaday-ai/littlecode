@@ -356,10 +356,30 @@
   let folded = false;
   let activeWorker = null;
   let runSeq = 0;
+  const breakpoints = {}; // { filename: Set<lineNumber> }
+  let dbgSteps = [];
+  let dbgIndex = -1;
+
+  function getFileBps(fn) {
+    if (!breakpoints[fn]) breakpoints[fn] = new Set();
+    return breakpoints[fn];
+  }
 
   function applyFontSize() {
     document.documentElement.style.setProperty('--cs-fs', st.fontSize + 'px');
     if ($('csFontSize')) $('csFontSize').value = st.fontSize;
+  }
+
+  function renderGutter() {
+    const code = st.files[st.activeFile] ?? '';
+    const lines = Math.max(1, code.split('\n').length);
+    const bps = getFileBps(st.activeFile);
+    const curDbgLine = dbgSteps[dbgIndex]?.line || -1;
+    let html = '';
+    for (let i = 1; i <= lines; i++) {
+      html += '<div class="cs-gline' + (bps.has(i) ? ' bp' : '') + (curDbgLine === i ? ' dbg-cur' : '') + '" data-gline="' + i + '" title="Breakpoint ekle/kaldır (Satır ' + i + ')">' + i + '</div>';
+    }
+    $('csGutter').innerHTML = html;
   }
 
   function renderEditorState() {
@@ -368,8 +388,7 @@
     if (ed.value !== code) ed.value = code;
     const fl = langForFile(st.activeFile);
     $('csHighlight').innerHTML = highlightCode(code + '\n', fl);
-    const lines = code.split('\n').length;
-    $('csGutter').textContent = Array.from({ length: Math.max(1, lines) }, (_, i) => i + 1).join('\n');
+    renderGutter();
     $('csLangBadge').textContent = ({ python: 'Python', html: 'HTML', css: 'CSS', js: 'JavaScript', sql: 'SQL', board: 'Arduino C++', forms: 'C#', java: 'Java', kotlin: 'Kotlin', php: 'PHP' }[fl] || fl);
     updateCursorStatus();
     if (!examLocks.intellisense && window.LCCodeAssist) {
@@ -470,6 +489,14 @@ async function ensurePyodide() {
       self.postMessage({ type: 'status', msg: '🐍 Pyodide 0.27.4 (CPython WASM) indiriliyor ve hazırlanıyor...' });
       importScripts('${PYODIDE_INDEX_URL}pyodide.js');
       const py = await loadPyodide({ indexURL: '${PYODIDE_INDEX_URL}' });
+      // Pyodide yüklendikten sonra öğrenci kodunun dış ağ erişimini engelle (sandbox sıkılaştırma)
+      try {
+        self.fetch = () => Promise.reject(new Error('Sandbox güvenlik kısıtı: Öğrenci kodunda ağ erişimi kapalıdır.'));
+        self.XMLHttpRequest = function () { throw new Error('Sandbox güvenlik kısıtı: XMLHttpRequest kapalıdır.'); };
+        self.WebSocket = function () { throw new Error('Sandbox güvenlik kısıtı: WebSocket kapalıdır.'); };
+        self.EventSource = function () { throw new Error('Sandbox güvenlik kısıtı: EventSource kapalıdır.'); };
+        self.importScripts = function () { throw new Error('Sandbox güvenlik kısıtı: importScripts kapalıdır.'); };
+      } catch {}
       pyodide = py;
       self.postMessage({ type: 'ready', version: py.version || '0.27.4' });
       return py;
@@ -479,17 +506,26 @@ async function ensurePyodide() {
 }
 
 self.onmessage = async function (e) {
-  const { id, code, stdin } = e.data || {};
+  const { id, code, stdin, trace } = e.data || {};
   try {
     const py = await ensurePyodide();
     py.globals.set('__lc_code', String(code || ''));
     py.globals.set('__lc_stdin', String(stdin || ''));
+    py.globals.set('__lc_trace_on', Boolean(trace));
     const runner = [
-      'import sys, io, builtins, traceback',
-      '_lc_out = io.StringIO()',
-      '_lc_err = io.StringIO()',
+      'import sys, io, builtins, traceback, json',
+      'MAX_OUT = 65536',
+      'class _BoundedIO(io.StringIO):',
+      '    def write(self, s):',
+      '        if self.tell() + len(s) > MAX_OUT:',
+      '            super().write(s[:max(0, MAX_OUT - self.tell())] + chr(10) + "[Cikti 64 KB guvenlik sinirina ulasti]")',
+      '            raise RuntimeError("OutputLimitError: Çıktı boyutu 64 KB sınırını aştı.")',
+      '        return super().write(s)',
+      '_lc_out = _BoundedIO()',
+      '_lc_err = _BoundedIO()',
       '_lc_lines = __lc_stdin.splitlines()',
       '_lc_idx = [0]',
+      '_lc_steps = []',
       'def _lc_input(prompt=""):',
       '    if prompt:',
       '        _lc_out.write(str(prompt))',
@@ -498,6 +534,18 @@ self.onmessage = async function (e) {
       '        _lc_idx[0] += 1',
       '        return v',
       '    return ""',
+      'def _lc_tracer(frame, event, arg):',
+      '    if frame.f_code.co_filename == "main.py" and event == "line" and len(_lc_steps) < 300:',
+      '        snap = {}',
+      '        for k, v in list(frame.f_locals.items()):',
+      '            if k.startswith("__"): continue',
+      '            try:',
+      '                r = repr(v)',
+      '                snap[k] = {"t": type(v).__name__, "v": r[:80]}',
+      '            except Exception:',
+      '                snap[k] = {"t": type(v).__name__, "v": "<nesne>"}',
+      '        _lc_steps.append({"line": frame.f_lineno, "vars": snap})',
+      '    return _lc_tracer',
       '_orig_out, _orig_err, _orig_in = sys.stdout, sys.stderr, builtins.input',
       'sys.stdout, sys.stderr, builtins.input = _lc_out, _lc_err, _lc_input',
       '_lc_ok = True',
@@ -506,6 +554,7 @@ self.onmessage = async function (e) {
       'try:',
       '    _compiled = compile(__lc_code, "main.py", "exec")',
       '    _ns = {"__name__": "__main__"}',
+      '    if __lc_trace_on: sys.settrace(_lc_tracer)',
       '    exec(_compiled, _ns)',
       'except (SyntaxError, IndentationError) as _ex:',
       '    _lc_ok = False',
@@ -520,8 +569,9 @@ self.onmessage = async function (e) {
       '    _ln = _user_frames[-1].lineno if _user_frames else None',
       '    _lc_error = f"{type(_ex).__name__}" + (f" (Satir {_ln})" if _ln else "") + f": {_ex}"',
       'finally:',
+      '    sys.settrace(None)',
       '    sys.stdout, sys.stderr, builtins.input = _orig_out, _orig_err, _orig_in',
-      '(_lc_ok, _lc_out.getvalue(), _lc_err.getvalue(), _lc_kind, _lc_error)'
+      '(_lc_ok, _lc_out.getvalue(), _lc_err.getvalue(), _lc_kind, _lc_error, json.dumps(_lc_steps))'
     ].join('\\n');
     const res = py.runPython(runner).toJs();
     const ok = Boolean(res[0]);
@@ -529,10 +579,12 @@ self.onmessage = async function (e) {
     const stderr = String(res[2] || '').trim();
     const kind = String(res[3] || '');
     const errMsg = String(res[4] || '');
+    let traceSteps = [];
+    try { traceSteps = JSON.parse(String(res[5] || '[]')); } catch {}
     if (ok) {
-      self.postMessage({ type: 'result', id, ok: true, engine: 'pyodide', version: py.version || '0.27.4', out: stderr ? (stdout ? stdout + '\\n' + stderr : stderr) : stdout });
+      self.postMessage({ type: 'result', id, ok: true, engine: 'pyodide', version: py.version || '0.27.4', out: stderr ? (stdout ? stdout + '\\n' + stderr : stderr) : stdout, trace: traceSteps });
     } else {
-      self.postMessage({ type: 'result', id, ok: false, engine: 'pyodide', version: py.version || '0.27.4', kind: kind || 'runtime', error: errMsg || stderr || 'Python hatasi' });
+      self.postMessage({ type: 'result', id, ok: false, engine: 'pyodide', version: py.version || '0.27.4', kind: kind || 'runtime', error: errMsg || stderr || 'Python hatasi', trace: traceSteps });
     }
   } catch (err) {
     self.postMessage({ type: 'boot_error', id, error: err && err.message ? err.message : String(err) });
@@ -562,7 +614,7 @@ self.onmessage = async function (e) {
     updateEngineInfo();
   }
 
-  function runPyodideIsolated(code, stdinText, timeoutMs = 6000) {
+  function runPyodideIsolated(code, stdinText, timeoutMs = 6000, trace = false) {
     if (location.protocol === 'file:') {
       return Promise.resolve({
         ok: false,
@@ -636,8 +688,8 @@ self.onmessage = async function (e) {
           pyodidePending = null;
           $('csStopBtn').disabled = true;
           if (id !== runSeq) return;
-          if (d.ok) resolve({ ok: true, engine: 'pyodide', version: d.version || '0.27.4', out: d.out });
-          else resolve({ ok: false, engine: 'pyodide', version: d.version || '0.27.4', kind: d.kind || 'runtime', error: d.error });
+          if (d.ok) resolve({ ok: true, engine: 'pyodide', version: d.version || '0.27.4', out: d.out, trace: d.trace || [] });
+          else resolve({ ok: false, engine: 'pyodide', version: d.version || '0.27.4', kind: d.kind || 'runtime', error: d.error, trace: d.trace || [] });
         }
       };
 
@@ -649,7 +701,7 @@ self.onmessage = async function (e) {
         resolve({ ok: false, bootFailed: true, engine: 'pyodide', kind: 'runtime', error: 'Pyodide Worker hatası: ' + (err.message || 'Bilinmeyen hata') });
       };
 
-      pyodideWorker.postMessage({ id, code, stdin: stdinText });
+      pyodideWorker.postMessage({ id, code, stdin: stdinText, trace });
     });
   }
 
@@ -1109,7 +1161,7 @@ self.onmessage = function (e) {
     return new Promise(resolve => {
       stopExecution();
       $('csStopBtn').disabled = false;
-      const workerCode = `'use strict';const lines=[];const console={log:(...a)=>lines.push(a.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' ')),error:(...a)=>lines.push('Hata: '+a.join(' '))};try{\n${code}\n;self.postMessage({ok:true,out:lines.join('\\n')});}catch(e){self.postMessage({ok:false,error:e.name+': '+e.message});}`;
+      const workerCode = `'use strict';self.fetch=()=>{throw new Error('Sandbox: ağ erişimi kapalı')};self.XMLHttpRequest=function(){throw new Error('Sandbox: XHR kapalı')};const lines=[];let outLen=0;const push=s=>{outLen+=s.length;if(outLen>65536)throw new Error('OutputLimitError: 64 KB çıktı sınırı aşıldı');lines.push(s)};const console={log:(...a)=>push(a.map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' ')),error:(...a)=>push('Hata: '+a.join(' '))};try{\n${code}\n;self.postMessage({ok:true,out:lines.join('\\n')});}catch(e){self.postMessage({ok:false,error:e.name+': '+e.message});}`;
       const blob = new Blob([workerCode], { type: 'application/javascript' });
       const url = URL.createObjectURL(blob);
       const w = new Worker(url);
@@ -1707,7 +1759,7 @@ self.onmessage = function (e) {
       $('csLang').value = 'python';
       if ($('csPyEngine')) $('csPyEngine').value = 'pyodide';
       st.files['pyodide_demo.py'] = [
-        '# LittleCode Code Studio — Gerçek Python (Pyodide WASM) Test Örneği',
+        '# LittleCode Code Studio 2.0 — Gerçek Python (Pyodide WASM) Tam Testi',
         'import math',
         '',
         'def hipotenus(a, b):',
@@ -1724,10 +1776,21 @@ self.onmessage = function (e) {
         'profil = {"ad": ogr.ad, "ders": "Python", "ortalama": ogr.ortalama()}',
         'yuksek_notlar = [n for n in ogr.notlar if n >= 85]',
         '',
+        '# Sanal MEMFS dosya yazma / okuma ve hata yakalama',
+        'with open("rapor.txt", "w") as f:',
+        '    f.write(f"{ogr.ad}:{ogr.ortalama()}")',
+        'with open("rapor.txt") as f:',
+        '    dosya_icerik = f.read()',
+        'try:',
+        '    _ = 10 / 0',
+        'except ZeroDivisionError:',
+        '    hata_yakalandi = True',
+        '',
         'print("Hipotenüs (3,4):", hipotenus(3, 4))',
         'print("5! =", math.factorial(5))',
         'print("Profil:", profil)',
-        'print("85+ Notlar (comprehension):", yuksek_notlar)'
+        'print("85+ Notlar (comprehension):", yuksek_notlar)',
+        'print("Sanal dosya:", dosya_icerik, "| Hata yakalama:", hata_yakalandi)'
       ].join('\n') + '\n';
       st.activeFile = 'pyodide_demo.py';
       saveStore();
@@ -1900,6 +1963,162 @@ self.onmessage = function (e) {
       document.querySelectorAll('[data-pdev]').forEach(x => x.classList.toggle('active', x === b));
       const ifr = $('csOutputArea').querySelector('iframe');
       if (ifr) ifr.style.width = previewWidth;
+    };
+  });
+
+  // ==================== ADIM ADIM HATA AYIKLAYICI & BREAKPOINT (CODE STUDIO 2.0) ====================
+  $('csGutter').addEventListener('click', e => {
+    const gl = e.target.closest('[data-gline]');
+    if (!gl) return;
+    const ln = Number(gl.dataset.gline);
+    const bps = getFileBps(st.activeFile);
+    if (bps.has(ln)) bps.delete(ln); else bps.add(ln);
+    renderGutter();
+  });
+
+  function renderDebugStep() {
+    const badge = $('csDebugBadge');
+    const lineBox = $('csDbgLineBox');
+    const varsEl = $('csDbgVars');
+    if (badge) badge.textContent = dbgSteps.length ? (dbgIndex + 1) + '/' + dbgSteps.length : '0';
+    $('csDbgPrev').disabled = dbgIndex <= 0;
+    $('csDbgStep').disabled = dbgIndex < 0 || dbgIndex >= dbgSteps.length - 1;
+    $('csDbgNextBp').disabled = dbgIndex < 0 || dbgIndex >= dbgSteps.length - 1;
+    renderGutter();
+    if (dbgIndex < 0 || !dbgSteps[dbgIndex]) return;
+    const cur = dbgSteps[dbgIndex];
+    const codeLines = ($('csCode').value || '').split('\n');
+    const srcLine = (codeLines[cur.line - 1] || '').trim();
+    const bps = getFileBps(st.activeFile);
+    lineBox.innerHTML =
+      '<strong>Adım ' + (dbgIndex + 1) + ' / ' + dbgSteps.length + ' · Satır ' + cur.line + (bps.has(cur.line) ? ' 🔴 Breakpoint' : '') + '</strong>' +
+      '<div style="font-family:ui-monospace,Consolas,monospace;margin-top:4px">' + esc(srcLine || '(boş satır)') + '</div>';
+    const entries = Object.entries(cur.vars || {});
+    varsEl.innerHTML = entries.length
+      ? '<table><thead><tr><th>Değişken</th><th>Tür</th><th>Değer</th></tr></thead><tbody>' +
+        entries.map(([k, info]) => '<tr><td>' + esc(k) + '</td><td>' + esc(info.t || typeof info) + '</td><td>' + esc(info.v ?? String(info)) + '</td></tr>').join('') +
+        '</tbody></table>'
+      : '<p class="muted" style="font-size:12.5px">Bu adımda yerel değişken henüz tanımlı değil.</p>';
+  }
+
+  function traceEduPythonLocal(code) {
+    const lines = code.replace(/\r/g, '').split('\n');
+    const steps = [];
+    const env = {};
+    lines.forEach((raw, idx) => {
+      const t = raw.trim();
+      if (!t || t.startsWith('#')) return;
+      const m = t.match(/^([A-Za-z_]\w*)\s*=\s*(.+)$/);
+      if (m) {
+        const valRaw = m[2].trim();
+        env[m[1]] = { t: /^\d+(\.\d+)?$/.test(valRaw) ? 'number' : /^["']/.test(valRaw) ? 'str' : 'expr', v: valRaw.slice(0, 60) };
+      }
+      steps.push({ line: idx + 1, vars: JSON.parse(JSON.stringify(env)) });
+    });
+    return steps;
+  }
+
+  async function startDebugger() {
+    switchRightTab('debug');
+    const code = $('csCode').value;
+    const fl = langForFile(st.activeFile);
+    $('csDbgLineBox').textContent = 'İzleme (trace) çalıştırılıyor...';
+    dbgSteps = [];
+    dbgIndex = -1;
+    if (fl === 'python' && st.pyEngine === 'pyodide' && location.protocol !== 'file:') {
+      const r = await runPyodideIsolated(code, $('csStdin').value, 6000, true);
+      dbgSteps = Array.isArray(r.trace) ? r.trace : [];
+      if (!dbgSteps.length && !r.ok) {
+        $('csDbgLineBox').textContent = 'Hata: ' + r.error;
+        renderDebugStep();
+        return;
+      }
+    } else if (fl === 'python' || fl === 'js') {
+      dbgSteps = traceEduPythonLocal(code);
+    } else {
+      $('csDbgLineBox').textContent = 'Adım adım hata ayıklayıcı Python (Pyodide sys.settrace) ve JavaScript dosyalarında desteklenir.';
+      renderDebugStep();
+      return;
+    }
+    if (!dbgSteps.length) {
+      $('csDbgLineBox').textContent = 'İzlenecek çalıştırılabilir satır bulunamadı.';
+      renderDebugStep();
+      return;
+    }
+    const bps = getFileBps(st.activeFile);
+    const firstBp = dbgSteps.findIndex(s => bps.has(s.line));
+    dbgIndex = firstBp >= 0 ? firstBp : 0;
+    renderDebugStep();
+  }
+
+  if ($('csDebugBtn')) $('csDebugBtn').onclick = startDebugger;
+  if ($('csDbgStart')) $('csDbgStart').onclick = startDebugger;
+  if ($('csDbgPrev')) $('csDbgPrev').onclick = () => { if (dbgIndex > 0) { dbgIndex--; renderDebugStep(); } };
+  if ($('csDbgStep')) $('csDbgStep').onclick = () => { if (dbgIndex < dbgSteps.length - 1) { dbgIndex++; renderDebugStep(); } };
+  if ($('csDbgNextBp')) $('csDbgNextBp').onclick = () => {
+    const bps = getFileBps(st.activeFile);
+    let nxt = -1;
+    for (let i = dbgIndex + 1; i < dbgSteps.length; i++) { if (bps.has(dbgSteps[i].line)) { nxt = i; break; } }
+    dbgIndex = nxt >= 0 ? nxt : dbgSteps.length - 1;
+    renderDebugStep();
+  };
+
+  // ==================== IDE ÜST MENÜ ÇUBUĞU (DOSYA / DÜZENLE / GÖRÜNÜM / ÇALIŞTIR / GÖREVLER / AYARLAR) ====================
+  function closeAllMenus() {
+    document.querySelectorAll('.cs-menu-drop').forEach(d => { d.hidden = true; });
+    document.querySelectorAll('.cs-menu-trigger').forEach(t => t.setAttribute('aria-expanded', 'false'));
+  }
+  document.querySelectorAll('.cs-menu-trigger').forEach(tr => {
+    tr.onclick = e => {
+      e.stopPropagation();
+      const key = tr.dataset.csMenu;
+      const drop = document.querySelector('[data-cs-drop="' + key + '"]');
+      const willOpen = drop && drop.hidden;
+      closeAllMenus();
+      if (willOpen) { drop.hidden = false; tr.setAttribute('aria-expanded', 'true'); }
+    };
+  });
+  document.addEventListener('click', closeAllMenus);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAllMenus(); });
+  document.querySelectorAll('[data-cs-mode-pick]').forEach(btn => {
+    btn.onclick = () => { closeAllMenus(); setMode(btn.dataset.csModePick); };
+  });
+  document.querySelectorAll('[data-cs-act]').forEach(btn => {
+    btn.onclick = () => {
+      closeAllMenus();
+      const act = btn.dataset.csAct;
+      const actions = {
+        newFile: () => $('csNewFileBtn')?.click(),
+        save: () => $('csSaveBtn')?.click(),
+        projects: () => $('csProjectsBtn')?.click(),
+        history: () => $('csHistoryBtn')?.click(),
+        import: () => $('csImportBtn')?.click(),
+        exportZip: () => $('csExportZipBtn')?.click(),
+        find: () => $('csFindBtn')?.click(),
+        format: () => $('csFormatBtn')?.click(),
+        fold: () => $('csFoldBtn')?.click(),
+        clearBp: () => { getFileBps(st.activeFile).clear(); renderGutter(); },
+        split: () => $('csSplitBtn')?.click(),
+        fullscreen: () => $('csFullscreenBtn')?.click(),
+        board: () => $('csBoardBtn')?.click(),
+        theme: () => $('csThemeBtn')?.click(),
+        run: () => runActiveCode(),
+        debug: () => startDebugger(),
+        stop: () => $('csStopBtn')?.click(),
+        test: () => runTaskTests(),
+        pySample: () => $('csPySampleBtn')?.click(),
+        fontUp: () => { st.fontSize = Math.min(24, st.fontSize + 2); applyFontSize(); saveStore(); },
+        fontDown: () => { st.fontSize = Math.max(12, st.fontSize - 2); applyFontSize(); saveStore(); },
+        report: () => $('csReportBtn')?.click(),
+        sandboxInfo: () => openModal('Yürütme Limitleri ve Güvenlik Mimarisi',
+          '<ul style="display:grid;gap:8px;padding-left:18px;font-size:13.5px">' +
+            '<li><strong>Python (Pyodide 0.27.4 WASM):</strong> İzole Web Worker içinde çalışır; Pyodide açıldıktan sonra <code>fetch</code>/<code>XHR</code>/<code>WebSocket</code> kapatılır, dosya sistemi yalnızca sanal MEMFS ile sınırlıdır, çıktı <strong>64 KB</strong>, yürütme süresi <strong>6 sn</strong> ile sınırlandırılmıştır.</li>' +
+            '<li><strong>HTML / CSS / JS Önizleme:</strong> <code>sandbox="allow-scripts"</code> ve sıkı CSP (<code>connect-src \'none\'</code>, <code>form-action \'none\'</code>) ile ana pencereden yalıtılmıştır.</li>' +
+            '<li><strong>JavaScript Worker:</strong> Ana sayfa bağlamında <code>eval</code> kullanılmaz; izole Worker içinde <strong>2.5 sn</strong> süre ve <strong>64 KB</strong> çıktı sınırı uygulanır.</li>' +
+            '<li><strong>C# / Java / Kotlin / PHP:</strong> GitHub Pages statik barındırma olduğu için şeffaf eğitim simülatörü kullanılır; gerçek sunucu yürütmesi için izole konteyner/Judge0 mimarisi planlanmıştır.</li>' +
+          '</ul>')
+      };
+      if (actions[act]) actions[act]();
     };
   });
 
