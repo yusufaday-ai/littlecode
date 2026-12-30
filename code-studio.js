@@ -24,17 +24,50 @@
     mastery: {}, // { topic: { pass: 0, fail: 0 } }
     errorLog: {}, // { syntax, name_err, zero_div, type_err, loop_logic, cond_logic, sql_where }
     activity: {}, // { 'YYYY-MM-DD': { runs: 0, passed: 0 } }
+    completedTasks: {}, // v4.6: { [taskId]: { solvedAt, lang, level } }
     adaptiveStreak: 0, // + ardışık başarı -> zorlaştır, - ardışık hata -> destekleyici görev
     fontSize: 15
   };
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (raw && typeof raw === 'object') {
-      st = { ...st, ...raw, langDrafts: (raw.langDrafts && typeof raw.langDrafts === 'object') ? raw.langDrafts : {} };
+      st = {
+        ...st,
+        ...raw,
+        langDrafts: (raw.langDrafts && typeof raw.langDrafts === 'object') ? raw.langDrafts : {},
+        completedTasks: (raw.completedTasks && typeof raw.completedTasks === 'object') ? raw.completedTasks : {}
+      };
       st.activeLanguage = st.activeLanguage || st.lang || 'python';
       st.lang = st.activeLanguage;
     }
   } catch {}
+  let activeBannerRefresh = null;
+  function isTaskCompleted(taskId) {
+    return Boolean(taskId && st.completedTasks && st.completedTasks[taskId]);
+  }
+  function getCompletionKind(taskId) {
+    if (!taskId || !st.completedTasks || !st.completedTasks[taskId]) return null;
+    const rec = st.completedTasks[taskId];
+    if (rec.verificationKind === 'engine' || rec.verificationKind === 'simulator') return rec.verificationKind;
+    const t = TASKS.find(x => x.id === taskId);
+    const isSim = Boolean(t?.simulatorOnly || LANG_CONFIG[t?.lang || rec.lang]?.isSimulator);
+    return isSim ? 'simulator' : 'engine';
+  }
+  function markTaskCompleted(task) {
+    if (!task || !task.id) return;
+    st.completedTasks = st.completedTasks || {};
+    const isSim = Boolean(task.simulatorOnly || LANG_CONFIG[task.lang]?.isSimulator);
+    st.completedTasks[task.id] = {
+      solvedAt: todayKey(),
+      lang: task.lang || st.activeLanguage,
+      level: task.level || 'Başlangıç',
+      verificationKind: isSim ? 'simulator' : 'engine'
+    };
+    saveStore();
+    if (typeof activeBannerRefresh === 'function') {
+      try { activeBannerRefresh(); } catch {}
+    }
+  }
 
   // Her dilin desteklediği çalışma modları ve yürütme meta verileri (Tek Doğru Kaynak)
   const LANG_CONFIG = {
@@ -1021,14 +1054,16 @@
     }
   ];
 
-  // v4.5: Harici modüler görev paketlerini (tasks-v45-*.js) kimlik tekilleştirerek birleştir ve Circuit Lab / simülatör meta verilerini standartlaştır
+  // v4.5 / v4.6: Harici modüler görev paketlerini (tasks-v45-*.js, tasks-v46-*.js) tekilleştirerek birleştir ve MEB / süre / Circuit Lab / simülatör meta verilerini standartlaştır
   (function mergeExternalTasks() {
     const seen = new Set(TASKS.map(t => t.id));
-    if (Array.isArray(window.LC_TASKS_V45)) {
-      window.LC_TASKS_V45.forEach(t => {
-        if (t && t.id && !seen.has(t.id)) { seen.add(t.id); TASKS.push(t); }
-      });
-    }
+    [window.LC_TASKS_V45, window.LC_TASKS_V46].forEach(pack => {
+      if (Array.isArray(pack)) {
+        pack.forEach(t => {
+          if (t && t.id && !seen.has(t.id)) { seen.add(t.id); TASKS.push(t); }
+        });
+      }
+    });
     const boardExpMap = {
       'board-smart-1': 'LED Blink',
       'board-bug-1': 'Dahili LED Blink',
@@ -1036,10 +1071,33 @@
       'board-smart-2': 'Potansiyometre / PWM',
       'board-smart-3': 'Millis ile gecikmesiz LED'
     };
+    // Resmî MEB Bilişim Teknolojileri Alanı (Planlar.rar / mesleki-data-*.js) ders & sınıf eşleşmesi.
+    // DÜRÜSTLÜK KURALI: Otomatik üretilmiş sentetik kodlar (BT.x.y.z, NTP.x vb.) resmî doğrulanmış MEB kodu olarak sunulmaz!
+    const officialMebCourseByLang = {
+      python: 'Programlama Temelleri (9. Sınıf)',
+      html: 'Web Tabanlı Uygulama Geliştirme (11. Sınıf)',
+      js: 'Web Tabanlı Uygulama Geliştirme (11. Sınıf)',
+      sql: 'Web Tabanlı Uygulama Geliştirme (11. Sınıf) · Veri Tabanı',
+      board: 'Robotik ve Kodlama (10. Sınıf) / Nesnelerin İnterneti (Seçmeli)',
+      forms: 'Nesne Tabanlı Programlama (10. Sınıf)',
+      java: 'Nesne Tabanlı Programlama (10. Sınıf)',
+      kotlin: 'Mobil Uygulamalar (11. Sınıf)',
+      php: 'Web Programcılığı (Seçmeli)'
+    };
+    const syntheticCodeRe = /^(?:BT|NTP|VTYS|MU|WP|PT|RK|IOT|WT|AR|SQL|PY)\.\d+(?:\.\d+)*\s*(?:[—–-]\s*)?/i;
+    const defaultDur = { Başlangıç: 10, Orta: 15, İleri: 20 };
     const simLangs = new Set(['board', 'forms', 'java', 'kotlin', 'php']);
     TASKS.forEach(t => {
       if (t.lang === 'board' && !t.circuitExp) t.circuitExp = boardExpMap[t.id] || 'LED Blink';
       if (simLangs.has(t.lang)) t.simulatorOnly = true;
+      if (!t.durationMin) t.durationMin = defaultDur[t.level] || 15;
+      t.mebCourse = officialMebCourseByLang[t.lang] || 'Bilişim Teknolojileri Alanı';
+      if (!t.mebVerified) {
+        // Sentetik otomatik kod öneklerini temizle; yalnızca doğrulanmış ders + konu eşleşmesini göster
+        const cleaned = String(t.mebCode || '').replace(syntheticCodeRe, '').trim();
+        t.mebVerified = false;
+        t.mebCode = t.mebCourse + ' — ' + (cleaned || t.topic || 'Uygulamalı Beceri');
+      }
     });
   })();
 
@@ -1849,21 +1907,23 @@ function runPython(code, stdinText) {
       if (ifM) {
         let matched = Boolean(evalExpr(ifM[1], env, inputs));
         let end = findBlockEnd(i + 1, ind);
-        if (matched) execBlock(i + 1, end);
+        let broke = false;
+        if (matched && execBlock(i + 1, end) === 'break') broke = true;
         let cur = end;
         while (cur < lines.length && indentOf(lines[cur]) === ind) {
           const ct = lines[cur].trim();
           const elifM = ct.match(/^elif\\s+(.+):$/);
           if (elifM) {
             const e2 = findBlockEnd(cur + 1, ind);
-            if (!matched && evalExpr(elifM[1], env, inputs)) { matched = true; execBlock(cur + 1, e2); }
+            if (!matched && evalExpr(elifM[1], env, inputs)) { matched = true; if (execBlock(cur + 1, e2) === 'break') broke = true; }
             cur = e2;
           } else if (/^else\\s*:$/.test(ct)) {
             const e2 = findBlockEnd(cur + 1, ind);
-            if (!matched) { matched = true; execBlock(cur + 1, e2); }
+            if (!matched) { matched = true; if (execBlock(cur + 1, e2) === 'break') broke = true; }
             cur = e2; break;
           } else break;
         }
+        if (broke) return 'break';
         i = cur - 1; continue;
       }
       if (t === 'break') return 'break';
@@ -2009,7 +2069,7 @@ self.onmessage = function (e) {
         const whM = t.match(/^while\s+(.+):$/);
         if (whM) { const end = findEnd(i + 1, ind); while (evalExpr(whM[1])) { if (++steps > 80000) throw new Error('TimeoutError: Sonsuz döngü durduruldu (Satır ' + (i + 1) + ').'); if (exec(i + 1, end) === 'break') break; } i = end - 1; continue; }
         const ifM = t.match(/^if\s+(.+):$/);
-        if (ifM) { let matched = Boolean(evalExpr(ifM[1])), end = findEnd(i + 1, ind); if (matched) exec(i + 1, end); let cur = end; while (cur < lines.length && indentOf(lines[cur]) === ind) { const ct = lines[cur].trim(), em = ct.match(/^elif\s+(.+):$/); if (em) { const e2 = findEnd(cur + 1, ind); if (!matched && evalExpr(em[1])) { matched = true; exec(cur + 1, e2); } cur = e2; } else if (/^else\s*:$/.test(ct)) { const e2 = findEnd(cur + 1, ind); if (!matched) { matched = true; exec(cur + 1, e2); } cur = e2; break; } else break; } i = cur - 1; continue; }
+        if (ifM) { let matched = Boolean(evalExpr(ifM[1])), end = findEnd(i + 1, ind), broke = false; if (matched && exec(i + 1, end) === 'break') broke = true; let cur = end; while (cur < lines.length && indentOf(lines[cur]) === ind) { const ct = lines[cur].trim(), em = ct.match(/^elif\s+(.+):$/); if (em) { const e2 = findEnd(cur + 1, ind); if (!matched && evalExpr(em[1])) { matched = true; if (exec(cur + 1, e2) === 'break') broke = true; } cur = e2; } else if (/^else\s*:$/.test(ct)) { const e2 = findEnd(cur + 1, ind); if (!matched) { matched = true; if (exec(cur + 1, e2) === 'break') broke = true; } cur = e2; break; } else break; } if (broke) return 'break'; i = cur - 1; continue; }
         if (t === 'break') return 'break';
         const aug = t.match(/^([A-Za-z_]\w*)\s*(\+|-|\*|\/)?=\s*(.+)$/);
         if (aug && !/^(==|!=|<=|>=)/.test(t)) { const vr = aug[1], op = aug[2], val = evalExpr(aug[3]); env[vr] = !op ? val : op === '+' ? env[vr] + val : op === '-' ? env[vr] - val : op === '*' ? env[vr] * val : env[vr] / val; continue; }
@@ -2155,7 +2215,8 @@ self.onmessage = function (e) {
     };
   }
   function evalSqlClause(row, clause) {
-    const cond = clause.trim().match(/^(\w+)\s*(>=|<=|!=|<>|=|>|<|LIKE)\s*(.+)$/i);
+    const clean = clause.trim().replace(/^\(+/, '').replace(/\)+$/, '').trim();
+    const cond = clean.match(/^(\w+)\s*(>=|<=|!=|<>|=|>|<|LIKE)\s*(.+)$/i);
     if (!cond) throw new Error('WHERE koşulu çözümlenemedi: ' + clause);
     const [, col, op, rhsRaw] = cond;
     const rhs = /^['"].*['"]$/.test(rhsRaw.trim()) ? rhsRaw.trim().slice(1, -1) : Number(rhsRaw.trim());
@@ -2453,7 +2514,7 @@ self.onmessage = function (e) {
         if (mnt) mnt.replaceChildren(buildVisualCompareNode(curTask.targetHtml, buildHtmlBundle()));
       }
       recordMastery(curTask.topic, allOk);
-      if (allOk) { trackActivity(true); addMainXp(30); }
+      if (allOk) { trackActivity(true); addMainXp(30); markTaskCompleted(curTask); }
       return;
     }
     if (Array.isArray(curTask.expectedRows) || curTask.sqlCheck) {
@@ -2472,7 +2533,7 @@ self.onmessage = function (e) {
           : '<div class="cs-sql-diff-box" style="margin-top:6px"><h5>▶ Üretilen Sonuç Tablosu (' + rows.length + ' kayıt)</h5>' + renderSqlTableHtml(rows) + '</div>';
         body.innerHTML = '<div class="cs-test-row ' + (res.ok ? 'pass' : 'fail') + '"><span>' + (res.ok ? '✓' : '✕') + '</span><div style="flex:1"><b>SQL Sonuç Tablosu Doğrulaması</b><div>' + esc(res.detail) + '</div>' + diffHtml + '</div></div>' + hintBanner;
         recordMastery(curTask.topic, res.ok);
-        if (res.ok) { trackActivity(true); addMainXp(30); }
+        if (res.ok) { trackActivity(true); addMainXp(30); markTaskCompleted(curTask); }
       } catch (err) {
         $('csTestBadge').textContent = '0/1';
         const hintBanner = updateAdaptiveAndProgressiveHint(false);
@@ -2489,7 +2550,7 @@ self.onmessage = function (e) {
       const hintBanner = updateAdaptiveAndProgressiveHint(ok);
       body.innerHTML = '<div class="cs-test-row ' + (ok ? 'pass' : 'fail') + '"><span>' + (ok ? '✓' : '✕') + '</span><div style="flex:1"><b>JavaScript Çıktı Testi</b><div>' + esc(ok ? 'Beklenen çıktı ile birebir eşleşti — farklı geçerli çözümler kabul edilir! (+30 XP)' : (r.ok ? 'Hedef ve gerçek çıktı karşılaştırması aşağıdadır:' : r.error)) + '</div>' + (r.ok ? buildOutputDiffHtml(curTask.expectedOut, r.out) : '') + '</div></div>' + hintBanner;
       recordMastery(curTask.topic, ok);
-      if (ok) { trackActivity(true); addMainXp(30); }
+      if (ok) { trackActivity(true); addMainXp(30); markTaskCompleted(curTask); }
       return;
     }
     if (Array.isArray(curTask.simChecks)) {
@@ -2518,7 +2579,7 @@ self.onmessage = function (e) {
         hintBanner +
         results.map(x => '<div class="cs-test-row ' + (x.ok ? 'pass' : 'fail') + '"><span>' + (x.ok ? '✓' : '✕') + '</span><div><b>' + esc(x.name) + '</b></div></div>').join('');
       recordMastery(curTask.topic, allOk);
-      if (allOk) { trackActivity(true); addMainXp(30); }
+      if (allOk) { trackActivity(true); addMainXp(30); markTaskCompleted(curTask); }
       return;
     }
     if (!curTask.tests || !curTask.tests.length) return;
@@ -2554,7 +2615,7 @@ self.onmessage = function (e) {
       hintBanner +
       rows.map(r => '<div class="cs-test-row ' + (r.ok ? 'pass' : 'fail') + '"><span>' + (r.ok ? '✓' : '✕') + '</span><div style="flex:1"><b>' + esc(r.name) + (r.hidden ? ' 🔒' : '') + '</b><div>' + esc(r.detail) + '</div>' + (!r.hidden && r.exp !== undefined ? buildOutputDiffHtml(r.exp, r.got) : '') + '</div></div>').join('');
     recordMastery(curTask.topic, allOk);
-    if (allOk) { trackActivity(true); addMainXp(30); }
+    if (allOk) { trackActivity(true); addMainXp(30); markTaskCompleted(curTask); }
   }
 
   function analyzeQuality(code, lang) {
@@ -2709,7 +2770,7 @@ self.onmessage = function (e) {
         $('csPredictRes').textContent = ok ? '✓ Doğru tahmin! (+20 XP)' : '✕ Tekrar izle veya Akıllı Asistan’dan ipucu al.';
         $('csPredictRes').style.color = ok ? '#059669' : '#dc2626';
         recordMastery(t.topic, ok);
-        if (ok) { trackActivity(true); addMainXp(20); }
+        if (ok) { trackActivity(true); addMainXp(20); markTaskCompleted(t); }
       };
       return;
     }
@@ -2736,25 +2797,92 @@ self.onmessage = function (e) {
       return;
     }
 
-    function renderSmartTaskBanner(activeTask, selectedLevel = 'Tümü') {
+    const taskFilter = { level: 'Tümü', topic: 'Tümü', dur: 'Tümü', status: 'Tümü' };
+    function filterLangTasks(baseList, f) {
+      return baseList.filter(t => {
+        if (f.level !== 'Tümü' && t.level !== f.level) return false;
+        if (f.topic !== 'Tümü' && t.topic !== f.topic) return false;
+        const d = Number(t.durationMin || 15);
+        if (f.dur === '10' && d > 10) return false;
+        if (f.dur === '15' && d > 15) return false;
+        if (f.dur === '20+' && d < 20) return false;
+        const kind = getCompletionKind(t.id);
+        const solved = Boolean(kind);
+        if (f.status === 'solved' && !solved) return false;
+        if (f.status === 'unsolved' && solved) return false;
+        if (f.status === 'engine' && kind !== 'engine') return false;
+        if (f.status === 'simulator' && kind !== 'simulator') return false;
+        return true;
+      });
+    }
+
+    function renderSmartTaskBanner(activeTask) {
       const langTasks = TASKS.filter(x => x.lang === lang && (mode === 'smart' ? x.mode === 'smart' : x.mode === mode));
-      const filtered = selectedLevel === 'Tümü' ? langTasks : langTasks.filter(x => x.level === selectedLevel);
+      const topics = [...new Set(langTasks.map(x => x.topic).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+      const filtered = filterLangTasks(langTasks, taskFilter);
+      const solvedInLang = langTasks.filter(x => isTaskCompleted(x.id)).length;
+      const allCompletedIds = Object.keys(st.completedTasks || {}).filter(id => TASKS.some(t => t.id === id));
+      const engineSolvedTotal = allCompletedIds.filter(id => getCompletionKind(id) === 'engine').length;
+      const simSolvedTotal = allCompletedIds.filter(id => getCompletionKind(id) === 'simulator').length;
       const weakest = Object.entries(st.mastery).sort((a, b) => (b[1].fail - b[1].pass) - (a[1].fail - a[1].pass))[0];
+      const activeKind = getCompletionKind(activeTask.id);
+      const activeSolvedPill = activeKind === 'engine'
+        ? ' <span class="cs-solved-pill" title="Gerçek yürütme motorunda doğrulandı">✓ Motor Doğrulamalı</span>'
+        : activeKind === 'simulator'
+          ? ' <span class="cs-solved-pill sim" title="Tarayıcı içi eğitim simülatöründe yapısal ölçütleri geçti (gerçek derleme değildir)">⚙ Simülatör Onaylı</span>'
+          : '';
       tb.hidden = false;
       tb.innerHTML =
         (mode === 'smart'
           ? '<div class="cs-task-controls">' +
               '<span class="cs-badge accent">Aktif Dil: ' + esc(cfg.name) + ' (' + langTasks.length + ' görev)</span>' +
               '<span class="cs-badge" title="270 özgün görev hedefine giden doğrulanmış aşama sayısı">📚 Görev Bankası: ' + TASKS.length + ' / 270</span>' +
-              '<select id="csGenLevel" aria-label="Seviye"><option value="Tümü"' + (selectedLevel === 'Tümü' ? ' selected' : '') + '>Tüm Seviyeler</option><option value="Başlangıç"' + (selectedLevel === 'Başlangıç' ? ' selected' : '') + '>Başlangıç</option><option value="Orta"' + (selectedLevel === 'Orta' ? ' selected' : '') + '>Orta</option><option value="İleri"' + (selectedLevel === 'İleri' ? ' selected' : '') + '>İleri</option></select>' +
-              '<select id="csTaskPickerSel" class="cs-task-picker" aria-label="Görev seç">' +
-                (filtered.length ? filtered : langTasks).map(t => '<option value="' + esc(t.id) + '"' + (t.id === activeTask.id ? ' selected' : '') + '>[' + esc(t.level) + '] ' + esc(t.title) + '</option>').join('') +
-              '</select>' +
-              '<button type="button" class="primary sm" id="csGenBtn">✦ Sonraki ' + esc(cfg.name) + ' Görevi</button>' +
+              '<span class="cs-solved-pill' + (cfg.isSimulator ? ' sim' : '') + '" id="csSolvedSummaryPill" title="Gerçek kod motorunda doğrulananlar ile eğitim simülatöründe tamamlananlar ayrı takip edilir">' +
+                (cfg.isSimulator ? '⚙' : '✓') + ' Bu dil: ' + solvedInLang + '/' + langTasks.length + ' · ✓ Motor: ' + engineSolvedTotal + ' · ⚙ Simülatör: ' + simSolvedTotal +
+              '</span>' +
+              '<button type="button" class="secondary sm" id="csBannerWsBtn">📄 Çalışma Kâğıdı</button>' +
               (weakest ? '<span class="cs-badge">Uyarlamalı öneri: ' + esc(weakest[0]) + '</span>' : '') +
+            '</div>' +
+            '<div class="cs-filter-row" aria-label="Görev filtreleri">' +
+              '<select id="csGenLevel" aria-label="Zorluk seviyesi">' +
+                ['Tümü', 'Başlangıç', 'Orta', 'İleri'].map(lv => '<option value="' + lv + '"' + (taskFilter.level === lv ? ' selected' : '') + '>' + (lv === 'Tümü' ? 'Zorluk: Tümü' : lv) + '</option>').join('') +
+              '</select>' +
+              '<select id="csFilterTopic" aria-label="Konu filtresi">' +
+                '<option value="Tümü"' + (taskFilter.topic === 'Tümü' ? ' selected' : '') + '>Konu: Tümü (' + topics.length + ')</option>' +
+                topics.map(tp => '<option value="' + esc(tp) + '"' + (taskFilter.topic === tp ? ' selected' : '') + '>' + esc(tp) + '</option>').join('') +
+              '</select>' +
+              '<select id="csFilterDur" aria-label="Süre filtresi">' +
+                '<option value="Tümü"' + (taskFilter.dur === 'Tümü' ? ' selected' : '') + '>Süre: Tümü</option>' +
+                '<option value="10"' + (taskFilter.dur === '10' ? ' selected' : '') + '>≤ 10 dk (Hızlı)</option>' +
+                '<option value="15"' + (taskFilter.dur === '15' ? ' selected' : '') + '>≤ 15 dk (Standart)</option>' +
+                '<option value="20+"' + (taskFilter.dur === '20+' ? ' selected' : '') + '>20+ dk (Derin)</option>' +
+              '</select>' +
+              '<select id="csFilterStatus" aria-label="Tamamlanma durumu filtresi">' +
+                '<option value="Tümü"' + (taskFilter.status === 'Tümü' ? ' selected' : '') + '>Durum: Tümü</option>' +
+                '<option value="unsolved"' + (taskFilter.status === 'unsolved' ? ' selected' : '') + '>○ Çözülmemiş (' + (langTasks.length - solvedInLang) + ')</option>' +
+                '<option value="solved"' + (taskFilter.status === 'solved' ? ' selected' : '') + '>✓ Tamamlananlar (' + solvedInLang + ')</option>' +
+                '<option value="engine"' + (taskFilter.status === 'engine' ? ' selected' : '') + '>✓ Motor Doğrulamalı</option>' +
+                '<option value="simulator"' + (taskFilter.status === 'simulator' ? ' selected' : '') + '>⚙ Simülatör Onaylı</option>' +
+              '</select>' +
+              '<select id="csTaskPickerSel" class="cs-task-picker" aria-label="Görev seç">' +
+                (filtered.length
+                  ? filtered.map(t => {
+                      const k = getCompletionKind(t.id);
+                      const ico = k === 'engine' ? '✓ ' : k === 'simulator' ? '⚙ ' : '○ ';
+                      return '<option value="' + esc(t.id) + '"' + (t.id === activeTask.id ? ' selected' : '') + '>' + ico + '[' + esc(t.level) + ' · ' + Number(t.durationMin || 15) + 'dk] ' + esc(t.title) + '</option>';
+                    }).join('')
+                  : '<option value="">Filtreye uyan görev yok</option>') +
+              '</select>' +
+              '<button type="button" class="primary sm" id="csGenBtn">✦ Sonraki (' + filtered.length + ')</button>' +
             '</div>'
           : '') +
-        '<div class="cs-task-desc-row"><div><h3>🎯 ' + esc(cfg.name) + ' — ' + esc(activeTask.title) + '</h3><p>' + esc(activeTask.desc) + '</p>' +
+        '<div class="cs-task-desc-row"><div><h3>🎯 ' + esc(cfg.name) + ' — ' + esc(activeTask.title) + activeSolvedPill + '</h3><p>' + esc(activeTask.desc) + '</p>' +
+        ((activeTask.mebCode || activeTask.realLife)
+          ? '<div class="cs-meb-box">' +
+              (activeTask.mebCode ? '<div><strong>📘 Müfredat Eşleşmesi (MEB Bilişim Alanı):</strong> ' + esc(activeTask.mebCode) + (activeTask.mebVerified ? ' <span style="color:#047857;font-weight:700">(Resmî Kazanım)</span>' : ' <span class="muted">(Ders/konu eşleşmesi · otomatik kod üretilmez)</span>') + '</div>' : '') +
+              (activeTask.realLife ? '<div><strong>🌍 Gerçek Hayat Bağlamı:</strong> ' + esc(activeTask.realLife) + '</div>' : '') +
+            '</div>'
+          : '') +
         ((activeTask.inputSpec || activeTask.expectedOutput || activeTask.criteria)
           ? '<div style="margin:6px 0;padding:7px 10px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;display:grid;gap:2px">' +
               (activeTask.inputSpec ? '<div><strong>📥 Girdi:</strong> ' + esc(activeTask.inputSpec) + '</div>' : '') +
@@ -2762,7 +2890,7 @@ self.onmessage = function (e) {
               (activeTask.criteria ? '<div><strong>📏 Değerlendirme Kriteri:</strong> ' + esc(activeTask.criteria) + '</div>' : '') +
             '</div>'
           : '') +
-        '<div class="cs-task-badges"><span class="cs-badge accent">' + esc(activeTask.level) + '</span><span class="cs-badge">' + esc(activeTask.topic) + '</span>' +
+        '<div class="cs-task-badges"><span class="cs-badge accent">' + esc(activeTask.level) + '</span><span class="cs-badge">' + esc(activeTask.topic) + '</span><span class="cs-badge">⏱ ' + (activeTask.durationMin || 15) + ' dk</span>' +
         (activeTask.requiresPyodide ? '<span class="cs-badge">🐍 Pyodide WASM Önerilir</span>' : '') +
         (cfg.isSimulator || activeTask.simulatorOnly ? '<span class="cs-badge">⚙ Eğitim Simülatörü (Derleyici Değil)</span>' : '') +
         '</div></div>' +
@@ -2772,29 +2900,33 @@ self.onmessage = function (e) {
         '</div>' +
         '</div>';
 
-      if ($('csGenLevel')) {
-        $('csGenLevel').onchange = () => {
-          const glv = $('csGenLevel').value;
-          const pool = TASKS.filter(x => x.mode === 'smart' && x.lang === lang && (glv === 'Tümü' || x.level === glv));
-          const nxt = pool[0] || activeTask;
-          loadTask(nxt);
-          renderSmartTaskBanner(nxt, glv);
-        };
-      }
+      activeBannerRefresh = () => { if (curTask && st.mode === mode) renderSmartTaskBanner(curTask); };
+
+      const applyFiltersAndPick = () => {
+        const pool = filterLangTasks(langTasks, taskFilter);
+        const nxt = pool.find(x => x.id === curTask?.id) || pool[0] || activeTask;
+        if (nxt && nxt.id !== curTask?.id) loadTask(nxt);
+        renderSmartTaskBanner(nxt || activeTask);
+      };
+      if ($('csGenLevel')) $('csGenLevel').onchange = () => { taskFilter.level = $('csGenLevel').value; applyFiltersAndPick(); };
+      if ($('csFilterTopic')) $('csFilterTopic').onchange = () => { taskFilter.topic = $('csFilterTopic').value; applyFiltersAndPick(); };
+      if ($('csFilterDur')) $('csFilterDur').onchange = () => { taskFilter.dur = $('csFilterDur').value; applyFiltersAndPick(); };
+      if ($('csFilterStatus')) $('csFilterStatus').onchange = () => { taskFilter.status = $('csFilterStatus').value; applyFiltersAndPick(); };
+      if ($('csBannerWsBtn')) $('csBannerWsBtn').onclick = openWorksheetBuilder;
       if ($('csTaskPickerSel')) {
         $('csTaskPickerSel').onchange = () => {
           const picked = TASKS.find(x => x.id === $('csTaskPickerSel').value);
-          if (picked) { loadTask(picked); renderSmartTaskBanner(picked, $('csGenLevel')?.value || 'Tümü'); }
+          if (picked) { loadTask(picked); renderSmartTaskBanner(picked); }
         };
       }
       if ($('csGenBtn')) {
         $('csGenBtn').onclick = () => {
-          const glv = $('csGenLevel')?.value || 'Tümü';
-          const pool = TASKS.filter(x => x.mode === 'smart' && x.lang === lang && (glv === 'Tümü' || x.level === glv));
+          const pool = filterLangTasks(langTasks, taskFilter);
+          if (!pool.length) return;
           const idx = pool.findIndex(x => x.id === curTask?.id);
-          const nxt = pool[(idx + 1) % Math.max(1, pool.length)] || activeTask;
+          const nxt = pool[(idx + 1) % pool.length];
           loadTask(nxt);
-          renderSmartTaskBanner(nxt, glv);
+          renderSmartTaskBanner(nxt);
         };
       }
       if ($('csOpenTargetBtn')) $('csOpenTargetBtn').onclick = () => {
@@ -2806,7 +2938,7 @@ self.onmessage = function (e) {
     const task = pickAdaptiveTask(lang, 'Tümü', mode);
     if (!task) { setMode('free'); return; }
     loadTask(task);
-    renderSmartTaskBanner(task, 'Tümü');
+    renderSmartTaskBanner(task);
   }
 
   function loadTemplate(lang) {
@@ -3382,6 +3514,7 @@ self.onmessage = function (e) {
         history: () => $('csHistoryBtn')?.click(),
         import: () => $('csImportBtn')?.click(),
         exportZip: () => $('csExportZipBtn')?.click(),
+        worksheet: () => openWorksheetBuilder(),
         find: () => $('csFindBtn')?.click(),
         format: () => $('csFormatBtn')?.click(),
         fold: () => $('csFoldBtn')?.click(),
@@ -3437,6 +3570,153 @@ self.onmessage = function (e) {
     };
   }
 
+  // ==================== v4.6 ÖĞRETMEN UYGULAMA ÇALIŞMA KÂĞIDI OLUŞTURUCU ====================
+  function buildWorksheetHtml(selectedTasks, meta = {}, isTeacherKey = false) {
+    const school = esc(meta.school || 'Bilişim Teknolojileri Laboratuvarı');
+    const title = esc(meta.title || 'Uygulamalı Kodlama Çalışma Kâğıdı');
+    const cls = esc(meta.className || '9A / 10B');
+    const teacher = esc(meta.teacher || '');
+    const dateStr = esc(meta.date || new Date().toLocaleDateString('tr-TR'));
+    const totalMin = selectedTasks.reduce((s, t) => s + Number(t.durationMin || 15), 0);
+    const itemsHtml = selectedTasks.map((t, i) => {
+      const langLabel = LANG_CONFIG[t.lang]?.name || t.lang;
+      const boxHeight = t.level === 'İleri' ? 165 : t.level === 'Orta' ? 125 : 85;
+      const starterLbl = t.mode === 'predict' ? 'İzlenecek Kod:' : 'Başlangıç Şablonu:';
+      return '<article style="border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;margin-bottom:12px;break-inside:avoid">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-bottom:8px">' +
+          '<strong>' + (i + 1) + '. ' + esc(t.title) + '</strong>' +
+          '<span style="font-size:11.5px;color:#475569">' + esc(langLabel) + ' · ' + esc(t.level) + ' · ⏱ ' + (t.durationMin || 15) + ' dk · <strong>Puan: ___ / 100</strong></span>' +
+        '</div>' +
+        (t.mebCode ? '<div style="font-size:11.5px;color:#4338ca;margin-bottom:4px"><strong>Müfredat Eşleşmesi (MEB Bilişim Alanı):</strong> ' + esc(t.mebCode) + '</div>' : '') +
+        ((t.simulatorOnly || t.circuitExp)
+          ? '<div style="font-size:11.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:4px 8px;margin-bottom:5px">' +
+              (t.simulatorOnly ? '<strong>⚙ Eğitim Simülatörü (Gerçek Derleyici Değildir)</strong>' : '') +
+              (t.circuitExp ? (t.simulatorOnly ? ' · ' : '') + '<strong>⚡ Circuit Lab Devresi:</strong> ' + esc(t.circuitExp) : '') +
+            '</div>'
+          : '') +
+        (t.realLife ? '<div style="font-size:11.5px;color:#334155;margin-bottom:6px"><em>Bağlam: ' + esc(t.realLife) + '</em></div>' : '') +
+        '<p style="margin:0 0 8px">' + esc(t.desc) + '</p>' +
+        (t.inputSpec ? '<div style="font-size:12px"><strong>Girdi:</strong> ' + esc(t.inputSpec) + '</div>' : '') +
+        (t.expectedOutput ? '<div style="font-size:12px"><strong>Beklenen Çıktı:</strong> ' + esc(t.expectedOutput) + '</div>' : '') +
+        (t.criteria ? '<div style="font-size:12px;margin-bottom:6px"><strong>Değerlendirme Kriteri:</strong> ' + esc(t.criteria) + '</div>' : '') +
+        (t.starter ? '<div style="margin-top:6px"><small style="font-weight:700;color:#475569">' + starterLbl + '</small><pre style="margin:4px 0 0;padding:8px;border-radius:6px;background:#f8fafc;border:1px solid #e2e8f0;font:11.5px/1.4 Consolas,monospace;white-space:pre-wrap">' + esc(t.starter) + '</pre></div>' : '') +
+        (isTeacherKey
+          ? '<div style="margin-top:8px;padding:8px;border-radius:6px;background:#ecfdf5;border:1px solid #a7f3d0">' +
+              '<strong style="color:#047857;font-size:12px">🔑 Öğretmen Örnek Çözümü &amp; İpuçları:</strong>' +
+              '<pre style="margin:4px 0 6px;padding:8px;border-radius:6px;background:#fff;border:1px solid #d1fae5;font:11.5px/1.4 Consolas,monospace;white-space:pre-wrap">' + esc(t.solution || '') + '</pre>' +
+              (Array.isArray(t.hints) && t.hints.length ? '<div style="font-size:11.5px"><strong>Kademeli İpuçları:</strong> ' + t.hints.map((h, hi) => '(' + (hi + 1) + ') ' + esc(h)).join(' · ') + '</div>' : '') +
+            '</div>'
+          : '<div style="margin-top:8px;border:1px dashed #94a3b8;border-radius:6px;min-height:' + boxHeight + 'px;padding:6px 8px;color:#64748b;font-size:11px">Öğrenci Kod / Algoritma Çözüm Alanı:</div>') +
+      '</article>';
+    }).join('');
+    return '<div class="lc-ws-doc" data-ws-kind="' + (isTeacherKey ? 'teacher-key' : 'student') + '">' +
+      '<header style="border-bottom:2px solid #4f46e5;padding-bottom:10px;margin-bottom:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
+        '<div><div style="font-size:11.5px;font-weight:700;color:#4f46e5">' + school + '</div><h2 style="margin:2px 0;font-size:17px">' + title + (isTeacherKey ? ' — ÖĞRETMEN ÇÖZÜM KÂĞIDI' : '') + '</h2>' +
+        '<div style="font-size:12px;color:#475569">Sınıf: ' + cls + (teacher ? ' · Öğretmen: ' + teacher : '') + ' · Tarih: ' + dateStr + ' · Toplam: ' + selectedTasks.length + ' Görev (~' + totalMin + ' dk)</div></div>' +
+        (!isTeacherKey ? '<div style="font-size:12px;text-align:right;line-height:1.7">Ad Soyad: ___________________<br>Numara: ________ Puan: _____</div>' : '<div style="font-size:12px;font-weight:700;color:#047857">🔑 Gizli Öğretmen Kopyası</div>') +
+      '</header>' +
+      (selectedTasks.length ? itemsHtml : '<p>Henüz görev seçilmedi.</p>') +
+      '<footer style="margin-top:10px;padding-top:6px;border-top:1px dashed #cbd5e1;font-size:10.5px;color:#64748b">LittleCode Code Studio 3.6 · littlecode.com.tr · A4 Uygulama Çalışma Kâğıdı · Not: Ders/konu eşleşmeleri MEB Bilişim Teknolojileri Alanı derslerine dayanır; otomatik kazanım kodu üretilmez.</footer>' +
+    '</div>';
+  }
+
+  function openWorksheetBuilder() {
+    const curLang = st.activeLanguage || st.lang || 'python';
+    const pickedIds = new Set(TASKS.filter(t => t.lang === curLang && t.mode === 'smart').slice(0, 3).map(t => t.id));
+    openModal('📄 Öğretmen Uygulama Çalışma Kâğıdı Hazırlayıcı',
+      '<div class="cs-ws-grid">' +
+        '<label style="font-size:12px;display:grid;gap:3px"><b>Okul / Laboratuvar Adı</b><input id="wsSchool" value="LittleCode Bilişim Teknolojileri Laboratuvarı" style="padding:6px 8px;border-radius:8px;border:1px solid var(--line)"></label>' +
+        '<label style="font-size:12px;display:grid;gap:3px"><b>Çalışma Kâğıdı Başlığı</b><input id="wsTitle" value="Haftalık Uygulamalı Kodlama Çalışması" style="padding:6px 8px;border-radius:8px;border:1px solid var(--line)"></label>' +
+        '<label style="font-size:12px;display:grid;gap:3px"><b>Sınıf / Şube</b><input id="wsClass" value="10-A" style="padding:6px 8px;border-radius:8px;border:1px solid var(--line)"></label>' +
+        '<label style="font-size:12px;display:grid;gap:3px"><b>Öğretmen Adı</b><input id="wsTeacher" placeholder="Örn. Bilişim Öğretmeni" style="padding:6px 8px;border-radius:8px;border:1px solid var(--line)"></label>' +
+      '</div>' +
+      '<div class="cs-filter-row" style="margin-top:4px">' +
+        '<select id="wsLangSel" aria-label="Dil filtresi"><option value="Tümü">Tüm Diller (9)</option>' +
+          Object.entries(LANG_CONFIG).map(([k, v]) => '<option value="' + k + '"' + (k === curLang ? ' selected' : '') + '>' + esc(v.name) + '</option>').join('') +
+        '</select>' +
+        '<select id="wsLevelSel" aria-label="Seviye filtresi"><option value="Tümü">Tüm Seviyeler</option><option value="Başlangıç">Başlangıç</option><option value="Orta">Orta</option><option value="İleri">İleri</option></select>' +
+        '<input id="wsQuery" type="search" placeholder="Konu / kazanım ara..." style="flex:1;min-width:130px;padding:5px 8px;border-radius:8px;border:1px solid var(--line)">' +
+        '<button type="button" class="secondary sm" id="wsSelAllBtn">✓ İlk 10 Görevi Seç</button>' +
+        '<button type="button" class="secondary sm" id="wsClearBtn">✕ Temizle</button>' +
+      '</div>' +
+      '<div id="wsSummaryRow" style="font-size:12px;font-weight:700;color:var(--accent)"></div>' +
+      '<div id="wsTaskList" class="cs-ws-list"></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+        '<label style="font-size:12.5px;display:flex;align-items:center;gap:5px"><input type="radio" name="wsKind" value="student" checked> 📝 Öğrenci Kâğıdı (Çözümsüz)</label>' +
+        '<label style="font-size:12.5px;display:flex;align-items:center;gap:5px"><input type="radio" name="wsKind" value="teacher"> 🔑 Öğretmen Çözüm Kâğıdı</label>' +
+        '<button type="button" class="secondary sm" id="wsPreviewBtn" style="margin-left:auto">👁 A4 Önizle</button>' +
+        '<button type="button" class="primary sm" id="wsPrintBtn">🖨 A4 Yazdır / PDF</button>' +
+      '</div>' +
+      '<div id="wsPreviewHost" class="cs-ws-preview" hidden></div>'
+    );
+
+    const getVisible = () => {
+      const lg = $('wsLangSel')?.value || 'Tümü';
+      const lv = $('wsLevelSel')?.value || 'Tümü';
+      const q = ($('wsQuery')?.value || '').trim().toLocaleLowerCase('tr');
+      return TASKS.filter(t => {
+        if (lg !== 'Tümü' && t.lang !== lg) return false;
+        if (lv !== 'Tümü' && t.level !== lv) return false;
+        if (q) {
+          const hay = (t.title + ' ' + t.topic + ' ' + (t.mebCode || '') + ' ' + t.desc).toLocaleLowerCase('tr');
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    };
+    const renderList = () => {
+      const vis = getVisible();
+      const picked = TASKS.filter(t => pickedIds.has(t.id));
+      const totMin = picked.reduce((s, t) => s + Number(t.durationMin || 15), 0);
+      if ($('wsSummaryRow')) $('wsSummaryRow').textContent = 'Seçili Görev: ' + picked.length + ' · Tahmini Süre: ~' + totMin + ' dk · Listelenen: ' + vis.length + ' / ' + TASKS.length;
+      const host = $('wsTaskList');
+      if (!host) return;
+      host.innerHTML = vis.length
+        ? vis.map(t =>
+            '<label class="cs-ws-item"><input type="checkbox" data-ws-id="' + esc(t.id) + '"' + (pickedIds.has(t.id) ? ' checked' : '') + '>' +
+            '<div><strong>[' + esc(LANG_CONFIG[t.lang]?.name || t.lang) + ' · ' + esc(t.level) + ' · ' + (t.durationMin || 15) + ' dk]</strong> ' + esc(t.title) +
+            '<div class="muted" style="font-size:11.5px">' + esc(t.mebCode || t.topic) + '</div></div></label>'
+          ).join('')
+        : '<div class="muted" style="font-size:12px">Arama/filtreye uygun görev bulunamadı.</div>';
+      host.querySelectorAll('[data-ws-id]').forEach(cb => {
+        cb.onchange = () => {
+          if (cb.checked) pickedIds.add(cb.dataset.wsId); else pickedIds.delete(cb.dataset.wsId);
+          renderList();
+        };
+      });
+    };
+    const buildCurrent = () => {
+      const picked = TASKS.filter(t => pickedIds.has(t.id));
+      const isKey = document.querySelector('input[name="wsKind"]:checked')?.value === 'teacher';
+      return buildWorksheetHtml(picked, {
+        school: $('wsSchool')?.value,
+        title: $('wsTitle')?.value,
+        className: $('wsClass')?.value,
+        teacher: $('wsTeacher')?.value
+      }, isKey);
+    };
+    renderList();
+    if ($('wsLangSel')) $('wsLangSel').onchange = renderList;
+    if ($('wsLevelSel')) $('wsLevelSel').onchange = renderList;
+    if ($('wsQuery')) $('wsQuery').oninput = renderList;
+    if ($('wsSelAllBtn')) $('wsSelAllBtn').onclick = () => { getVisible().slice(0, 10).forEach(t => pickedIds.add(t.id)); renderList(); };
+    if ($('wsClearBtn')) $('wsClearBtn').onclick = () => { pickedIds.clear(); renderList(); };
+    if ($('wsPreviewBtn')) $('wsPreviewBtn').onclick = () => {
+      const p = $('wsPreviewHost');
+      if (!p) return;
+      p.innerHTML = buildCurrent();
+      p.hidden = false;
+    };
+    if ($('wsPrintBtn')) $('wsPrintBtn').onclick = () => {
+      const docBody = buildCurrent();
+      const fullHtml = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>LittleCode A4 Çalışma Kâğıdı</title><style>@page{size:A4 portrait;margin:14mm}body{font:10.5pt/1.45 "Segoe UI",Arial,sans-serif;color:#0f172a;margin:0}</style></head><body>' + docBody + '</body></html>';
+      const w = window.open('', '_blank', 'width=860,height=1020');
+      if (w) { w.document.open(); w.document.write(fullHtml); w.document.close(); setTimeout(() => { try { w.print(); } catch {} }, 250); }
+      else window.print();
+    };
+  }
+  if ($('csWorksheetBtn')) $('csWorksheetBtn').onclick = openWorksheetBuilder;
+
   if ($('csFocusBtn')) {
     $('csFocusBtn').onclick = () => {
       const on = document.body.classList.toggle('cs-classroom-focus');
@@ -3452,7 +3732,8 @@ self.onmessage = function (e) {
   renderFileTreeAndTabs();
   renderEditorState();
   const h = (location.hash || '').replace(/^#\/?/, '');
-  if (LANG_CONFIG[h]) switchLanguage(h);
+  if (h === 'worksheet') openWorksheetBuilder();
+  else if (LANG_CONFIG[h]) switchLanguage(h);
   else if (['free', 'smart', 'visual', 'bug', 'fill', 'predict', 'project', 'exam', 'algo'].includes(h)) setMode(h);
 
   function getTaskStats() {
@@ -3462,8 +3743,30 @@ self.onmessage = function (e) {
       byLang[t.lang].total++;
       if (byLang[t.lang][t.level] !== undefined) byLang[t.lang][t.level]++;
     });
-    return { total: TASKS.length, roadmapGoal: 270, byLang };
+    const validIds = Object.keys(st.completedTasks || {}).filter(id => TASKS.some(t => t.id === id));
+    const solvedEngine = validIds.filter(id => getCompletionKind(id) === 'engine').length;
+    const solvedSimulator = validIds.filter(id => getCompletionKind(id) === 'simulator').length;
+    return { total: TASKS.length, roadmapGoal: 270, byLang, solvedTotal: validIds.length, solvedEngine, solvedSimulator };
   }
 
-  window.LCCodeStudio = { getState: () => st, switchLanguage, setMode, runActiveCode, runTaskTests, loadTask, getActiveTask: () => curTask, LANG_CONFIG, LANG_EXAMPLES, MINI_TOPICS, TASKS, getTaskStats, getAdaptiveLevel, runSqlEngine, compareSqlResultTables };
+  function filterTasks(opts = {}) {
+    return TASKS.filter(t => {
+      if (opts.lang && opts.lang !== 'Tümü' && t.lang !== opts.lang) return false;
+      if (opts.level && opts.level !== 'Tümü' && t.level !== opts.level) return false;
+      if (opts.topic && opts.topic !== 'Tümü' && t.topic !== opts.topic) return false;
+      const d = Number(t.durationMin || 15);
+      if (opts.dur === '10' && d > 10) return false;
+      if (opts.dur === '15' && d > 15) return false;
+      if (opts.dur === '20+' && d < 20) return false;
+      const kind = getCompletionKind(t.id);
+      const solved = Boolean(kind);
+      if (opts.status === 'solved' && !solved) return false;
+      if (opts.status === 'unsolved' && solved) return false;
+      if (opts.status === 'engine' && kind !== 'engine') return false;
+      if (opts.status === 'simulator' && kind !== 'simulator') return false;
+      return true;
+    });
+  }
+
+  window.LCCodeStudio = { getState: () => st, switchLanguage, setMode, runActiveCode, runTaskTests, loadTask, getActiveTask: () => curTask, LANG_CONFIG, LANG_EXAMPLES, MINI_TOPICS, TASKS, getTaskStats, filterTasks, markTaskCompleted, isTaskCompleted, getCompletionKind, openWorksheetBuilder, buildWorksheetHtml, getAdaptiveLevel, runSqlEngine, compareSqlResultTables };
 })();

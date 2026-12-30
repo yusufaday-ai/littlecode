@@ -401,8 +401,9 @@
         '</div>' +
 
         '<div class="proj-batch-card" style="margin-top:14px" id="v43LessonPlansBox">' +
-          '<div class="proj-batch-top"><strong>📋 40 Dakikalık Hazır Uygulama &amp; Ders Planları (12 Konu · A4 Yazdırılabilir — v4.5)</strong>' +
+          '<div class="proj-batch-top"><strong>📋 40 Dakikalık Hazır Uygulama &amp; Ders Planları (12 Konu · A4 Yazdırılabilir — v4.6)</strong>' +
             '<div class="tools" style="gap:6px">' +
+              '<a class="secondary sm" href="code-studio.html#worksheet" style="text-decoration:none">📄 Uygulama Çalışma Kâğıdı Oluştur (215 Görev) →</a>' +
               '<select id="v43PlanSel" aria-label="Ders planı seçimi" style="padding:6px 10px;border-radius:8px;border:1px solid var(--line);font-size:12.5px">' +
                 '<option value="python">🐍 Python: Koşullar &amp; Döngüler (9. Sınıf · 40 dk)</option>' +
                 '<option value="html">🌐 HTML/CSS: Duyarlı Kart &amp; Grid Tasarımı (10. Sınıf · 40 dk)</option>' +
