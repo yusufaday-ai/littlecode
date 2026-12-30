@@ -4,7 +4,7 @@
  *   KESİNLİKLE önbelleğe alınmaz (network-only).
  * - Yalnızca aynı kökenli (same-origin) kamuya açık statik uygulama dosyaları sürümlü önbellekte tutulur.
  */
-const CACHE_NAME = 'littlecode-static-v4.4';
+const CACHE_NAME = 'littlecode-static-v4.5';
 
 const STATIC_SHELL = [
   './',
@@ -27,17 +27,20 @@ const STATIC_SHELL = [
   './v42-pedagogy.js?v=4.4',
   './v44-curriculum-quality.js?v=4.4',
   './v42-assistant.js?v=4.2',
-  './v33-panels.js?v=4.3',
+  './v33-panels.js?v=4.5',
   './auth-admin.js?v=4.2',
   './code-assist.js?v=4.2.1',
   './littlecode-live-adapter.js?v=3.4',
-  './pwa-register.js?v=4.4',
+  './pwa-register.js?v=4.5',
   './app.js?v=4.4',
   './sinav-supabase-client.js?v=3.4',
   './circuit-lab/v4-tools.js?v=4.3',
   './code-studio.html',
-  './code-studio.css?v=4.4',
-  './code-studio.js?v=4.4',
+  './code-studio.css?v=4.5',
+  './tasks-v45-web-py.js?v=4.5',
+  './tasks-v45-sql-hw.js?v=4.5',
+  './tasks-v45-sim.js?v=4.5',
+  './code-studio.js?v=4.5',
   './sinav-merkezi.html',
   './sinav-style.css?v=4.3',
   './sinav-docx.js?v=4.4',
@@ -46,7 +49,7 @@ const STATIC_SHELL = [
   './mesleki-engine.js?v=4.3',
   './circuit-lab/index.html',
   './circuit-lab/style.css?v=4.2',
-  './circuit-lab/app.js?v=4.3'
+  './circuit-lab/app.js?v=4.5'
 ];
 
 const NEVER_CACHE_RE = /supabase\.co|\/rest\/v1\/|\/auth\/v1\/|\/functions\/v1\/|answer_key|lc_exam|lc_submission|lc_assignment|rpc\//i;
